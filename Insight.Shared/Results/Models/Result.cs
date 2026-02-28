@@ -1,31 +1,6 @@
 namespace Insight.Shared.Results.Models
 {
     /// <summary>
-    /// 成功结果实现类。
-    /// </summary>
-    public class SuccessResult : Abstracts.ResultBase
-    {
-        /// <summary>
-        /// 初始化成功结果实例。
-        /// </summary>
-        public SuccessResult() : base(true) { }
-    }
-
-    /// <summary>
-    /// 失败结果实现类。
-    /// </summary>
-    public class FailureResult : Abstracts.ResultBase
-    {
-        /// <summary>
-        /// 初始化失败结果实例。
-        /// </summary>
-        /// <param name="errorMessage">错误消息</param>
-        /// <param name="errorCode">错误代码</param>
-        public FailureResult(string errorMessage, string? errorCode = null)
-            : base(false, errorMessage, errorCode) { }
-    }
-
-    /// <summary>
     /// 泛型结果实现类。
     /// </summary>
     /// <typeparam name="T">数据类型</typeparam>
@@ -43,8 +18,7 @@ namespace Insight.Shared.Results.Models
         /// <param name="isSuccess">是否成功</param>
         /// <param name="errorMessage">错误消息</param>
         /// <param name="errorCode">错误代码</param>
-        private Result(T? value, bool isSuccess, string? errorMessage = null, string? errorCode = null)
-            : base(isSuccess, errorMessage, errorCode)
+        private Result(T? value, bool isSuccess, string? errorMessage = null, string? errorCode = null) : base(isSuccess, errorMessage, errorCode)
         {
             Value = value;
         }
