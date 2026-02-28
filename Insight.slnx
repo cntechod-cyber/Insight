@@ -1,0 +1,10 @@
+<Solution>
+  <Project Path="Insight.Application/Insight.Application.csproj" />
+  <Project Path="Insight.Infrastructure/Insight.Infrastructure.csproj" />
+  <Project Path="Insight.Models/Insight.Models.csproj" />
+  <Project Path="Insight.Shared/Insight.Shared.csproj" Id="bd4d5e59-062d-4583-b002-9663602d64d4" />
+  <Project Path="Insight.SharedPackages/Insight.SharedPackages.csproj" />
+  <Project Path="Insight.Tests/Insight.Tests.csproj" />
+  <Project Path="Insight.Web/Insight.Web.csproj" />
+  <Project Path="Insight/Insight.csproj" />
+</Solution>
