@@ -40,7 +40,8 @@ public class Repository<TEntity, TKey> : IRepository<TEntity, TKey> where TEntit
     /// <returns>实体对象，如果不存在则返回 null</returns>
     public virtual async Task<TEntity?> GetByIdAsync(TKey id, CancellationToken cancellationToken = default)
     {
-        return await _dbSet.FindAsync(new object[] { id }, cancellationToken);
+        var entity = await _dbSet.FindAsync(new object?[] { id }, cancellationToken);
+        return entity;
     }
 
     /// <summary>
