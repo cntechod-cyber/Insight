@@ -1,8 +1,8 @@
-namespace Insight.Shared.Pagination.Enums
-{
-    /// <summary>
-    /// 排序方向枚举。
-    /// </summary>
+namespace Insight.Shared.Pagination.Enums;
+
+/// <summary>
+/// 排序方向枚举。
+/// </summary>
     public enum SortDirection
     {
         /// <summary>
@@ -15,4 +15,4 @@ namespace Insight.Shared.Pagination.Enums
         /// </summary>
         Descending = 1
     }
-}
+

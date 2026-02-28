@@ -1,8 +1,8 @@
-namespace Insight.Shared.Events.Interfaces
-{
-    /// <summary>
-    /// 事件发布器接口，定义事件发布的标准方法。
-    /// </summary>
+namespace Insight.Shared.Events.Interfaces;
+
+/// <summary>
+/// 事件发布器接口，定义事件发布的标准方法。
+/// </summary>
     public interface IEventPublisher
     {
         /// <summary>
@@ -23,4 +23,4 @@ namespace Insight.Shared.Events.Interfaces
         /// <returns>表示异步操作的任务</returns>
         Task PublishAndWaitAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default) where TEvent : class;
     }
-}
+

@@ -3,8 +3,7 @@ using Insight.Shared.Results.Abstracts;
 using Insight.Shared.Results.Models;
 using NUnit.Framework;
 
-namespace Insight.Tests.Results
-{
+namespace Insight.Tests.Results;
     /// <summary>
     /// Result<T> 结果对象单元测试。
     /// </summary>
@@ -155,4 +154,3 @@ namespace Insight.Tests.Results
             result.ErrorCode.Should().Be(code);
         }
     }
-}

@@ -1,8 +1,8 @@
-namespace Insight.Shared.Cryptography
-{
-    /// <summary>
-    /// UUID 生成辅助类，提供 UUID 生成的便捷方法。
-    /// </summary>
+namespace Insight.Shared.Cryptography;
+
+/// <summary>
+/// UUID 生成辅助类，提供 UUID 生成的便捷方法。
+/// </summary>
     public static class UuidHelper
     {
         /// <summary>
@@ -62,4 +62,3 @@ namespace Insight.Shared.Cryptography
             return new Guid(bytes).ToString();
         }
     }
-}

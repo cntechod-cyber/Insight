@@ -2,8 +2,7 @@ using FluentAssertions;
 using Insight.Shared.Exceptions.Models;
 using NUnit.Framework;
 
-namespace Insight.Tests.Exceptions
-{
+namespace Insight.Tests.Exceptions;
     /// <summary>
     /// BusinessException 业务异常单元测试。
     /// </summary>
@@ -131,4 +130,3 @@ namespace Insight.Tests.Exceptions
             result.Should().Contain(nameof(BusinessException));
         }
     }
-}

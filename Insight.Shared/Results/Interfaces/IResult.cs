@@ -1,8 +1,8 @@
-namespace Insight.Shared.Results.Interfaces
-{
-    /// <summary>
-    /// 操作结果接口，定义操作结果的标准结构。
-    /// </summary>
+namespace Insight.Shared.Results.Interfaces;
+
+/// <summary>
+/// 操作结果接口，定义操作结果的标准结构。
+/// </summary>
     public interface IResult
     {
         /// <summary>
@@ -32,4 +32,3 @@ namespace Insight.Shared.Results.Interfaces
         /// </summary>
         T? Value { get; }
     }
-}

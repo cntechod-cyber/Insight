@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 
-namespace Insight.Shared.Cache.Implementations
-{
-    /// <summary>
-    /// 内存缓存服务实现，基于 IMemoryCache 提供内存缓存功能。
-    /// </summary>
+namespace Insight.Shared.Cache.Implementations;
+
+/// <summary>
+/// 内存缓存服务实现，基于 IMemoryCache 提供内存缓存功能。
+/// </summary>
     public class MemoryCacheService : Interfaces.ICacheService
     {
         /// <summary>
@@ -135,4 +135,3 @@ namespace Insight.Shared.Cache.Implementations
             return _cache.TryGetValue(key, out _);
         }
     }
-}

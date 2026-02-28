@@ -1,8 +1,10 @@
-namespace Insight.Shared.Extensions
-{
-    /// <summary>
-    /// DateTime 扩展方法类，提供日期时间操作的便捷方法。
-    /// </summary>
+using System;
+
+namespace Insight.Shared.Extensions;
+
+/// <summary>
+/// DateTime 扩展方法类，提供日期时间操作的便捷方法。
+/// </summary>
     public static class DateTimeExtensions
     {
         /// <summary>
@@ -175,4 +177,3 @@ namespace Insight.Shared.Extensions
             return $"{(int)(timeSpan.TotalDays / 365)}年前";
         }
     }
-}

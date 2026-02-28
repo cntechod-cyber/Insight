@@ -1,8 +1,8 @@
-namespace Insight.Shared.Pagination.Models
-{
-    /// <summary>
-    /// 分页结果实现类，包含分页数据的具体实现。
-    /// </summary>
+namespace Insight.Shared.Pagination.Models;
+
+/// <summary>
+/// 分页结果实现类，包含分页数据的具体实现。
+/// </summary>
     /// <typeparam name="T">数据项类型</typeparam>
     public class PaginatedResult<T> : Interfaces.IPaginatedResult<T>
     {
@@ -74,4 +74,3 @@ namespace Insight.Shared.Pagination.Models
                 0);
         }
     }
-}

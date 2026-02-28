@@ -1,8 +1,8 @@
-namespace Insight.Shared.Results.Abstracts
-{
-    /// <summary>
-    /// 操作结果基类。
-    /// </summary>
+namespace Insight.Shared.Results.Abstracts;
+
+/// <summary>
+/// 操作结果基类。
+/// </summary>
     public abstract class ResultBase : Interfaces.IResult
     {
         /// <summary>
@@ -53,4 +53,3 @@ namespace Insight.Shared.Results.Abstracts
             return new Insight.Shared.Results.Models.FailureResult(errorMessage, errorCode);
         }
     }
-}

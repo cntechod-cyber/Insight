@@ -1,15 +1,30 @@
-namespace Insight.Shared.Time.Implementations
+namespace Insight.Shared.Time.Implementations;
+
+/// <summary>
+/// 冻结时间提供程序实现，用于测试时模拟时间。
+/// 可以通过 Freeze 方法冻结时间，通过 Reset 方法恢复系统时间。
+/// </summary>
+public class FrozenTimeProvider : Interfaces.ITimeProvider
 {
     /// <summary>
-    /// 冻结时间提供程序实现，用于测试时模拟时间。
-    /// 可以通过 Freeze 方法冻结时间，通过 Reset 方法恢复系统时间。
+    /// 冻结的 UTC 时间。
     /// </summary>
-    public class FrozenTimeProvider : Interfaces.ITimeProvider
-    {
-        private DateTime _frozenUtcTime;
-        private DateTime _frozenLocalTime;
-        private TimeZoneInfo _frozenTimeZone = TimeZoneInfo.Local;
-        private bool _isFrozen;
+    private DateTime _frozenUtcTime;
+
+    /// <summary>
+    /// 冻结的本地时间。
+    /// </summary>
+    private DateTime _frozenLocalTime;
+
+    /// <summary>
+    /// 冻结的时区。
+    /// </summary>
+    private TimeZoneInfo _frozenTimeZone = TimeZoneInfo.Local;
+
+    /// <summary>
+    /// 是否已冻结。
+    /// </summary>
+    private bool _isFrozen;
 
         /// <summary>
         /// 初始化冻结时间提供程序实例。
@@ -99,4 +114,3 @@ namespace Insight.Shared.Time.Implementations
         /// <returns>天数</returns>
         public int UtcDays => (int)(UtcTimestampSeconds / 86400);
     }
-}

@@ -1,14 +1,14 @@
-namespace Insight.Shared.Time.Implementations
+namespace Insight.Shared.Time.Implementations;
+
+/// <summary>
+/// 系统时间提供程序实现，使用系统时钟获取当前时间。
+/// </summary>
+public class SystemTimeProvider : Interfaces.ITimeProvider
 {
     /// <summary>
-    /// 系统时间提供程序实现，使用系统时钟获取当前时间。
+    /// 系统时间提供程序单例实例。
     /// </summary>
-    public class SystemTimeProvider : Interfaces.ITimeProvider
-    {
-        /// <summary>
-        /// 系统时间提供程序单例实例。
-        /// </summary>
-        public static readonly SystemTimeProvider Instance = new();
+    public static readonly SystemTimeProvider Instance = new();
 
         /// <summary>
         /// 获取当前 UTC 时间。
@@ -52,4 +52,3 @@ namespace Insight.Shared.Time.Implementations
         /// <returns>天数</returns>
         public int UtcDays => (int)(UtcTimestampSeconds / 86400);
     }
-}

@@ -1,8 +1,8 @@
-namespace Insight.Models.ValueObjects
-{
-    /// <summary>
-    /// 用户/用户身份值对象。
-    /// </summary>
+namespace Insight.Models.ValueObjects;
+
+/// <summary>
+/// 用户/用户身份值对象。
+/// </summary>
     public record Identity(int Id, string Name, string Email)
     {
         /// <summary>
@@ -14,4 +14,3 @@ namespace Insight.Models.ValueObjects
             return Id > 0 && !string.IsNullOrWhiteSpace(Name) && !string.IsNullOrWhiteSpace(Email);
         }
     }
-}

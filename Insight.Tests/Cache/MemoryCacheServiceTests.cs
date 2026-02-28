@@ -6,8 +6,7 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
 
-namespace Insight.Tests.Cache
-{
+namespace Insight.Tests.Cache;
     /// <summary>
     /// MemoryCacheService 单元测试。
     /// </summary>
@@ -178,4 +177,3 @@ namespace Insight.Tests.Cache
             boolResult.Should().Be(boolValue);
         }
     }
-}

@@ -1,16 +1,16 @@
-namespace Insight.Shared.Time.Interfaces
+namespace Insight.Shared.Time.Interfaces;
+
+/// <summary>
+/// 时间提供程序接口，定义获取当前时间的标准方法。
+/// 用于统一管理应用中的时间获取，便于测试时进行时间模拟。
+/// </summary>
+public interface ITimeProvider
 {
     /// <summary>
-    /// 时间提供程序接口，定义获取当前时间的标准方法。
-    /// 用于统一管理应用中的时间获取，便于测试时进行时间模拟。
+    /// 获取当前 UTC 时间。
     /// </summary>
-    public interface ITimeProvider
-    {
-        /// <summary>
-        /// 获取当前 UTC 时间。
-        /// </summary>
-        /// <returns>当前 UTC 时间</returns>
-        DateTime UtcNow { get; }
+    /// <returns>当前 UTC 时间</returns>
+    DateTime UtcNow { get; }
 
         /// <summary>
         /// 获取当前本地时间。
@@ -48,4 +48,3 @@ namespace Insight.Shared.Time.Interfaces
         /// <returns>天数</returns>
         int UtcDays { get; }
     }
-}

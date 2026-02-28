@@ -1,8 +1,8 @@
-namespace Insight.Models.Entities
-{
-    /// <summary>
-    /// 基础实体类，所有领域实体应继承此类。
-    /// </summary>
+namespace Insight.Models.Entities;
+
+/// <summary>
+/// 基础实体类，所有领域实体应继承此类。
+/// </summary>
     public abstract class BaseEntity
     {
         /// <summary>
@@ -40,4 +40,3 @@ namespace Insight.Models.Entities
         /// </summary>
         public DateTime? DeletedAt { get; set; }
     }
-}

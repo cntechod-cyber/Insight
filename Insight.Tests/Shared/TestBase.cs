@@ -3,8 +3,7 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
 
-namespace Insight.Tests.Shared
-{
+namespace Insight.Tests.Shared;
     /// <summary>
     /// 所有测试的基类，提供通用的测试设置和工具方法。
     /// </summary>
@@ -84,4 +83,3 @@ namespace Insight.Tests.Shared
             await Task.Delay(milliseconds);
         }
     }
-}

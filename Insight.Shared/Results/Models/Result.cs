@@ -1,8 +1,8 @@
-namespace Insight.Shared.Results.Models
-{
-    /// <summary>
-    /// 泛型结果实现类。
-    /// </summary>
+namespace Insight.Shared.Results.Models;
+
+/// <summary>
+/// 泛型结果实现类。
+/// </summary>
     /// <typeparam name="T">数据类型</typeparam>
     public class Result<T> : Abstracts.ResultBase, Interfaces.IResult<T>
     {
@@ -52,4 +52,3 @@ namespace Insight.Shared.Results.Models
             return result.Value;
         }
     }
-}

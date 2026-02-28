@@ -1,8 +1,8 @@
-namespace Insight.Shared.Pagination.Interfaces
-{
-    /// <summary>
-    /// 分页结果接口，定义分页数据的标准结构。
-    /// </summary>
+namespace Insight.Shared.Pagination.Interfaces;
+
+/// <summary>
+/// 分页结果接口，定义分页数据的标准结构。
+/// </summary>
     /// <typeparam name="T">数据项类型</typeparam>
     public interface IPaginatedResult<out T>
     {
@@ -41,4 +41,3 @@ namespace Insight.Shared.Pagination.Interfaces
         /// </summary>
         bool HasNextPage { get; }
     }
-}

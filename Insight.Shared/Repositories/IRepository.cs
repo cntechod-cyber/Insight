@@ -1,11 +1,11 @@
 using Insight.Shared.Pagination.Interfaces;
 using Insight.Shared.Pagination.Models;
 
-namespace Insight.Shared.Repositories
-{
-    /// <summary>
-    /// 仓储接口，定义数据访问的标准方法。
-    /// </summary>
+namespace Insight.Shared.Repositories;
+
+/// <summary>
+/// 仓储接口，定义数据访问的标准方法。
+/// </summary>
     /// <typeparam name="TEntity">实体类型</typeparam>
     /// <typeparam name="TKey">主键类型</typeparam>
     public interface IRepository<TEntity, in TKey> where TEntity : class
@@ -87,4 +87,3 @@ namespace Insight.Shared.Repositories
         /// <returns>实体数量</returns>
         Task<long> CountAsync(CancellationToken cancellationToken = default);
     }
-}

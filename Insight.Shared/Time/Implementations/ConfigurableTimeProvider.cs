@@ -1,24 +1,27 @@
-namespace Insight.Shared.Time.Implementations
+namespace Insight.Shared.Time.Implementations;
+
+/// <summary>
+/// 可配置时间提供程序实现，允许用户指定全局使用的时区。
+/// </summary>
+public class ConfigurableTimeProvider : Interfaces.ITimeProvider
 {
     /// <summary>
-    /// 可配置时间提供程序实现，允许用户指定全局使用的时区。
+    /// 默认时区。
     /// </summary>
-    public class ConfigurableTimeProvider : Interfaces.ITimeProvider
-    {
-        private static TimeZoneInfo _defaultTimeZone = TimeZoneInfo.Local;
+    private static TimeZoneInfo _defaultTimeZone = TimeZoneInfo.Local;
 
-        /// <summary>
-        /// 获取或设置默认时区。
-        /// </summary>
-        /// <remarks>
-        /// 可以在应用启动时配置全局默认时区，例如：
-        /// ConfigurableTimeProvider.DefaultTimeZone = TimeZoneInfo.FindSystemTimeZoneById("China Standard Time");
-        /// </remarks>
-        public static TimeZoneInfo DefaultTimeZone
-        {
-            get => _defaultTimeZone;
-            set => _defaultTimeZone = value ?? throw new ArgumentNullException(nameof(value));
-        }
+    /// <summary>
+    /// 获取或设置默认时区。
+    /// </summary>
+    /// <remarks>
+    /// 可以在应用启动时配置全局默认时区，例如：
+    /// ConfigurableTimeProvider.DefaultTimeZone = TimeZoneInfo.FindSystemTimeZoneById("China Standard Time");
+    /// </remarks>
+    public static TimeZoneInfo DefaultTimeZone
+    {
+        get => _defaultTimeZone;
+        set => _defaultTimeZone = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
         /// <summary>
         /// 初始化时间提供程序实例。
@@ -96,4 +99,3 @@ namespace Insight.Shared.Time.Implementations
             return TimeZoneInfo.ConvertTimeToUtc(localDateTime, _defaultTimeZone);
         }
     }
-}

@@ -1,8 +1,7 @@
 using Insight.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace Insight.Tests.Repositories
-{
+namespace Insight.Tests.Repositories;
     /// <summary>
     /// 用于测试的数据库上下文，使用内存数据库。
     /// </summary>
@@ -29,9 +28,7 @@ namespace Insight.Tests.Repositories
                 optionsBuilder.UseInMemoryDatabase(Guid.NewGuid().ToString());
             }
         }
-    }
 
-    /// <summary>
     /// 用于测试的实体。
     /// </summary>
     public class TestEntity : BaseEntity

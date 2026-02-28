@@ -1,8 +1,8 @@
-namespace Insight.Shared.Cache.Interfaces
-{
-    /// <summary>
-    /// 缓存服务接口，定义缓存操作的标准方法。
-    /// </summary>
+namespace Insight.Shared.Cache.Interfaces;
+
+/// <summary>
+/// 缓存服务接口，定义缓存操作的标准方法。
+/// </summary>
     public interface ICacheService
     {
         /// <summary>
@@ -39,4 +39,3 @@ namespace Insight.Shared.Cache.Interfaces
         /// <returns>如果存在返回 true，否则返回 false</returns>
         Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default);
     }
-}

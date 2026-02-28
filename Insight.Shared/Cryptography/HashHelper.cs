@@ -1,11 +1,11 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Insight.Shared.Cryptography
-{
-    /// <summary>
-    /// 哈希算法辅助类，提供常见的哈希计算方法。
-    /// </summary>
+namespace Insight.Shared.Cryptography;
+
+/// <summary>
+/// 哈希算法辅助类，提供常见的哈希计算方法。
+/// </summary>
     public static class HashHelper
     {
         /// <summary>
@@ -145,4 +145,3 @@ namespace Insight.Shared.Cryptography
             return string.Equals(computedHash, hash, StringComparison.Ordinal);
         }
     }
-}

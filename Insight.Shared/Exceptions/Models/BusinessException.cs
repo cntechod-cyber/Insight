@@ -1,5 +1,4 @@
-namespace Insight.Shared.Exceptions.Models
-{
+namespace Insight.Shared.Exceptions.Models;
     /// <summary>
     /// 业务异常基类，所有业务相关的异常都应继承此类。
     /// </summary>
@@ -53,4 +52,3 @@ namespace Insight.Shared.Exceptions.Models
             Data = data ?? new Dictionary<string, object?>();
         }
     }
-}

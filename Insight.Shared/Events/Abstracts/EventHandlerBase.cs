@@ -1,8 +1,8 @@
-namespace Insight.Shared.Events.Abstracts
-{
-    /// <summary>
-    /// 事件处理器基类，提供事件处理的标准接口。
-    /// </summary>
+namespace Insight.Shared.Events.Abstracts;
+
+/// <summary>
+/// 事件处理器基类，提供事件处理的标准接口。
+/// </summary>
     /// <typeparam name="TEvent">事件类型</typeparam>
     public abstract class EventHandlerBase<TEvent> : Interfaces.IEventHandler<TEvent> where TEvent : class
     {
@@ -14,4 +14,3 @@ namespace Insight.Shared.Events.Abstracts
         /// <returns>表示异步操作的任务</returns>
         public abstract Task HandleAsync(TEvent @event, CancellationToken cancellationToken = default);
     }
-}

@@ -1,8 +1,8 @@
-namespace Insight.Models.DTOs
-{
-    /// <summary>
-    /// 基础 DTO 类，定义所有数据传输对象的通用属性。
-    /// </summary>
+namespace Insight.Models.DTOs;
+
+/// <summary>
+/// 基础 DTO 类，定义所有数据传输对象的通用属性。
+/// </summary>
     public abstract class BaseDto
     {
         /// <summary>
@@ -30,4 +30,3 @@ namespace Insight.Models.DTOs
         /// </summary>
         public string? UpdatedBy { get; set; }
     }
-}

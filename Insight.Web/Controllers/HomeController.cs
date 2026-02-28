@@ -2,8 +2,7 @@ using Insight.Web.Models;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 
-namespace Insight.Web.Controllers
-{
+namespace Insight.Web.Controllers;
     public class HomeController : Controller
     {
         public IActionResult Index()
@@ -22,4 +21,4 @@ namespace Insight.Web.Controllers
             return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
         }
     }
-}
+
