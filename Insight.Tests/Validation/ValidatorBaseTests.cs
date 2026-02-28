@@ -1,5 +1,7 @@
 using FluentAssertions;
 using Insight.Application.Validation;
+using Insight.Application.Validation.Interfaces;
+using Insight.Application.Validation.Models;
 using NUnit.Framework;
 using Insight.Tests.Shared;
 
@@ -154,7 +156,7 @@ public class ValidatorBaseTests : TestBase
         /// <summary>
         /// 测试规则。
         /// </summary>
-        private class TestRule : ValidationRule<string>
+        private class TestRule : BaseValidationRule<string>
         {
             private readonly bool _shouldSucceed;
 

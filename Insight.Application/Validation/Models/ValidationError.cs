@@ -1,4 +1,4 @@
-namespace Insight.Application.Validation;
+namespace Insight.Application.Validation.Models;
 
 /// <summary>
 /// 验证错误，包含错误属性名称和错误消息。

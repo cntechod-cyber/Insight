@@ -1,3 +1,6 @@
+using Insight.Application.Validation.Interfaces;
+using Insight.Application.Validation.Models;
+
 namespace Insight.Application.Validation;
 
 /// <summary>

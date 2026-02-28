@@ -1,4 +1,4 @@
-using Insight.Shared.Exceptions.Models;
+using Insight.Shared.Exceptions;
 
 namespace Insight.Application.Exceptions;
 

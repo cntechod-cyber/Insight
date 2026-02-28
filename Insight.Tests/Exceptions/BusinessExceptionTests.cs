@@ -1,5 +1,5 @@
 using FluentAssertions;
-using Insight.Shared.Exceptions.Models;
+using Insight.Shared.Exceptions;
 using NUnit.Framework;
 
 namespace Insight.Tests.Exceptions;

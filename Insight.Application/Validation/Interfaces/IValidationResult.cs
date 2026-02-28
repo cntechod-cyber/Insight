@@ -1,4 +1,6 @@
-namespace Insight.Application.Validation;
+namespace Insight.Application.Validation.Interfaces;
+
+using Insight.Application.Validation.Models;
 
 /// <summary>
 /// 验证结果接口，包含验证是否成功和相关错误信息。

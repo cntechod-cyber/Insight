@@ -1,5 +1,7 @@
 using FluentAssertions;
 using Insight.Application.Validation;
+using Insight.Application.Validation.Interfaces;
+using Insight.Application.Validation.Models;
 using NUnit.Framework;
 using Insight.Tests.Shared;
 
@@ -79,7 +81,7 @@ public class ValidationRuleTests : TestBase
     /// <summary>
     /// 用于测试的验证规则实现。
     /// </summary>
-    private class TestValidationRule : ValidationRule<string>
+    private class TestValidationRule : BaseValidationRule<string>
     {
         private readonly bool _shouldSucceed;
 

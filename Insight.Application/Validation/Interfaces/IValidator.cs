@@ -1,18 +1,13 @@
-namespace Insight.Application.Validation;
+namespace Insight.Application.Validation.Interfaces;
 
 /// <summary>
-/// 验证规则接口，定义单个验证规则的结构。
+/// 验证器接口，定义对象验证的标准方法。
 /// </summary>
 /// <typeparam name="T">被验证对象的类型</typeparam>
-public interface IValidationRule<in T>
+public interface IValidator<in T>
 {
     /// <summary>
-    /// 验证规则名称。
-    /// </summary>
-    string RuleName { get; }
-
-    /// <summary>
-    /// 异步执行验证规则。
+    /// 异步验证对象。
     /// </summary>
     /// <param name="obj">被验证的对象</param>
     /// <param name="cancellationToken">取消令牌</param>
