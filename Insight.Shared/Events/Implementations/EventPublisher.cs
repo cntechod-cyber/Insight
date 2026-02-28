@@ -2,7 +2,7 @@ using Insight.Shared.Events.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace Insight.Infrastructure.Events;
+namespace Insight.Shared.Events.Implementations;
 
 /// <summary>
 /// 事件发布器实现，使用依赖注入容器分发事件到对应的处理器。
