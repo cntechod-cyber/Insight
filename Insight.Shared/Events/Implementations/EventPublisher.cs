@@ -29,9 +29,14 @@ namespace Insight.Shared.Events.Implementations
             _logger = logger;
         }
 
-        /// <inheritdoc/>
-        public async Task PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default)
-            where TEvent : class
+        /// <summary>
+        /// 异步发布事件到所有已注册的事件处理器。
+        /// </summary>
+        /// <typeparam name="TEvent">事件类型</typeparam>
+        /// <param name="event">要发布的事件对象</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        /// <returns>表示异步操作的任务</returns>
+        public async Task PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default) where TEvent : class
         {
             if (@event == null)
             {
@@ -46,9 +51,14 @@ namespace Insight.Shared.Events.Implementations
             _logger.LogDebug("事件已发布: {EventType}", typeof(TEvent).Name);
         }
 
-        /// <inheritdoc/>
-        public async Task PublishAndWaitAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default)
-            where TEvent : class
+        /// <summary>
+        /// 异步发布事件并等待所有处理器执行完成。
+        /// </summary>
+        /// <typeparam name="TEvent">事件类型</typeparam>
+        /// <param name="event">要发布的事件对象</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        /// <returns>表示异步操作的任务</returns>
+        public async Task PublishAndWaitAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default) where TEvent : class
         {
             if (@event == null)
             {
@@ -62,8 +72,7 @@ namespace Insight.Shared.Events.Implementations
         /// <summary>
         /// 内部事件发布逻辑。
         /// </summary>
-        private async Task PublishInternalAsync<TEvent>(TEvent @event, CancellationToken cancellationToken)
-            where TEvent : class
+        private async Task PublishInternalAsync<TEvent>(TEvent @event, CancellationToken cancellationToken) where TEvent : class
         {
             var handlerType = typeof(Interfaces.IEventHandler<>).MakeGenericType(typeof(TEvent));
             var handlers = _serviceProvider.GetServices(handlerType);

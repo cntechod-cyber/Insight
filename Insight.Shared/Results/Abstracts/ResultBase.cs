@@ -5,13 +5,19 @@ namespace Insight.Shared.Results.Abstracts
     /// </summary>
     public abstract class ResultBase : Interfaces.IResult
     {
-        /// <inheritdoc/>
+        /// <summary>
+        /// 表示操作是否成功。
+        /// </summary>
         public bool IsSuccess { get; }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// 错误消息。
+        /// </summary>
         public string? ErrorMessage { get; }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// 错误代码。
+        /// </summary>
         public string? ErrorCode { get; }
 
         /// <summary>

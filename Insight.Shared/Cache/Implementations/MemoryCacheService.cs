@@ -38,7 +38,13 @@ namespace Insight.Shared.Cache.Implementations
                 .SetPriority(CacheItemPriority.Normal);
         }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// 异步获取缓存值。
+        /// </summary>
+        /// <typeparam name="T">缓存值类型</typeparam>
+        /// <param name="key">缓存键</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        /// <returns>缓存值，如果不存在则返回 default</returns>
         public async Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(key))
@@ -59,7 +65,15 @@ namespace Insight.Shared.Cache.Implementations
             return default;
         }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// 异步设置缓存值。
+        /// </summary>
+        /// <typeparam name="T">缓存值类型</typeparam>
+        /// <param name="key">缓存键</param>
+        /// <param name="value">缓存值</param>
+        /// <param name="expiry">过期时间</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        /// <returns>表示异步操作的任务</returns>
         public async Task SetAsync<T>(string key, T value, TimeSpan? expiry = null, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(key))
@@ -87,7 +101,12 @@ namespace Insight.Shared.Cache.Implementations
             _logger.LogDebug("已设置缓存，键: {Key}, 过期时间: {Expiry}", key, expiry?.ToString() ?? "默认滑动过期");
         }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// 异步移除缓存。
+        /// </summary>
+        /// <param name="key">缓存键</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        /// <returns>表示异步操作的任务</returns>
         public async Task RemoveAsync(string key, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(key))
@@ -100,7 +119,12 @@ namespace Insight.Shared.Cache.Implementations
             _logger.LogDebug("已移除缓存，键: {Key}", key);
         }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// 异步检查缓存键是否存在。
+        /// </summary>
+        /// <param name="key">缓存键</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        /// <returns>如果存在返回 true，否则返回 false</returns>
         public async Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(key))

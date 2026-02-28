@@ -4,8 +4,7 @@ namespace Insight.Shared.Events.Abstracts
     /// 事件处理器基类，提供事件处理的标准接口。
     /// </summary>
     /// <typeparam name="TEvent">事件类型</typeparam>
-    public abstract class EventHandlerBase<TEvent> : Interfaces.IEventHandler<TEvent>
-        where TEvent : class
+    public abstract class EventHandlerBase<TEvent> : Interfaces.IEventHandler<TEvent> where TEvent : class
     {
         /// <summary>
         /// 异步处理事件。

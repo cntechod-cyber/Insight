@@ -130,10 +130,20 @@ public class License { }
 - Braces: Allman style (opening brace on new line)
 - Line length: 120 characters max
 - UTF-8 with BOM
+- **方法签名**: 包含泛型约束的方法签名必须在一行内完成，禁止换行
+
+```csharp
+// 正确
+public async Task PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default) where TEvent : class
+
+// 错误
+public async Task PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default)
+    where TEvent : class
+```
 
 ### Comments (强制要求)
 
-**XML 文档注释**: 所有公共成员必须中文 XML 注释
+**XML 文档注释**: 所有公共成员必须中文 XML 注释，禁止仅使用 `<inheritdoc/>`
 
 ```csharp
 /// <summary>
@@ -142,6 +152,18 @@ public class License { }
 /// <param name="hardwareFingerprint">硬件指纹标识</param>
 /// <returns>激活结果</returns>
 Task<ActivateResult> ActivateAsync(string hardwareFingerprint);
+```
+
+**接口方法也必须有完整注释**:
+```csharp
+/// <summary>
+/// 异步发布事件到所有已注册的事件处理器。
+/// </summary>
+/// <typeparam name="TEvent">事件类型</typeparam>
+/// <param name="event">要发布的事件对象</param>
+/// <param name="cancellationToken">取消令牌</param>
+/// <returns>表示异步操作的任务</returns>
+Task PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default) where TEvent : class;
 ```
 
 **字段注释**: 所有私有字段必须中文注释
@@ -193,13 +215,12 @@ public bool IsValid => !string.IsNullOrEmpty(Name); // Expression-bodied
 ```
 
 ### Testing Guidelines
-- Use xUnit as the testing framework
+- Use NUnit as the testing framework (xUnit.v3 does NOT support .NET 10)
 - Name test classes with `Tests` suffix
 - Name test methods: `Should_ExpectedBehavior_When_Condition`
 - Use Arrange-Act-Assert pattern
 
 ## Known Issues
-- No test framework in Insight.Tests.csproj
 - No global.json specifying SDK version
 - No .editorconfig for code style
 - No linting tools configured

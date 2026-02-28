@@ -28,13 +28,21 @@ public class UnitOfWork : IUnitOfWork
         _context = context ?? throw new ArgumentNullException(nameof(context));
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// 异步提交所有更改到数据库。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>表示异步操作的任务</returns>
     public async Task CommitAsync(CancellationToken cancellationToken = default)
     {
         await _context.SaveChangesAsync(cancellationToken);
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// 异步回滚所有未提交的更改。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>表示异步操作的任务</returns>
     public async Task RollbackAsync(CancellationToken cancellationToken = default)
     {
         foreach (var entry in _context.ChangeTracker.Entries())
@@ -52,9 +60,13 @@ public class UnitOfWork : IUnitOfWork
         }
     }
 
-    /// <inheritdoc/>
-    public IRepository<TEntity, TKey> GetRepository<TEntity, TKey>()
-        where TEntity : class
+    /// <summary>
+    /// 获取指定实体类型的工作单元。
+    /// </summary>
+    /// <typeparam name="TEntity">实体类型</typeparam>
+    /// <typeparam name="TKey">主键类型</typeparam>
+    /// <returns>实体的工作单元</returns>
+    public IRepository<TEntity, TKey> GetRepository<TEntity, TKey>() where TEntity : class
     {
         var entityType = typeof(TEntity);
 

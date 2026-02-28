@@ -31,7 +31,9 @@ namespace Insight.Shared.Results.Models
     /// <typeparam name="T">数据类型</typeparam>
     public class Result<T> : Abstracts.ResultBase, Interfaces.IResult<T>
     {
-        /// <inheritdoc/>
+        /// <summary>
+        /// 结果值。
+        /// </summary>
         public T? Value { get; }
 
         /// <summary>

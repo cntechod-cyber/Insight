@@ -8,8 +8,7 @@ namespace Insight.Shared.Repositories
     /// </summary>
     /// <typeparam name="TEntity">实体类型</typeparam>
     /// <typeparam name="TKey">主键类型</typeparam>
-    public interface IRepository<TEntity, in TKey>
-        where TEntity : class
+    public interface IRepository<TEntity, in TKey> where TEntity : class
     {
         /// <summary>
         /// 根据主键获取实体。
@@ -39,9 +38,7 @@ namespace Insight.Shared.Repositories
         /// <param name="request">分页请求</param>
         /// <param name="cancellationToken">取消令牌</param>
         /// <returns>分页结果</returns>
-        Task<IPaginatedResult<TEntity>> GetPagedAsync(
-            PaginatedRequest request,
-            CancellationToken cancellationToken = default);
+        Task<IPaginatedResult<TEntity>> GetPagedAsync(PaginatedRequest request, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// 添加实体。

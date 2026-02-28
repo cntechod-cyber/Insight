@@ -27,7 +27,6 @@ namespace Insight.Shared.UnitOfWork
         /// <typeparam name="TEntity">实体类型</typeparam>
         /// <typeparam name="TKey">主键类型</typeparam>
         /// <returns>仓储实例</returns>
-        IRepository<TEntity, TKey> GetRepository<TEntity, TKey>()
-            where TEntity : class;
+        IRepository<TEntity, TKey> GetRepository<TEntity, TKey>() where TEntity : class;
     }
 }

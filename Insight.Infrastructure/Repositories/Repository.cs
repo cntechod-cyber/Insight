@@ -10,8 +10,7 @@ namespace Insight.Infrastructure.Repositories;
 /// </summary>
 /// <typeparam name="TEntity">实体类型</typeparam>
 /// <typeparam name="TKey">主键类型</typeparam>
-public class Repository<TEntity, TKey> : IRepository<TEntity, TKey>
-    where TEntity : class
+public class Repository<TEntity, TKey> : IRepository<TEntity, TKey> where TEntity : class
 {
     /// <summary>
     /// 数据库上下文。
@@ -33,28 +32,44 @@ public class Repository<TEntity, TKey> : IRepository<TEntity, TKey>
         _dbSet = context.Set<TEntity>();
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// 根据主键异步获取实体。
+    /// </summary>
+    /// <param name="id">实体主键</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>实体对象，如果不存在则返回 null</returns>
     public virtual async Task<TEntity?> GetByIdAsync(TKey id, CancellationToken cancellationToken = default)
     {
         return await _dbSet.FindAsync(new object[] { id }, cancellationToken);
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// 异步获取所有实体。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>实体列表</returns>
     public virtual async Task<IReadOnlyList<TEntity>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         return await _dbSet.ToListAsync(cancellationToken);
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// 异步获取所有实体作为可枚举对象。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>实体的异步可枚举对象</returns>
     public virtual IAsyncEnumerable<TEntity> GetAllAsyncEnumerable(CancellationToken cancellationToken = default)
     {
         return _dbSet.AsAsyncEnumerable();
     }
 
-    /// <inheritdoc/>
-    public virtual async Task<IPaginatedResult<TEntity>> GetPagedAsync(
-        PaginatedRequest request,
-        CancellationToken cancellationToken = default)
+    /// <summary>
+    /// 异步获取分页数据。
+    /// </summary>
+    /// <param name="request">分页请求</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>分页结果</returns>
+    public virtual async Task<IPaginatedResult<TEntity>> GetPagedAsync(PaginatedRequest request, CancellationToken cancellationToken = default)
     {
         var query = _dbSet.AsQueryable();
         var totalCount = await query.CountAsync(cancellationToken);
@@ -70,28 +85,48 @@ public class Repository<TEntity, TKey> : IRepository<TEntity, TKey>
             totalCount);
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// 异步添加实体。
+    /// </summary>
+    /// <param name="entity">要添加的实体</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>添加的实体</returns>
     public virtual async Task<TEntity> AddAsync(TEntity entity, CancellationToken cancellationToken = default)
     {
         var entry = await _dbSet.AddAsync(entity, cancellationToken);
         return entry.Entity;
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// 异步更新实体。
+    /// </summary>
+    /// <param name="entity">要更新的实体</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>更新后的实体</returns>
     public virtual Task<TEntity> UpdateAsync(TEntity entity, CancellationToken cancellationToken = default)
     {
         _dbSet.Update(entity);
         return Task.FromResult(entity);
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// 异步删除实体。
+    /// </summary>
+    /// <param name="entity">要删除的实体</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>表示异步操作的任务</returns>
     public virtual Task DeleteAsync(TEntity entity, CancellationToken cancellationToken = default)
     {
         _dbSet.Remove(entity);
         return Task.CompletedTask;
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// 根据主键异步删除实体。
+    /// </summary>
+    /// <param name="id">实体主键</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>表示异步操作的任务</returns>
     public virtual async Task DeleteByIdAsync(TKey id, CancellationToken cancellationToken = default)
     {
         var entity = await GetByIdAsync(id, cancellationToken);
@@ -101,14 +136,23 @@ public class Repository<TEntity, TKey> : IRepository<TEntity, TKey>
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// 异步检查实体是否存在。
+    /// </summary>
+    /// <param name="id">实体主键</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>如果存在返回 true，否则返回 false</returns>
     public virtual async Task<bool> ExistsAsync(TKey id, CancellationToken cancellationToken = default)
     {
         var entity = await GetByIdAsync(id, cancellationToken);
         return entity != null;
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// 异步获取实体数量。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>实体数量</returns>
     public virtual async Task<long> CountAsync(CancellationToken cancellationToken = default)
     {
         return await _dbSet.LongCountAsync(cancellationToken);

@@ -12,8 +12,7 @@ namespace Insight.Shared.Events.Interfaces
         /// <param name="event">事件对象</param>
         /// <param name="cancellationToken">取消令牌</param>
         /// <returns>表示异步操作的任务</returns>
-        Task PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default)
-            where TEvent : class;
+        Task PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default) where TEvent : class;
 
         /// <summary>
         /// 异步发布事件并等待所有处理器完成。
@@ -22,7 +21,6 @@ namespace Insight.Shared.Events.Interfaces
         /// <param name="event">事件对象</param>
         /// <param name="cancellationToken">取消令牌</param>
         /// <returns>表示异步操作的任务</returns>
-        Task PublishAndWaitAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default)
-            where TEvent : class;
+        Task PublishAndWaitAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default) where TEvent : class;
     }
 }

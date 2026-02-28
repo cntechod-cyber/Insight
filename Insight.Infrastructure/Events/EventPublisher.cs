@@ -30,9 +30,14 @@ public class EventPublisher : IEventPublisher
         _logger = logger;
     }
 
-    /// <inheritdoc/>
-    public async Task PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default)
-        where TEvent : class
+    /// <summary>
+    /// 异步发布事件到所有已注册的事件处理器。
+    /// </summary>
+    /// <typeparam name="TEvent">事件类型</typeparam>
+    /// <param name="event">要发布的事件对象</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>表示异步操作的任务</returns>
+    public async Task PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default) where TEvent : class
     {
         if (@event == null)
         {
@@ -63,9 +68,14 @@ public class EventPublisher : IEventPublisher
         }
     }
 
-    /// <inheritdoc/>
-    public async Task PublishAndWaitAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default)
-        where TEvent : class
+    /// <summary>
+    /// 异步发布事件并等待所有处理器执行完成。
+    /// </summary>
+    /// <typeparam name="TEvent">事件类型</typeparam>
+    /// <param name="event">要发布的事件对象</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>表示异步操作的任务</returns>
+    public async Task PublishAndWaitAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default) where TEvent : class
     {
         if (@event == null)
         {

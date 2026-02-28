@@ -4,8 +4,7 @@ namespace Insight.Shared.Events.Interfaces
     /// 事件处理器接口，定义事件处理的标准方法。
     /// </summary>
     /// <typeparam name="TEvent">事件类型</typeparam>
-    public interface IEventHandler<TEvent>
-        where TEvent : class
+    public interface IEventHandler<TEvent> where TEvent : class
     {
         /// <summary>
         /// 异步处理事件。

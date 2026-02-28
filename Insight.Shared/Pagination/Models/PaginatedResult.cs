@@ -6,25 +6,39 @@ namespace Insight.Shared.Pagination.Models
     /// <typeparam name="T">数据项类型</typeparam>
     public class PaginatedResult<T> : Interfaces.IPaginatedResult<T>
     {
-        /// <inheritdoc/>
+        /// <summary>
+        /// 数据项列表。
+        /// </summary>
         public IReadOnlyList<T> Items { get; }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// 当前页索引。
+        /// </summary>
         public int PageIndex { get; }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// 每页大小。
+        /// </summary>
         public int PageSize { get; }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// 总记录数。
+        /// </summary>
         public long TotalCount { get; }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// 总页数。
+        /// </summary>
         public int TotalPages => (int)Math.Ceiling(TotalCount / (double)PageSize);
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// 是否有上一页。
+        /// </summary>
         public bool HasPreviousPage => PageIndex > 0;
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// 是否有下一页。
+        /// </summary>
         public bool HasNextPage => PageIndex < TotalPages - 1;
 
         /// <summary>
