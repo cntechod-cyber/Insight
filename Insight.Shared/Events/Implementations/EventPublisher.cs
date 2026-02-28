@@ -1,100 +1,107 @@
+using Insight.Shared.Events.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace Insight.Shared.Events.Implementations
+namespace Insight.Infrastructure.Events;
+
+/// <summary>
+/// 事件发布器实现，使用依赖注入容器分发事件到对应的处理器。
+/// </summary>
+public class EventPublisher : IEventPublisher
 {
     /// <summary>
-    /// 事件发布器实现，基于事件处理器集合提供事件发布功能。
+    /// 服务提供器，用于获取事件处理器。
     /// </summary>
-    public class EventPublisher : Interfaces.IEventPublisher
+    private readonly IServiceProvider _serviceProvider;
+
+    /// <summary>
+    /// 日志记录器。
+    /// </summary>
+    private readonly ILogger<EventPublisher> _logger;
+
+    /// <summary>
+    /// 初始化事件发布器实例。
+    /// </summary>
+    /// <param name="serviceProvider">服务提供器</param>
+    /// <param name="logger">日志记录器</param>
+    public EventPublisher(IServiceProvider serviceProvider, ILogger<EventPublisher> logger)
     {
-        /// <summary>
-        /// 事件处理器服务提供程序，用于获取事件处理器实例。
-        /// </summary>
-        private readonly IServiceProvider _serviceProvider;
+        _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
+        _logger = logger;
+    }
 
-        /// <summary>
-        /// 日志记录器。
-        /// </summary>
-        private readonly ILogger<EventPublisher> _logger;
-
-        /// <summary>
-        /// 初始化事件发布器实例。
-        /// </summary>
-        /// <param name="serviceProvider">服务提供程序</param>
-        /// <param name="logger">日志记录器</param>
-        public EventPublisher(IServiceProvider serviceProvider, ILogger<EventPublisher> logger)
+    /// <summary>
+    /// 异步发布事件到所有已注册的事件处理器。
+    /// </summary>
+    /// <typeparam name="TEvent">事件类型</typeparam>
+    /// <param name="event">要发布的事件对象</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>表示异步操作的任务</returns>
+    public async Task PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default) where TEvent : class
+    {
+        if (@event == null)
         {
-            _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
-            _logger = logger;
+            throw new ArgumentNullException(nameof(@event));
         }
 
-        /// <summary>
-        /// 异步发布事件到所有已注册的事件处理器。
-        /// </summary>
-        /// <typeparam name="TEvent">事件类型</typeparam>
-        /// <param name="event">要发布的事件对象</param>
-        /// <param name="cancellationToken">取消令牌</param>
-        /// <returns>表示异步操作的任务</returns>
-        public async Task PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default) where TEvent : class
+        var eventType = typeof(TEvent);
+        _logger.LogDebug("开始发布事件: {EventType}", eventType.Name);
+
+        var handlers = _serviceProvider.GetServices(typeof(IEventHandler<>).MakeGenericType(eventType));
+
+        foreach (var handler in handlers)
         {
-            if (@event == null)
+            if (handler is IEventHandler<TEvent> typedHandler)
             {
-                throw new ArgumentNullException(nameof(@event));
-            }
-
-            _ = Task.Run(async () =>
-            {
-                await PublishInternalAsync(@event, cancellationToken);
-            }, cancellationToken);
-
-            _logger.LogDebug("事件已发布: {EventType}", typeof(TEvent).Name);
-        }
-
-        /// <summary>
-        /// 异步发布事件并等待所有处理器执行完成。
-        /// </summary>
-        /// <typeparam name="TEvent">事件类型</typeparam>
-        /// <param name="event">要发布的事件对象</param>
-        /// <param name="cancellationToken">取消令牌</param>
-        /// <returns>表示异步操作的任务</returns>
-        public async Task PublishAndWaitAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default) where TEvent : class
-        {
-            if (@event == null)
-            {
-                throw new ArgumentNullException(nameof(@event));
-            }
-
-            await PublishInternalAsync(@event, cancellationToken);
-            _logger.LogDebug("事件已发布并等待处理完成: {EventType}", typeof(TEvent).Name);
-        }
-
-        /// <summary>
-        /// 内部事件发布逻辑。
-        /// </summary>
-        private async Task PublishInternalAsync<TEvent>(TEvent @event, CancellationToken cancellationToken) where TEvent : class
-        {
-            var handlerType = typeof(Interfaces.IEventHandler<>).MakeGenericType(typeof(TEvent));
-            var handlers = _serviceProvider.GetServices(handlerType);
-
-            foreach (var handler in handlers)
-            {
-                if (handler == null)
-                {
-                    continue;
-                }
-
                 try
                 {
-                    var handleMethod = handlerType.GetMethod(nameof(Interfaces.IEventHandler<object>.HandleAsync));
-                    await (Task)handleMethod!.Invoke(handler, new object[] { @event, cancellationToken })!;
-                    _logger.LogDebug("事件处理器执行成功: {HandlerType}", handler.GetType().Name);
+                    await typedHandler.HandleAsync(@event, cancellationToken);
+                    _logger.LogDebug("事件 {EventType} 已发布到处理器 {HandlerType}",
+                        eventType.Name,
+                        typedHandler.GetType().Name);
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "事件处理器执行失败: {HandlerType}", handler.GetType().Name);
+                    _logger.LogError(ex, "事件 {EventType} 处理器执行失败", eventType.Name);
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// 异步发布事件并等待所有处理器执行完成。
+    /// </summary>
+    /// <typeparam name="TEvent">事件类型</typeparam>
+    /// <param name="event">要发布的事件对象</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>表示异步操作的任务</returns>
+    public async Task PublishAndWaitAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default) where TEvent : class
+    {
+        if (@event == null)
+        {
+            throw new ArgumentNullException(nameof(@event));
+        }
+
+        var eventType = typeof(TEvent);
+        _logger.LogDebug("开始同步发布事件: {EventType}", eventType.Name);
+
+        var handlers = _serviceProvider.GetServices(typeof(IEventHandler<>).MakeGenericType(eventType));
+        var tasks = new List<Task>();
+
+        foreach (var handler in handlers)
+        {
+            if (handler is IEventHandler<TEvent> typedHandler)
+            {
+                tasks.Add(typedHandler.HandleAsync(@event, cancellationToken));
+            }
+        }
+
+        if (tasks.Count > 0)
+        {
+            await Task.WhenAll(tasks);
+            _logger.LogDebug("事件 {EventType} 已同步发布到 {Count} 个处理器",
+                eventType.Name,
+                tasks.Count);
         }
     }
 }
