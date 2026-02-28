@@ -4,8 +4,15 @@ using NUnit.Framework;
 
 namespace Insight.Tests.Extensions;
 
+/// <summary>
+/// EnumerableExtensions 集合扩展方法测试，验证各种集合操作的正确性。
+/// </summary>
 public class EnumerableExtensionsTests
 {
+    /// <summary>
+    /// 测试判断集合是否为 null 或空应返回正确结果。
+    /// 预期：null 或空集合返回 true，否则返回 false。
+    /// </summary>
     [TestCase(null, true)]
     [TestCase(new int[] { }, true)]
     [TestCase(new int[] { 1, 2, 3 }, false)]
@@ -15,6 +22,10 @@ public class EnumerableExtensionsTests
         result.Should().Be(expected);
     }
 
+    /// <summary>
+    /// 测试判断集合是否包含元素应返回正确结果。
+    /// 预期：包含元素返回 true，否则返回 false。
+    /// </summary>
     [TestCase(null, false)]
     [TestCase(new int[] { }, false)]
     [TestCase(new int[] { 1, 2, 3 }, true)]
@@ -24,6 +35,10 @@ public class EnumerableExtensionsTests
         result.Should().Be(expected);
     }
 
+    /// <summary>
+    /// 测试将集合转换为分页结果应返回正确的数据。
+    /// 预期：返回包含正确页码、页大小和总数的结果。
+    /// </summary>
     [Test]
     public void ToPaginatedList_ShouldReturnCorrectResult()
     {
@@ -37,6 +52,10 @@ public class EnumerableExtensionsTests
         result.TotalPages.Should().Be(10);
     }
 
+    /// <summary>
+    /// 测试对集合的每个元素执行操作应正确执行。
+    /// 预期：所有元素都被访问并执行指定操作。
+    /// </summary>
     [Test]
     public void ForEach_ShouldExecuteAction()
     {
@@ -48,6 +67,10 @@ public class EnumerableExtensionsTests
         sum.Should().Be(6);
     }
 
+    /// <summary>
+    /// 测试异步对集合的每个元素执行操作应正确执行。
+    /// 预期：所有元素都被异步访问并执行指定操作。
+    /// </summary>
     [Test]
     public async Task ForEachAsync_ShouldExecuteAsyncAction()
     {
@@ -63,6 +86,10 @@ public class EnumerableExtensionsTests
         sum.Should().Be(6);
     }
 
+    /// <summary>
+    /// 测试根据条件对集合进行分组应返回正确的结果。
+    /// 预期：返回按条件分为两组的字典。
+    /// </summary>
     [Test]
     public void GroupByCondition_ShouldReturnCorrectGroups()
     {
@@ -73,6 +100,10 @@ public class EnumerableExtensionsTests
         result[false].Should().HaveCount(3);
     }
 
+    /// <summary>
+    /// 测试将集合转换为逗号分隔的字符串应返回正确的结果。
+    /// 预期：返回用逗号分隔的字符串。
+    /// </summary>
     [Test]
     public void ToCommaSeparatedString_ShouldReturnCorrectString()
     {
@@ -82,6 +113,10 @@ public class EnumerableExtensionsTests
         result.Should().Be("a,b,c");
     }
 
+    /// <summary>
+    /// 测试使用自定义分隔符将集合转换为字符串应返回正确的结果。
+    /// 预期：返回用指定分隔符分隔的字符串。
+    /// </summary>
     [Test]
     public void ToCommaSeparatedString_WithCustomSeparator_ShouldReturnCorrectString()
     {
