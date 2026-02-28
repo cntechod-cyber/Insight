@@ -1,6 +1,4 @@
 using FluentAssertions;
-using Insight.Infrastructure.Repositories;
-using Insight.Infrastructure.UnitOfWork;
 using Insight.Tests.Repositories;
 using Insight.Tests.Shared;
 using Microsoft.EntityFrameworkCore;

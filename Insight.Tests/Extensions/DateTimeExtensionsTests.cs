@@ -78,7 +78,7 @@ public class DateTimeExtensionsTests
     {
         var dateTime = new DateTime(2024, 6, 15, 14, 30, 45);
         var result = dateTime.EndOfDay();
-        
+
         result.Date.Should().Be(new DateTime(2024, 6, 15));
         result.TimeOfDay.Should().Be(TimeSpan.FromDays(1).Subtract(TimeSpan.FromTicks(1)));
     }
@@ -132,7 +132,7 @@ public class DateTimeExtensionsTests
         var dateTime = DateTime.Parse(dateStr);
         var start = DateTime.Parse(startStr);
         var end = DateTime.Parse(endStr);
-        
+
         var result = dateTime.IsBetween(start, end);
         result.Should().Be(expected);
     }

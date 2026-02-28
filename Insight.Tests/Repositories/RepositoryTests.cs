@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Insight.Infrastructure.Repositories;
 using Insight.Shared.Pagination.Models;
-using Insight.Tests.Repositories;
 using Insight.Tests.Shared;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;

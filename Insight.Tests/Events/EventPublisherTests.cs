@@ -1,11 +1,11 @@
 using FluentAssertions;
 using Insight.Shared.Events.Implementations;
 using Insight.Shared.Events.Interfaces;
+using Insight.Tests.Shared;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
-using Insight.Tests.Shared;
 
 namespace Insight.Tests.Events
 {
@@ -71,7 +71,7 @@ namespace Insight.Tests.Events
             var testEvent = new TestEvent { Message = "Test Message" };
             var mockHandler1 = new Mock<IEventHandler<TestEvent>>();
             var mockHandler2 = new Mock<IEventHandler<TestEvent>>();
-            
+
             mockHandler1
                 .Setup(h => h.HandleAsync(testEvent, It.IsAny<CancellationToken>()))
                 .Returns(Task.CompletedTask);
@@ -102,7 +102,7 @@ namespace Insight.Tests.Events
             var testEvent = new TestEvent { Message = "Test Message" };
             var mockHandler1 = new Mock<IEventHandler<TestEvent>>();
             var mockHandler2 = new Mock<IEventHandler<TestEvent>>();
-            
+
             mockHandler1
                 .Setup(h => h.HandleAsync(testEvent, It.IsAny<CancellationToken>()))
                 .Throws(new InvalidOperationException("Handler error"));
@@ -151,7 +151,7 @@ namespace Insight.Tests.Events
             var testEvent = new TestEvent { Message = "Test Message" };
             var mockHandler1 = new Mock<IEventHandler<TestEvent>>();
             var mockHandler2 = new Mock<IEventHandler<TestEvent>>();
-            
+
             mockHandler1
                 .Setup(h => h.HandleAsync(testEvent, It.IsAny<CancellationToken>()))
                 .Returns(async () => { await Task.Delay(50); });
@@ -181,7 +181,7 @@ namespace Insight.Tests.Events
             // Arrange
             var testEvent = new TestEvent { Message = "Test Message" };
             var mockHandler = new Mock<IEventHandler<TestEvent>>();
-            
+
             mockHandler
                 .Setup(h => h.HandleAsync(testEvent, It.IsAny<CancellationToken>()))
                 .Throws(new InvalidOperationException("Handler error"));
@@ -225,7 +225,7 @@ namespace Insight.Tests.Events
             var testEvent = new TestEvent { Message = "Test Message" };
             var cancellationToken = new CancellationToken();
             var mockHandler = new Mock<IEventHandler<TestEvent>>();
-            
+
             mockHandler
                 .Setup(h => h.HandleAsync(testEvent, cancellationToken))
                 .Returns(Task.CompletedTask);

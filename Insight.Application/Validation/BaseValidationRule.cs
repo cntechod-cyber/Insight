@@ -1,7 +1,6 @@
 namespace Insight.Application.Validation;
 
 using Insight.Application.Validation.Interfaces;
-using Insight.Application.Validation.Models;
 
 /// <summary>
 /// 验证规则基类，提供验证规则的默认实现。

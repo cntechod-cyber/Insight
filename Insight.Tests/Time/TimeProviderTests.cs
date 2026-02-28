@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Insight.Shared.Time.Implementations;
-using Insight.Shared.Time.Interfaces;
 using NUnit.Framework;
 
 namespace Insight.Tests.Time;

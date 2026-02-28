@@ -12,39 +12,39 @@ public interface ITimeProvider
     /// <returns>当前 UTC 时间</returns>
     DateTime UtcNow { get; }
 
-        /// <summary>
-        /// 获取当前本地时间。
-        /// </summary>
-        /// <returns>当前本地时间</returns>
-        DateTime Now { get; }
+    /// <summary>
+    /// 获取当前本地时间。
+    /// </summary>
+    /// <returns>当前本地时间</returns>
+    DateTime Now { get; }
 
-        /// <summary>
-        /// 获取当前时区信息。
-        /// </summary>
-        /// <returns>当前时区信息</returns>
-        TimeZoneInfo TimeZone { get; }
+    /// <summary>
+    /// 获取当前时区信息。
+    /// </summary>
+    /// <returns>当前时区信息</returns>
+    TimeZoneInfo TimeZone { get; }
 
-        /// <summary>
-        /// 获取今天日期（不含时间部分）。
-        /// </summary>
-        /// <returns>今天的日期</returns>
-        DateTime Today { get; }
+    /// <summary>
+    /// 获取今天日期（不含时间部分）。
+    /// </summary>
+    /// <returns>今天的日期</returns>
+    DateTime Today { get; }
 
-        /// <summary>
-        /// 获取 UTC 时间戳（毫秒）。
-        /// </summary>
-        /// <returns>UTC 时间戳（毫秒）</returns>
-        long UtcTimestampMilliseconds { get; }
+    /// <summary>
+    /// 获取 UTC 时间戳（毫秒）。
+    /// </summary>
+    /// <returns>UTC 时间戳（毫秒）</returns>
+    long UtcTimestampMilliseconds { get; }
 
-        /// <summary>
-        /// 获取 UTC 时间戳（秒）。
-        /// </summary>
-        /// <returns>UTC 时间戳（秒）</returns>
-        long UtcTimestampSeconds { get; }
+    /// <summary>
+    /// 获取 UTC 时间戳（秒）。
+    /// </summary>
+    /// <returns>UTC 时间戳（秒）</returns>
+    long UtcTimestampSeconds { get; }
 
-        /// <summary>
-        /// 获取 Unix 纪元以来的天数。
-        /// </summary>
-        /// <returns>天数</returns>
-        int UtcDays { get; }
-    }
+    /// <summary>
+    /// 获取 Unix 纪元以来的天数。
+    /// </summary>
+    /// <returns>天数</returns>
+    int UtcDays { get; }
+}

@@ -1,8 +1,8 @@
 using FluentAssertions;
 using Insight.Shared.Pagination.Enums;
 using Insight.Shared.Pagination.Models;
-using NUnit.Framework;
 using Insight.Tests.Shared;
+using NUnit.Framework;
 
 namespace Insight.Tests.Pagination;
 

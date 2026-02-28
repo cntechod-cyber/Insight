@@ -83,12 +83,12 @@ public class UuidHelperTests
     [Test]
     public void FromBytes_ShouldReturnUuidString()
     {
-        var bytes = new byte[] 
-        { 
+        var bytes = new byte[]
+        {
             0x12, 0x34, 0x56, 0x78, 0x12, 0x34, 0x12, 0x34,
-            0x12, 0x34, 0x12, 0x34, 0x12, 0x34, 0x56, 0x78 
+            0x12, 0x34, 0x12, 0x34, 0x12, 0x34, 0x56, 0x78
         };
-        
+
         var result = UuidHelper.FromBytes(bytes);
 
         result.Should().NotBeEmpty();

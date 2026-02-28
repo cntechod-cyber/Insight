@@ -1,8 +1,8 @@
 using FluentAssertions;
 using Insight.Application.Validation;
 using Insight.Application.Validation.Models;
-using NUnit.Framework;
 using Insight.Tests.Shared;
+using NUnit.Framework;
 
 namespace Insight.Tests.Validation;
 
