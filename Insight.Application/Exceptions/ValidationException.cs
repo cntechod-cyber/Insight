@@ -15,8 +15,7 @@ public class ValidationException : ApplicationException
     /// </summary>
     /// <param name="message">错误消息</param>
     /// <param name="errors">验证错误列表</param>
-    public ValidationException(string message, IReadOnlyList<string> errors)
-        : base(message, "VALIDATION_ERROR")
+    public ValidationException(string message, IReadOnlyList<string> errors): base(message, "VALIDATION_ERROR")
     {
         Errors = errors;
     }

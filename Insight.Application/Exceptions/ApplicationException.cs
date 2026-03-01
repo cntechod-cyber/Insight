@@ -12,8 +12,7 @@ public class ApplicationException : BusinessException
     /// </summary>
     /// <param name="message">错误消息</param>
     /// <param name="errorCode">错误代码</param>
-    public ApplicationException(string message, string errorCode = "APPLICATION_ERROR")
-        : base(message, errorCode)
+    public ApplicationException(string message, string errorCode = "APPLICATION_ERROR"): base(message, errorCode)
     {
     }
 
@@ -23,8 +22,7 @@ public class ApplicationException : BusinessException
     /// <param name="message">错误消息</param>
     /// <param name="errorCode">错误代码</param>
     /// <param name="innerException">内部异常</param>
-    public ApplicationException(string message, string errorCode, Exception innerException)
-        : base(message, errorCode, innerException)
+    public ApplicationException(string message, string errorCode, Exception innerException): base(message, errorCode, innerException)
     {
     }
 }

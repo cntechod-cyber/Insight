@@ -19,10 +19,7 @@ public abstract class ValidatorBase<T> : IValidator<T>
     /// <param name="rule">要添加的验证规则</param>
     protected void AddRule(IValidationRule<T> rule)
     {
-        if (rule == null)
-        {
-            throw new ArgumentNullException(nameof(rule));
-        }
+        ArgumentNullException.ThrowIfNull(rule);
 
         _rules.Add(rule);
     }
