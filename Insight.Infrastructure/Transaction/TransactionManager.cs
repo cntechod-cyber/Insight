@@ -1,10 +1,7 @@
-using System;
-using System.Threading;
-using System.Threading.Tasks;
+using Insight.Infrastructure.Data;
+using Insight.Shared.UnitOfWork;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
-using Insight.Shared.UnitOfWork;
-using Insight.Infrastructure.Data;
 
 namespace Insight.Infrastructure.Transaction
 {

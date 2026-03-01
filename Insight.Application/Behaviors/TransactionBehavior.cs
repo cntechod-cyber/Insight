@@ -1,8 +1,6 @@
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.Extensions.Logging;
 using Insight.Application.Interfaces;
 using Insight.Shared.UnitOfWork;
+using Microsoft.Extensions.Logging;
 
 namespace Insight.Application.Behaviors
 {
@@ -43,7 +41,7 @@ namespace Insight.Application.Behaviors
         public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
         {
             _logger.LogDebug("TransactionBehavior starting transaction for {RequestType}", typeof(TRequest).Name);
-            
+
             var executor = _transactionManager.CreateExecutor();
             return await executor.ExecuteAsync(async () =>
             {

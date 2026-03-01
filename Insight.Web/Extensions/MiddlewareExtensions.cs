@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Builder;
 using Insight.Web.Middleware;
 
 namespace Insight.Web.Extensions

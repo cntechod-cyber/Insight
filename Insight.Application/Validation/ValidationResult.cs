@@ -29,10 +29,7 @@ public class ValidationResult : IValidationResult
     /// <param name="error">验证错误</param>
     public void AddError(ValidationError error)
     {
-        if (error == null)
-        {
-            throw new ArgumentNullException(nameof(error));
-        }
+        ArgumentNullException.ThrowIfNull(error);
 
         _errors.Add(error);
     }

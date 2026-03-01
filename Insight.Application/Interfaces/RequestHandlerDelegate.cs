@@ -1,5 +1,3 @@
-using System.Threading.Tasks;
-
 namespace Insight.Application.Interfaces
 {
     /// <summary>

@@ -1,9 +1,5 @@
-using System;
-using System.Text.Json;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging;
 using Insight.Web.Models;
+using System.Text.Json;
 
 namespace Insight.Web.Middleware
 {

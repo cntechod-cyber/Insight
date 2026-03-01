@@ -1,7 +1,5 @@
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.Extensions.Logging;
 using Insight.Application.Interfaces;
+using Microsoft.Extensions.Logging;
 
 namespace Insight.Application.Behaviors
 {

@@ -9,7 +9,7 @@ public class BusinessRuleException : ApplicationException
     /// 初始化业务规则违反异常。
     /// </summary>
     /// <param name="message">错误消息</param>
-    public BusinessRuleException(string message): base(message, "BUSINESS_RULE_VIOLATION")
+    public BusinessRuleException(string message) : base(message, "BUSINESS_RULE_VIOLATION")
     {
     }
 }
