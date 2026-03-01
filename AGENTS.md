@@ -97,7 +97,7 @@ public interface ILicenseRepository { }
 
 **错误**:
 ```csharp
-// File: License.cs (禁止将多个类型放在一起)
+// 文件: License.cs（禁止将多个类型放在一起）
 public enum LicenseStatus { Pending, Active, Expired }
 public interface ILicenseRepository { }
 public class License { }
