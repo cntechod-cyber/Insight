@@ -8,7 +8,7 @@ namespace Insight.Infrastructure.Transaction
     /// <summary>
     /// 事务管理器实现，基于 Entity Framework Core。
     /// </summary>
-    public class TransactionManager : ITransactionManager
+    public class   TransactionManager : ITransactionManager
     {
         /// <summary>
         /// 应用程序数据库上下文。

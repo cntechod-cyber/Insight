@@ -1,0 +1,82 @@
+// @file command-bus-tests.cs
+// @description 命令总线单元测试。
+
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using FluentAssertions;
+using Moq;
+using NUnit.Framework;
+using Insight.Application.Interfaces;
+using Insight.Application.Services;
+using Insight.Shared.Results.Interfaces;
+
+namespace Insight.Tests.Buses;
+
+/// <summary>
+/// 命令总线测试。
+/// </summary>
+[TestFixture]
+public class CommandBusTests
+{
+    /// <summary>
+    /// 测试命令总线发送有返回值命令。
+    /// </summary>
+    [Test]
+    public async Task Should_SendCommandAndReturnResult_When_HandlerRegistered()
+    {
+        var services = new ServiceCollection();
+        var handler = new Mock<ICommandHandler<TestCommand, string>>();
+        handler
+            .Setup(h => h.HandleAsync(It.IsAny<TestCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Insight.Shared.Results.Models.Result<string>.Success("ok"));
+        services.AddSingleton(handler.Object);
+        services.AddTransient<ICommandBus, CommandBus>();
+
+        var provider = services.BuildServiceProvider();
+        var bus = provider.GetRequiredService<ICommandBus>();
+        var result = await bus.SendAsync<TestCommand, string>(new TestCommand(), CancellationToken.None);
+        var typedResult = result as IResult<string>;
+
+        typedResult.Should().NotBeNull();
+        typedResult!.IsSuccess.Should().BeTrue();
+        typedResult.Value.Should().Be("ok");
+    }
+
+    /// <summary>
+    /// 测试命令总线发送无返回值命令。
+    /// </summary>
+    [Test]
+    public async Task Should_SendCommandWithoutResult_When_HandlerRegistered()
+    {
+        var services = new ServiceCollection();
+        var handler = new Mock<ICommandHandler<TestVoidCommand>>();
+        handler
+            .Setup(h => h.HandleAsync(It.IsAny<TestVoidCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Insight.Shared.Results.Models.SuccessResult());
+        services.AddSingleton(handler.Object);
+        services.AddTransient<ICommandBus, CommandBus>();
+
+        var provider = services.BuildServiceProvider();
+        var bus = provider.GetRequiredService<ICommandBus>();
+        await bus.SendAsync(new TestVoidCommand(), CancellationToken.None);
+
+        handler.Verify(h => h.HandleAsync(It.IsAny<TestVoidCommand>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    /// <summary>
+    /// 测试命令为空时抛出异常。
+    /// </summary>
+    [Test]
+    public async Task Should_ThrowException_When_CommandIsNull()
+    {
+        var services = new ServiceCollection();
+        services.AddTransient<ICommandBus, CommandBus>();
+        var provider = services.BuildServiceProvider();
+        var bus = provider.GetRequiredService<ICommandBus>();
+
+        var action = async () => await bus.SendAsync<TestCommand, string>(null!, CancellationToken.None);
+        await action.Should().ThrowAsync<ArgumentNullException>();
+    }
+}

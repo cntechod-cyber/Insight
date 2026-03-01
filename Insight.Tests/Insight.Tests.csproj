@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -21,6 +21,11 @@
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
     <PackageReference Include="Moq" Version="4.20.70" />
     <PackageReference Include="FluentAssertions" Version="6.12.0" />
+    <PackageReference Include="coverlet.collector" Version="6.0.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,6 +33,7 @@
     <ProjectReference Include="..\Insight.Models\Insight.Models.csproj" />
     <ProjectReference Include="..\Insight.Application\Insight.Application.csproj" />
     <ProjectReference Include="..\Insight.Infrastructure\Insight.Infrastructure.csproj" />
+    <ProjectReference Include="..\Insight.Web\Insight.Web.csproj" />
   </ItemGroup>
 
   <ItemGroup>
