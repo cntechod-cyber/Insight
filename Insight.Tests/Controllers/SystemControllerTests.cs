@@ -1,6 +1,8 @@
 using FluentAssertions;
 using Insight.Application.Commands;
 using Insight.Application.Interfaces;
+using Insight.Application.Models;
+using Insight.Application.Queries;
 using Insight.Shared.Results.Models;
 using Insight.Web.Controllers;
 using Insight.Web.Models;
@@ -18,13 +20,14 @@ public class SystemControllerTests
     public async Task Should_ReturnOkApiResponse_When_RecoverSucceeded()
     {
         var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
         commandBus.Setup(x => x.SendAsync<RecoverSystemCommand, SystemRecoverResult>(
                 It.IsAny<RecoverSystemCommand>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result<SystemRecoverResult>.Success(
                 new SystemRecoverResult("op-1", "done", DateTime.UtcNow)));
 
-        var controller = new SystemController(commandBus.Object)
+        var controller = new SystemController(commandBus.Object, queryBus.Object)
         {
             ControllerContext = new ControllerContext
             {
@@ -44,5 +47,31 @@ public class SystemControllerTests
         var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-system");
+    }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_SystemStatusQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetSystemStatusQuery, SystemStatusSummary>(
+                It.IsAny<GetSystemStatusQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SystemStatusSummary(1, 2, 3, 4, DateTime.UtcNow));
+
+        var controller = new SystemController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-system-status" }
+            }
+        };
+
+        var result = await controller.GetStatusAsync(CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-system-status");
     }
 }

@@ -1,6 +1,8 @@
 using FluentAssertions;
 using Insight.Application.Commands;
 using Insight.Application.Interfaces;
+using Insight.Application.Models;
+using Insight.Application.Queries;
 using Insight.Shared.Results.Models;
 using Insight.Web.Controllers;
 using Insight.Web.Models;
@@ -18,13 +20,14 @@ public class LicenseControllerTests
     public async Task Should_ReturnOkApiResponse_When_ActivateSucceeded()
     {
         var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
         commandBus.Setup(x => x.SendAsync<ActivateLicenseCommand, LicenseActivationResult>(
                 It.IsAny<ActivateLicenseCommand>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result<LicenseActivationResult>.Success(
                 new LicenseActivationResult(1, "LIC-001", "Active", DateTime.UtcNow)));
 
-        var controller = new LicenseController(commandBus.Object)
+        var controller = new LicenseController(commandBus.Object, queryBus.Object)
         {
             ControllerContext = new ControllerContext
             {
@@ -43,5 +46,54 @@ public class LicenseControllerTests
         var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-license");
+    }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_LicenseQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetLicenseQuery, LicenseSummary>(
+                It.IsAny<GetLicenseQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new LicenseSummary(1, "LIC-001", "Active", DateTime.UtcNow, DateTime.UtcNow.AddDays(30), "hw-001"));
+
+        var controller = new LicenseController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-license-query" }
+            }
+        };
+
+        var result = await controller.GetByKeyAsync("LIC-001", CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-license-query");
+    }
+
+    [Test]
+    public async Task Should_ReturnNotFound_When_LicenseMissing()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetLicenseQuery, LicenseSummary>(
+                It.IsAny<GetLicenseQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((LicenseSummary?)null);
+
+        var controller = new LicenseController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-license-missing" }
+            }
+        };
+
+        var result = await controller.GetByKeyAsync("LIC-404", CancellationToken.None);
+
+        result.Should().BeOfType<NotFoundObjectResult>();
     }
 }

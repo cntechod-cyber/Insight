@@ -1,4 +1,4 @@
-namespace Insight.Application.Queries;
+namespace Insight.Application.Models;
 
 /// <summary>
 /// 功能开关值模型。

@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Insight.Application.Interfaces;
+using Insight.Application.Models;
 using Insight.Application.Queries;
 using Insight.Web.Controllers;
 using Insight.Web.Models;

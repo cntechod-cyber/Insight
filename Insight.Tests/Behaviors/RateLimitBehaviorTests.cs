@@ -9,6 +9,7 @@ using Moq;
 using NUnit.Framework;
 using Insight.Application.Behaviors;
 using Insight.Application.Interfaces;
+using Insight.Application.Models;
 using Insight.Shared.Cache.Interfaces;
 
 namespace Insight.Tests.Behaviors;

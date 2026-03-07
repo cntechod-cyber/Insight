@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Insight.Application.Interfaces;
+using Insight.Application.Models;
 using Insight.Application.Queries;
 using Insight.Web.Models;
 

@@ -1,77 +1,82 @@
-using Insight.Application.Interfaces;
-using Microsoft.Extensions.Logging;
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
+using Insight.Application.Interfaces;
 
-namespace Insight.Application.Behaviors
+namespace Insight.Application.Behaviors;
+
+/// <summary>
+/// 审计行为，记录请求处理的相关审计信息。
+/// </summary>
+/// <typeparam name="TRequest">请求类型</typeparam>
+/// <typeparam name="TResponse">响应类型</typeparam>
+public class AuditBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
 {
     /// <summary>
-    /// 审计行为，记录请求处理的相关审计信息。
+    /// 日志记录器，用于输出审计行为日志。
     /// </summary>
-    /// <typeparam name="TRequest">请求类型</typeparam>
-    /// <typeparam name="TResponse">响应类型</typeparam>
-    public class AuditBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
+    private readonly ILogger<AuditBehavior<TRequest, TResponse>> _logger;
+    /// <summary>
+    /// 审计 Outbox 写入器，用于写入审计事件。
+    /// </summary>
+    private readonly IAuditOutboxWriter? _outboxWriter;
+    /// <summary>
+    /// 请求上下文访问器，用于读取用户与追踪信息。
+    /// </summary>
+    private readonly IRequestContextAccessor? _requestContextAccessor;
+
+    /// <summary>
+    /// 初始化审计行为实例。
+    /// </summary>
+    /// <param name="logger">日志记录器</param>
+    public AuditBehavior(ILogger<AuditBehavior<TRequest, TResponse>> logger, IAuditOutboxWriter? outboxWriter = null, IRequestContextAccessor? requestContextAccessor = null)
     {
-        /// <summary>
-        /// 日志记录器，用于输出审计行为日志。
-        /// </summary>
-        private readonly ILogger<AuditBehavior<TRequest, TResponse>> _logger;
-        private readonly IAuditOutboxWriter? _outboxWriter;
-        private readonly IRequestContextAccessor? _requestContextAccessor;
+        _logger = logger;
+        _outboxWriter = outboxWriter;
+        _requestContextAccessor = requestContextAccessor;
+    }
 
-        /// <summary>
-        /// 初始化审计行为实例。
-        /// </summary>
-        /// <param name="logger">日志记录器</param>
-        public AuditBehavior(ILogger<AuditBehavior<TRequest, TResponse>> logger, IAuditOutboxWriter? outboxWriter = null, IRequestContextAccessor? requestContextAccessor = null)
+    /// <summary>
+    /// 异步处理请求或调用下一个处理程序，记录审计信息。
+    /// </summary>
+    /// <param name="request">请求对象</param>
+    /// <param name="next">下一个处理程序的委托</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>表示异步操作的响应结果</returns>
+    public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
+    {
+        _logger.LogDebug("AuditBehavior running for {RequestType}", typeof(TRequest).Name);
+        try
         {
-            _logger = logger;
-            _outboxWriter = outboxWriter;
-            _requestContextAccessor = requestContextAccessor;
+            TResponse response = await next();
+            await WriteOutboxAsync(request, true, null, cancellationToken);
+            return response;
+        }
+        catch (Exception ex)
+        {
+            await WriteOutboxAsync(request, false, ex.Message, cancellationToken);
+            throw;
+        }
+    }
+
+    private async Task WriteOutboxAsync(TRequest request, bool isSuccess, string? errorMessage, CancellationToken cancellationToken)
+    {
+        if (_outboxWriter == null)
+        {
+            return;
         }
 
-        /// <summary>
-        /// 异步处理请求或调用下一个处理程序，记录审计信息。
-        /// </summary>
-        /// <param name="request">请求对象</param>
-        /// <param name="next">下一个处理程序的委托</param>
-        /// <param name="cancellationToken">取消令牌</param>
-        /// <returns>表示异步操作的响应结果</returns>
-        public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
+        string eventType = $"{typeof(TRequest).Name}.{(isSuccess ? "Succeeded" : "Failed")}";
+        string payload = JsonSerializer.Serialize(new
         {
-            _logger.LogDebug("AuditBehavior running for {RequestType}", typeof(TRequest).Name);
-            try
-            {
-                TResponse response = await next();
-                await WriteOutboxAsync(request, true, null, cancellationToken);
-                return response;
-            }
-            catch (Exception ex)
-            {
-                await WriteOutboxAsync(request, false, ex.Message, cancellationToken);
-                throw;
-            }
-        }
+            RequestType = typeof(TRequest).FullName,
+            Request = request,
+            Success = isSuccess,
+            Error = errorMessage,
+            UserId = _requestContextAccessor?.UserId,
+            TraceId = _requestContextAccessor?.TraceId,
+            OccurredAtUtc = DateTime.UtcNow
+        });
 
-        private async Task WriteOutboxAsync(TRequest request, bool isSuccess, string? errorMessage, CancellationToken cancellationToken)
-        {
-            if (_outboxWriter == null)
-            {
-                return;
-            }
-
-            string eventType = $"{typeof(TRequest).Name}.{(isSuccess ? "Succeeded" : "Failed")}";
-            string payload = JsonSerializer.Serialize(new
-            {
-                RequestType = typeof(TRequest).FullName,
-                Request = request,
-                Success = isSuccess,
-                Error = errorMessage,
-                UserId = _requestContextAccessor?.UserId,
-                TraceId = _requestContextAccessor?.TraceId,
-                OccurredAtUtc = DateTime.UtcNow
-            });
-
-            await _outboxWriter.WriteAsync(eventType, payload, cancellationToken);
-        }
+        await _outboxWriter.WriteAsync(eventType, payload, cancellationToken);
     }
 }

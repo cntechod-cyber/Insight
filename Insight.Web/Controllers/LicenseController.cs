@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Insight.Application.Commands;
 using Insight.Application.Interfaces;
+using Insight.Application.Models;
+using Insight.Application.Queries;
 using Insight.Shared.Results.Interfaces;
 using Insight.Web.Models;
 
@@ -19,14 +21,20 @@ public class LicenseController : ControllerBase
     /// 命令总线。
     /// </summary>
     private readonly ICommandBus _commandBus;
+    /// <summary>
+    /// 查询总线。
+    /// </summary>
+    private readonly IQueryBus _queryBus;
 
     /// <summary>
     /// 初始化授权控制器实例。
     /// </summary>
     /// <param name="commandBus">命令总线。</param>
-    public LicenseController(ICommandBus commandBus)
+    /// <param name="queryBus">查询总线。</param>
+    public LicenseController(ICommandBus commandBus, IQueryBus queryBus)
     {
         _commandBus = commandBus ?? throw new ArgumentNullException(nameof(commandBus));
+        _queryBus = queryBus ?? throw new ArgumentNullException(nameof(queryBus));
     }
 
     /// <summary>
@@ -59,5 +67,28 @@ public class LicenseController : ControllerBase
             : null;
 
         return BadRequest(ApiResponse.Fail(HttpContext.TraceIdentifier, errorMessage, errorCode));
+    }
+
+    /// <summary>
+    /// 查询授权详情。
+    /// </summary>
+    /// <param name="licenseKey">授权密钥。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>查询结果。</returns>
+    [HttpGet("{licenseKey}")]
+    public async Task<IActionResult> GetByKeyAsync([FromRoute] string licenseKey, CancellationToken cancellationToken)
+    {
+        GetLicenseQuery query = new()
+        {
+            LicenseKey = licenseKey
+        };
+
+        LicenseSummary? summary = await _queryBus.SendAsync<GetLicenseQuery, LicenseSummary>(query, cancellationToken);
+        if (summary == null)
+        {
+            return NotFound(ApiResponse.Fail(HttpContext.TraceIdentifier, "license not found", "LICENSE_NOT_FOUND"));
+        }
+
+        return Ok(ApiResponse.Ok(HttpContext.TraceIdentifier, summary, "ok"));
     }
 }

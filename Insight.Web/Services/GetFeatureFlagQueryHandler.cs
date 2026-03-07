@@ -1,4 +1,5 @@
 using Insight.Application.Interfaces;
+using Insight.Application.Models;
 using Insight.Application.Queries;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;

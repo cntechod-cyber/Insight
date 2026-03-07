@@ -1,4 +1,4 @@
-namespace Insight.Application.Behaviors;
+namespace Insight.Application.Models;
 
 /// <summary>
 /// 限流窗口状态模型。
