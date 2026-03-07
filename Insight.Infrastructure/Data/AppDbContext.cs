@@ -103,9 +103,15 @@ namespace Insight.Infrastructure.Data
                 builder.HasKey(entity => entity.Id);
                 builder.Property(entity => entity.EventType).IsRequired().HasMaxLength(128);
                 builder.Property(entity => entity.Payload).IsRequired();
+                builder.Property(entity => entity.PayloadHash).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.PreviousChainHash).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.ChainHash).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.Signature).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.SignatureAlgorithm).IsRequired().HasMaxLength(32);
                 builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
                 builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
                 builder.HasIndex(entity => entity.OutboxId).IsUnique();
+                builder.HasIndex(entity => entity.ChainHash).IsUnique();
             });
 
             modelBuilder.Entity<AdminKey>(builder =>

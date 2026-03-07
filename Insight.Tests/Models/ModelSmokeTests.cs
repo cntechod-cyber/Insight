@@ -50,6 +50,11 @@ public class ModelSmokeTests
         outbox.Status.Should().Be(OutboxStatus.Pending);
         security.EventType.Should().BeEmpty();
         security.Payload.Should().BeEmpty();
+        security.PayloadHash.Should().BeEmpty();
+        security.PreviousChainHash.Should().BeEmpty();
+        security.ChainHash.Should().BeEmpty();
+        security.Signature.Should().BeEmpty();
+        security.SignatureAlgorithm.Should().Be("SHA256");
     }
 
     [Test]
@@ -94,7 +99,12 @@ public class ModelSmokeTests
             OutboxId = 9,
             EventType = "evt",
             Payload = "{}",
-            LoggedAtUtc = DateTime.UtcNow
+            LoggedAtUtc = DateTime.UtcNow,
+            PayloadHash = "a1",
+            PreviousChainHash = "b1",
+            ChainHash = "c1",
+            Signature = "d1",
+            SignatureAlgorithm = "SHA256"
         };
 
         outbox.Status.Should().Be(OutboxStatus.DeadLetter);
@@ -104,6 +114,7 @@ public class ModelSmokeTests
         profile.MachineName.Should().Be("host");
         record.StatusCode.Should().Be(200);
         security.OutboxId.Should().Be(9);
+        security.ChainHash.Should().Be("c1");
     }
 
     [Test]

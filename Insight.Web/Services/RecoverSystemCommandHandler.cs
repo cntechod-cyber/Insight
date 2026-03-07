@@ -21,6 +21,7 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
     private readonly AppDbContext _dbContext;
     private readonly IAdminKeyService _adminKeyService;
     private readonly IFailureCounter _failureCounter;
+    private readonly IDistributedLock _distributedLock;
 
     /// <summary>
     /// 初始化系统恢复命令处理器实例。
@@ -28,11 +29,13 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="adminKeyService">管理员密钥校验服务。</param>
     /// <param name="failureCounter">失败计数器。</param>
-    public RecoverSystemCommandHandler(AppDbContext dbContext, IAdminKeyService adminKeyService, IFailureCounter failureCounter)
+    /// <param name="distributedLock">分布式锁。</param>
+    public RecoverSystemCommandHandler(AppDbContext dbContext, IAdminKeyService adminKeyService, IFailureCounter failureCounter, IDistributedLock distributedLock)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _adminKeyService = adminKeyService ?? throw new ArgumentNullException(nameof(adminKeyService));
         _failureCounter = failureCounter ?? throw new ArgumentNullException(nameof(failureCounter));
+        _distributedLock = distributedLock ?? throw new ArgumentNullException(nameof(distributedLock));
     }
 
     /// <summary>
@@ -69,11 +72,8 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
             return Result<SystemRecoverResult>.Fail("管理员密钥尝试次数过多，请稍后再试。", "ADMIN_KEY_LOCKED");
         }
 
-        RecoveryToken? token = await _dbContext.RecoveryTokens.FirstOrDefaultAsync(
-            x => x.Token == normalizedToken && x.ConsumedAt == null && x.ExpiresAt > utcNow,
-            cancellationToken);
-
-        if (token == null)
+        bool consumed = await ConsumeRecoveryTokenAsync(normalizedToken, utcNow, cancellationToken);
+        if (!consumed)
         {
             return Result<SystemRecoverResult>.Fail("恢复令牌无效或已过期。", "RECOVERY_TOKEN_INVALID");
         }
@@ -91,9 +91,6 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
         }
 
         await _failureCounter.ResetAsync(failureKey, cancellationToken);
-
-        token.ConsumedAt = utcNow;
-        token.ConsumedBy = "system";
 
         HardwareProfile? profile = await _dbContext.HardwareProfiles.FirstOrDefaultAsync(
             x => x.Fingerprint == fingerprint,
@@ -122,5 +119,49 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
 
         SystemRecoverResult result = new(Guid.NewGuid().ToString("N"), "系统恢复检查已完成。", utcNow);
         return Result<SystemRecoverResult>.Success(result);
+    }
+
+    private async Task<bool> ConsumeRecoveryTokenAsync(string normalizedToken, DateTime utcNow, CancellationToken cancellationToken)
+    {
+        if (!string.Equals(_dbContext.Database.ProviderName, "Microsoft.EntityFrameworkCore.InMemory", StringComparison.Ordinal))
+        {
+            int affectedRows = await _dbContext.RecoveryTokens
+                .Where(x => x.Token == normalizedToken && x.ConsumedAt == null && x.ExpiresAt > utcNow)
+                .ExecuteUpdateAsync(
+                    setters => setters
+                        .SetProperty(x => x.ConsumedAt, utcNow)
+                        .SetProperty(x => x.ConsumedBy, "system")
+                        .SetProperty(x => x.UpdatedAt, utcNow)
+                        .SetProperty(x => x.UpdatedBy, "system"),
+                    cancellationToken);
+            return affectedRows > 0;
+        }
+
+        string lockResource = $"recover-token:{normalizedToken}";
+        await using IDistributedLockHandle handle = await _distributedLock.AcquireAsync(
+            lockResource,
+            TimeSpan.FromSeconds(10),
+            TimeSpan.FromSeconds(2),
+            TimeSpan.FromMilliseconds(100),
+            cancellationToken);
+        if (!handle.IsAcquired)
+        {
+            return false;
+        }
+
+        RecoveryToken? token = await _dbContext.RecoveryTokens.FirstOrDefaultAsync(
+            x => x.Token == normalizedToken && x.ConsumedAt == null && x.ExpiresAt > utcNow,
+            cancellationToken);
+        if (token == null)
+        {
+            return false;
+        }
+
+        token.ConsumedAt = utcNow;
+        token.ConsumedBy = "system";
+        token.UpdatedAt = utcNow;
+        token.UpdatedBy = "system";
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return true;
     }
 }

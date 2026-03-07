@@ -47,7 +47,25 @@ public class AuthenticationBehaviorTests
     {
         var logger = new Mock<ILogger<AuthenticationBehavior<IAuthenticatedRequest, string>>>();
         var contextAccessor = new Mock<IRequestContextAccessor>();
+        contextAccessor.SetupGet(x => x.IsAuthenticated).Returns(true);
         contextAccessor.SetupGet(x => x.UserId).Returns((string?)null);
+        var behavior = new AuthenticationBehavior<IAuthenticatedRequest, string>(logger.Object, contextAccessor.Object);
+        var request = new Mock<IAuthenticatedRequest>();
+        request.SetupGet(x => x.RequireAuthentication).Returns(true);
+
+        RequestHandlerDelegate<string> next = () => Task.FromResult("ok");
+        var action = async () => await behavior.Handle(request.Object, next, CancellationToken.None);
+
+        await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+    }
+
+    [Test]
+    public async Task Should_ThrowException_When_RequestRequiresAuthenticationButIdentityNotAuthenticated()
+    {
+        var logger = new Mock<ILogger<AuthenticationBehavior<IAuthenticatedRequest, string>>>();
+        var contextAccessor = new Mock<IRequestContextAccessor>();
+        contextAccessor.SetupGet(x => x.IsAuthenticated).Returns(false);
+        contextAccessor.SetupGet(x => x.UserId).Returns("user-1");
         var behavior = new AuthenticationBehavior<IAuthenticatedRequest, string>(logger.Object, contextAccessor.Object);
         var request = new Mock<IAuthenticatedRequest>();
         request.SetupGet(x => x.RequireAuthentication).Returns(true);

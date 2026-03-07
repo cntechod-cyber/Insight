@@ -21,6 +21,8 @@ public class HttpRequestContextAccessor : IRequestContextAccessor
         _httpContextAccessor = httpContextAccessor ?? throw new ArgumentNullException(nameof(httpContextAccessor));
     }
 
+    public bool IsAuthenticated => _httpContextAccessor.HttpContext?.User?.Identity?.IsAuthenticated == true;
+
     /// <summary>
     /// 当前请求的用户标识。
     /// </summary>

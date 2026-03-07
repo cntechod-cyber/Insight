@@ -33,7 +33,7 @@ public class CoreFlowIntegrationTests
         services.AddLogging();
         services.AddMemoryCache();
         services.AddSingleton<ICacheService, MemoryCacheService>();
-        services.AddSingleton<IRequestContextAccessor>(new CoreFlowRequestContextAccessor("user-1", new[] { "admin" }, "trace-flow"));
+        services.AddSingleton<IRequestContextAccessor>(new CoreFlowRequestContextAccessor("user-1", new[] { "admin" }, "trace-flow", true));
         services.AddApplicationServices(typeof(SystemController).Assembly, typeof(ServiceCollectionExtensions).Assembly);
         services.AddDbContext<AppDbContext>(options => options.UseSqlite(connection));
         services.AddScoped<ITransactionManager, TransactionManager>();

@@ -60,7 +60,7 @@ namespace Insight.Web.Middleware
         {
             if (exception is Insight.Application.Exceptions.ValidationException validationException)
             {
-                return (400, ApiResponse.Fail(traceId, validationException.Message, validationException.ErrorCode, validationException.Errors));
+                return (400, ApiResponse.Fail(traceId, validationException.Message, "VALIDATION_FAILED", validationException.Errors));
             }
 
             if (exception is Insight.Application.Exceptions.ApplicationException applicationException)
@@ -76,7 +76,7 @@ namespace Insight.Web.Middleware
                 return (statusCode, ApiResponse.Fail(traceId, applicationException.Message, applicationException.ErrorCode));
             }
 
-            return (500, ApiResponse.Fail(traceId, "服务器内部错误，请联系管理员。", "INTERNAL_SERVER_ERROR"));
+            return (500, ApiResponse.Fail(traceId, "服务器内部错误，请联系管理员。", "INTERNAL_ERROR"));
         }
     }
 }

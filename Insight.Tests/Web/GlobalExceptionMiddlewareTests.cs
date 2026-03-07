@@ -47,8 +47,10 @@ public class GlobalExceptionMiddlewareTests
 
         response.Should().NotBeNull();
         response!.Success.Should().BeFalse();
-        response.Code.Should().Be("INTERNAL_SERVER_ERROR");
+        response.Code.Should().Be("INTERNAL_ERROR");
         response.Message.Should().Be("服务器内部错误，请联系管理员。");
+        response.Timestamp.Should().NotBe(default);
+        response.Error.Should().NotBeNull();
     }
 
     /// <summary>
@@ -86,9 +88,11 @@ public class GlobalExceptionMiddlewareTests
         context.Response.StatusCode.Should().Be(400);
         var response = await DeserializeResponseAsync(stream);
         response.Success.Should().BeFalse();
-        response.Code.Should().Be("VALIDATION_ERROR");
+        response.Code.Should().Be("VALIDATION_FAILED");
         response.Message.Should().Be("bad request");
         response.Errors.Should().BeEquivalentTo(new[] { "f1", "f2" });
+        response.Error.Should().NotBeNull();
+        response.Error!.Details.Should().BeEquivalentTo(new[] { "f1", "f2" });
     }
 
     [TestCase("UNAUTHORIZED", 401)]

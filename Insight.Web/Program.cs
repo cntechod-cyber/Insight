@@ -10,6 +10,7 @@ using Insight.Shared.Cache.Interfaces;
 using Insight.Shared.UnitOfWork;
 using Insight.Web.Extensions;
 using Insight.Web.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 
 /// <summary>
@@ -38,6 +39,15 @@ builder.Services.AddSingleton<InMemoryFeatureFlagService>();
 builder.Services.AddSingleton<IFeatureFlagService, SwitchableFeatureFlagService>();
 // 添加请求上下文访问器服务
 builder.Services.AddScoped<IRequestContextAccessor, HttpRequestContextAccessor>();
+builder.Services.Configure<HeaderAuthenticationOptions>(builder.Configuration.GetSection(HeaderAuthenticationOptions.SectionName));
+builder.Services
+    .AddAuthentication(options =>
+    {
+        options.DefaultAuthenticateScheme = HeaderAuthenticationOptions.SchemeName;
+        options.DefaultChallengeScheme = HeaderAuthenticationOptions.SchemeName;
+    })
+    .AddScheme<HeaderAuthenticationOptions, HeaderAuthenticationHandler>(HeaderAuthenticationOptions.SchemeName, _ => { });
+builder.Services.AddAuthorization();
 // 添加应用服务
 builder.Services.AddApplicationServices(typeof(Program).Assembly, typeof(ServiceCollectionExtensions).Assembly);
 // 添加数据库上下文服务
@@ -91,6 +101,7 @@ if (!app.Environment.IsDevelopment())
 }
 // 添加路由中间件
 app.UseRouting();
+app.UseAuthentication();
 // 添加授权中间件
 app.UseAuthorization();
 // 添加静态资源中间件

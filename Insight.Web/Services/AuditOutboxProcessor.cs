@@ -1,6 +1,7 @@
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
+using Insight.Shared.Cryptography;
 using Insight.Shared.Events.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -12,6 +13,11 @@ namespace Insight.Web.Services;
 /// </summary>
 public class AuditOutboxProcessor
 {
+    /// <summary>
+    /// 审计签名算法名称。
+    /// </summary>
+    private const string SignatureAlgorithm = "SHA256";
+
     /// <summary>
     /// 应用数据库上下文。
     /// </summary>
@@ -97,6 +103,11 @@ public class AuditOutboxProcessor
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         var processedCount = 0;
+        string previousChainHash = await _dbContext.SecurityAuditLogs
+            .OrderByDescending(x => x.Id)
+            .Select(x => x.ChainHash)
+            .FirstOrDefaultAsync(cancellationToken) ?? string.Empty;
+
         foreach (AuditLogOutbox item in candidates)
         {
             try
@@ -106,14 +117,9 @@ public class AuditOutboxProcessor
 
                 if (!alreadyLogged)
                 {
-                    await _dbContext.SecurityAuditLogs.AddAsync(new SecurityAuditLog
-                    {
-                        OutboxId = item.Id,
-                        EventType = item.EventType,
-                        Payload = item.Payload,
-                        LoggedAtUtc = now,
-                        CreatedAt = now
-                    }, cancellationToken);
+                    SecurityAuditLog securityLog = BuildSecurityAuditLog(item, now, previousChainHash);
+                    await _dbContext.SecurityAuditLogs.AddAsync(securityLog, cancellationToken);
+                    previousChainHash = securityLog.ChainHash;
                 }
 
                 await _eventPublisher.PublishAsync(
@@ -138,5 +144,34 @@ public class AuditOutboxProcessor
 
         await _dbContext.SaveChangesAsync(cancellationToken);
         return processedCount;
+    }
+
+    /// <summary>
+    /// 构建防篡改增强后的安全审计日志记录。
+    /// </summary>
+    /// <param name="item">待处理的 Outbox 项。</param>
+    /// <param name="loggedAtUtc">记录时间。</param>
+    /// <param name="previousChainHash">前一条链式哈希。</param>
+    /// <returns>安全审计日志实体。</returns>
+    private static SecurityAuditLog BuildSecurityAuditLog(AuditLogOutbox item, DateTime loggedAtUtc, string previousChainHash)
+    {
+        string payloadHash = HashHelper.Sha256(item.Payload);
+        string rawChainContent = $"{item.Id}|{item.EventType}|{payloadHash}|{loggedAtUtc:O}|{previousChainHash}";
+        string chainHash = HashHelper.Sha256(rawChainContent);
+        string signature = HashHelper.Sha256($"{chainHash}|{item.EventType}|{item.Id}");
+
+        return new SecurityAuditLog
+        {
+            OutboxId = item.Id,
+            EventType = item.EventType,
+            Payload = item.Payload,
+            LoggedAtUtc = loggedAtUtc,
+            PayloadHash = payloadHash,
+            PreviousChainHash = previousChainHash,
+            ChainHash = chainHash,
+            Signature = signature,
+            SignatureAlgorithm = SignatureAlgorithm,
+            CreatedAt = loggedAtUtc
+        };
     }
 }

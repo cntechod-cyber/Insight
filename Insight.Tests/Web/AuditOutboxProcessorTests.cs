@@ -53,8 +53,64 @@ public class AuditOutboxProcessorTests
         var outbox = await context.AuditLogOutboxes.SingleAsync();
         outbox.Status.Should().Be(OutboxStatus.Completed);
         outbox.ProcessedAtUtc.Should().NotBeNull();
+        var securityLog = await context.SecurityAuditLogs.SingleAsync();
+        securityLog.PayloadHash.Should().NotBeNullOrWhiteSpace();
+        securityLog.ChainHash.Should().NotBeNullOrWhiteSpace();
+        securityLog.Signature.Should().NotBeNullOrWhiteSpace();
+        securityLog.SignatureAlgorithm.Should().Be("SHA256");
         (await context.SecurityAuditLogs.CountAsync()).Should().Be(1);
         publisher.Verify(x => x.PublishAsync(It.IsAny<AuditOutboxPublishedEvent>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task Should_LinkChainHashAcrossLogs_When_ProcessingMultipleOutboxes()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        context.AuditLogOutboxes.Add(new AuditLogOutbox
+        {
+            EventType = "evt-1",
+            Payload = "{\"k\":1}",
+            Status = OutboxStatus.Pending,
+            CreatedAtUtc = DateTime.UtcNow
+        });
+        context.AuditLogOutboxes.Add(new AuditLogOutbox
+        {
+            EventType = "evt-2",
+            Payload = "{\"k\":2}",
+            Status = OutboxStatus.Pending,
+            CreatedAtUtc = DateTime.UtcNow
+        });
+        await context.SaveChangesAsync();
+
+        var publisher = new Mock<IEventPublisher>();
+        publisher
+            .Setup(x => x.PublishAsync(It.IsAny<AuditOutboxPublishedEvent>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        var logger = new Mock<ILogger<AuditOutboxProcessor>>();
+        var processor = new AuditOutboxProcessor(
+            context,
+            publisher.Object,
+            logger.Object,
+            Options.Create(new AuditOutboxOptions { BatchSize = 100, MaxRetryCount = 3 }));
+
+        var count = await processor.ProcessBatchAsync(10, CancellationToken.None);
+
+        count.Should().Be(2);
+        var logs = await context.SecurityAuditLogs.OrderBy(x => x.Id).ToListAsync();
+        logs.Should().HaveCount(2);
+        logs[0].PreviousChainHash.Should().BeEmpty();
+        logs[0].ChainHash.Should().NotBeNullOrWhiteSpace();
+        logs[1].PreviousChainHash.Should().Be(logs[0].ChainHash);
+        logs[1].ChainHash.Should().NotBeNullOrWhiteSpace();
+        logs[0].Signature.Should().NotBeNullOrWhiteSpace();
+        logs[1].Signature.Should().NotBeNullOrWhiteSpace();
     }
 
     [Test]

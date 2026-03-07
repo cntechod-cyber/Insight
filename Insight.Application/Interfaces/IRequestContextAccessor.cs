@@ -6,6 +6,11 @@ namespace Insight.Application.Interfaces;
 public interface IRequestContextAccessor
 {
     /// <summary>
+    /// 指示当前请求是否通过认证。
+    /// </summary>
+    bool IsAuthenticated { get; }
+
+    /// <summary>
     /// 当前请求的用户标识。
     /// </summary>
     string? UserId { get; }

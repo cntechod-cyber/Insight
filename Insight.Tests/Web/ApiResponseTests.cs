@@ -16,10 +16,12 @@ public class ApiResponseTests
 
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-1");
-        response.Message.Should().Be("done");
+        response.Message.Should().BeEmpty();
         response.Data.Should().Be(data);
         response.Code.Should().BeNull();
         response.Errors.Should().BeNull();
+        response.Error.Should().BeNull();
+        response.Timestamp.Should().NotBe(default);
     }
 
     [Test]
@@ -34,6 +36,9 @@ public class ApiResponseTests
         response.Message.Should().Be("failed");
         response.Code.Should().Be("E_BAD");
         response.Errors.Should().Equal("e1", "e2");
+        response.Error.Should().NotBeNull();
+        response.Error!.Details.Should().Equal("e1", "e2");
         response.Data.Should().BeNull();
+        response.Timestamp.Should().NotBe(default);
     }
 }

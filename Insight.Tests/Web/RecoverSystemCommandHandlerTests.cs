@@ -26,7 +26,7 @@ public class RecoverSystemCommandHandlerTests
         await context.Database.EnsureCreatedAsync();
         await SeedAdminKeyAsync(context, "admin-key-001");
         await SeedRecoveryTokenAsync(context, "recover-token-001");
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter());
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock());
         var command = new RecoverSystemCommand
         {
             AdminKey = "admin-key-001",
@@ -38,6 +38,7 @@ public class RecoverSystemCommandHandlerTests
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
+        context.ChangeTracker.Clear();
         context.HardwareProfiles.Should().ContainSingle(x => x.Fingerprint == "hw-test-001");
         context.RecoveryTokens.Should().ContainSingle(x => x.Token == "recover-token-001" && x.ConsumedAt != null);
     }
@@ -53,7 +54,7 @@ public class RecoverSystemCommandHandlerTests
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
         await SeedAdminKeyAsync(context, "admin-key-001");
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter());
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock());
         var command = new RecoverSystemCommand
         {
             AdminKey = "admin-key-001",
@@ -69,6 +70,41 @@ public class RecoverSystemCommandHandlerTests
     }
 
     [Test]
+    public async Task Should_ConsumeTokenOnlyOnce_When_RepeatedRecoveryRequested()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await SeedAdminKeyAsync(context, "admin-key-001");
+        await SeedRecoveryTokenAsync(context, "recover-token-once");
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock());
+
+        var first = await handler.HandleAsync(new RecoverSystemCommand
+        {
+            AdminKey = "admin-key-001",
+            RecoveryToken = "recover-token-once",
+            IdempotencyKey = "recover-once-1",
+            HardwareFingerprint = "hw-test-once"
+        }, CancellationToken.None);
+
+        var second = await handler.HandleAsync(new RecoverSystemCommand
+        {
+            AdminKey = "admin-key-001",
+            RecoveryToken = "recover-token-once",
+            IdempotencyKey = "recover-once-2",
+            HardwareFingerprint = "hw-test-once"
+        }, CancellationToken.None);
+
+        first.IsSuccess.Should().BeTrue();
+        second.IsSuccess.Should().BeFalse();
+        second.ErrorCode.Should().Be("RECOVERY_TOKEN_INVALID");
+    }
+
+    [Test]
     public async Task Should_ReturnLocked_When_AdminKeyFailedTooManyTimes()
     {
         using var connection = new SqliteConnection("DataSource=:memory:");
@@ -79,16 +115,19 @@ public class RecoverSystemCommandHandlerTests
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
         await SeedAdminKeyAsync(context, "admin-key-001");
-        await SeedRecoveryTokenAsync(context, "recover-token-003");
+        for (int index = 0; index < 5; index++)
+        {
+            await SeedRecoveryTokenAsync(context, $"recover-token-003-{index}");
+        }
         var failureCounter = new InMemoryFailureCounter();
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), failureCounter);
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), failureCounter, new InMemoryDistributedLock());
 
         for (int index = 0; index < 4; index++)
         {
             var failed = await handler.HandleAsync(new RecoverSystemCommand
             {
                 AdminKey = "wrong-key",
-                RecoveryToken = "recover-token-003",
+                RecoveryToken = $"recover-token-003-{index}",
                 IdempotencyKey = $"recover-failed-{index}",
                 HardwareFingerprint = "hw-test-003"
             }, CancellationToken.None);
@@ -100,7 +139,7 @@ public class RecoverSystemCommandHandlerTests
         var locked = await handler.HandleAsync(new RecoverSystemCommand
         {
             AdminKey = "wrong-key",
-            RecoveryToken = "recover-token-003",
+            RecoveryToken = "recover-token-003-4",
             IdempotencyKey = "recover-failed-5",
             HardwareFingerprint = "hw-test-003"
         }, CancellationToken.None);

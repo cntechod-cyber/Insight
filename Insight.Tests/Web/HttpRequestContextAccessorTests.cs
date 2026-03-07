@@ -17,10 +17,11 @@ public class HttpRequestContextAccessorTests
         context.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
             new Claim("sub", "claim-user")
-        }));
+        }, "header-auth"));
         var accessor = new HttpRequestContextAccessor(new HttpContextAccessor { HttpContext = context });
 
         accessor.UserId.Should().Be("claim-user");
+        accessor.IsAuthenticated.Should().BeTrue();
     }
 
     [Test]
@@ -31,6 +32,7 @@ public class HttpRequestContextAccessorTests
         var accessor = new HttpRequestContextAccessor(new HttpContextAccessor { HttpContext = context });
 
         accessor.UserId.Should().Be("header-user");
+        accessor.IsAuthenticated.Should().BeFalse();
     }
 
     [Test]
@@ -73,6 +75,7 @@ public class HttpRequestContextAccessorTests
         nullAccessor.TraceId.Should().BeEmpty();
         nullAccessor.UserId.Should().BeNull();
         nullAccessor.Roles.Should().BeEmpty();
+        nullAccessor.IsAuthenticated.Should().BeFalse();
     }
 
     [Test]

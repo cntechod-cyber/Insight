@@ -1,0 +1,32 @@
+warning: in the working copy of 'Insight.Application/Behaviors/AuthenticationBehavior.cs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'Insight.Application/Interfaces/IRequestContextAccessor.cs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'Insight.Tests/Web/ApiResponseTests.cs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'Insight.Tests/Web/CoreFlowIntegrationTests.cs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'Insight.Tests/Web/CoreFlowRequestContextAccessor.cs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'Insight.Tests/Web/GlobalExceptionMiddlewareTests.cs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'Insight.Tests/Web/HttpRequestContextAccessorTests.cs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'Insight.Tests/Web/RecoverSystemCommandHandlerTests.cs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'Insight.Web/Middleware/GlobalExceptionMiddleware.cs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'Insight.Web/Models/ApiResponse.cs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'Insight.Web/Program.cs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'Insight.Web/Services/HttpRequestContextAccessor.cs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'Insight.Web/Services/RecoverSystemCommandHandler.cs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'Insight.Web/appsettings.Development.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'Insight.Web/appsettings.json', LF will be replaced by CRLF the next time Git touches it
+ .../Behaviors/AuthenticationBehavior.cs            |  4 [32m+[m[31m-[m
+ .../Interfaces/IRequestContextAccessor.cs          |  2 [32m+[m
+ .../Behaviors/AuthenticationBehaviorTests.cs       | 18 [32m+++++++[m
+ Insight.Tests/Web/ApiResponseTests.cs              |  7 [32m++[m[31m-[m
+ Insight.Tests/Web/CoreFlowIntegrationTests.cs      |  2 [32m+[m[31m-[m
+ .../Web/CoreFlowRequestContextAccessor.cs          |  5 [32m+[m[31m-[m
+ .../Web/GlobalExceptionMiddlewareTests.cs          |  8 [32m++[m[31m-[m
+ .../Web/HttpRequestContextAccessorTests.cs         |  5 [32m+[m[31m-[m
+ .../Web/RecoverSystemCommandHandlerTests.cs        | 51 [32m++++++++++++++++[m[31m---[m
+ .../Middleware/GlobalExceptionMiddleware.cs        |  4 [32m+[m[31m-[m
+ Insight.Web/Models/ApiResponse.cs                  | 40 [32m+++++++++[m[31m------[m
+ Insight.Web/Program.cs                             | 11 [32m++++[m
+ Insight.Web/Services/HttpRequestContextAccessor.cs |  2 [32m+[m
+ .../Services/RecoverSystemCommandHandler.cs        | 59 [32m++++++++++++++++++[m[31m----[m
+ Insight.Web/appsettings.Development.json           |  6 [32m+++[m
+ Insight.Web/appsettings.json                       |  6 [32m+++[m
+ 16 files changed, 191 insertions(+), 39 deletions(-)

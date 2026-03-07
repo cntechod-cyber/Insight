@@ -52,7 +52,9 @@ namespace Insight.Application.Behaviors
             _logger.LogDebug("AuthenticationBehavior running for {RequestType}", typeof(TRequest).Name);
             if (request is IAuthenticatedRequest authenticatedRequest && authenticatedRequest.RequireAuthentication)
             {
-                if (_requestContextAccessor == null || string.IsNullOrWhiteSpace(_requestContextAccessor.UserId))
+                if (_requestContextAccessor == null
+                    || !_requestContextAccessor.IsAuthenticated
+                    || string.IsNullOrWhiteSpace(_requestContextAccessor.UserId))
                 {
                     throw new Exceptions.ApplicationException("请求未通过认证。", "UNAUTHORIZED");
                 }

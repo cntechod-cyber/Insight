@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Insight.Web.Models;
 
 /// <summary>
@@ -10,15 +12,11 @@ public sealed class ApiResponse
     /// </summary>
     public bool Success { get; init; }
 
-    /// <summary>
-    /// 业务错误码。
-    /// </summary>
-    public string? Code { get; init; }
+    [JsonIgnore]
+    public string? Code => Error?.Code;
 
-    /// <summary>
-    /// 响应消息。
-    /// </summary>
-    public string Message { get; init; } = string.Empty;
+    [JsonIgnore]
+    public string Message => Error?.Message ?? string.Empty;
 
     /// <summary>
     /// 调用链追踪标识。
@@ -26,14 +24,22 @@ public sealed class ApiResponse
     public string TraceId { get; init; } = string.Empty;
 
     /// <summary>
+    /// 响应时间戳（UTC）。
+    /// </summary>
+    public DateTime Timestamp { get; init; }
+
+    /// <summary>
     /// 响应数据。
     /// </summary>
     public object? Data { get; init; }
 
     /// <summary>
-    /// 详细错误列表。
+    /// 错误信息。
     /// </summary>
-    public IReadOnlyList<string>? Errors { get; init; }
+    public ApiError? Error { get; init; }
+
+    [JsonIgnore]
+    public IReadOnlyList<string>? Errors => Error?.Details;
 
     /// <summary>
     /// 创建成功响应。
@@ -47,9 +53,9 @@ public sealed class ApiResponse
         return new ApiResponse
         {
             Success = true,
-            Message = message,
             TraceId = traceId,
-            Data = data
+            Data = data,
+            Timestamp = DateTime.UtcNow
         };
     }
 
@@ -66,10 +72,14 @@ public sealed class ApiResponse
         return new ApiResponse
         {
             Success = false,
-            Message = message,
             TraceId = traceId,
-            Code = code,
-            Errors = errors
+            Timestamp = DateTime.UtcNow,
+            Error = new ApiError
+            {
+                Code = code ?? "INTERNAL_ERROR",
+                Message = message,
+                Details = errors
+            }
         };
     }
 }
