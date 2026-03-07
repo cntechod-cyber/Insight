@@ -25,6 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Insight.Application\Insight.Application.csproj" />
     <ProjectReference Include="..\Insight.SharedPackages\Insight.SharedPackages.csproj" />
     <ProjectReference Include="..\Insight.Shared\Insight.Shared.csproj" />
     <ProjectReference Include="..\Insight.Models\Insight.Models.csproj" />

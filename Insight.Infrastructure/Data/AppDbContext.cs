@@ -36,6 +36,8 @@ namespace Insight.Infrastructure.Data
         /// </summary>
         public DbSet<IdempotencyRecord> IdempotencyRecords { get; set; } = null!;
 
+        public DbSet<SecurityAuditLog> SecurityAuditLogs { get; set; } = null!;
+
         /// <summary>
         /// 配置实体模型映射。
         /// </summary>
@@ -67,6 +69,7 @@ namespace Insight.Infrastructure.Data
                 builder.HasKey(entity => entity.Id);
                 builder.Property(entity => entity.EventType).IsRequired().HasMaxLength(128);
                 builder.Property(entity => entity.Payload).IsRequired();
+                builder.Property(entity => entity.LastError).HasMaxLength(1024);
                 builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
                 builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
                 builder.HasIndex(entity => new { entity.Status, entity.CreatedAtUtc });
@@ -80,6 +83,16 @@ namespace Insight.Infrastructure.Data
                 builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
                 builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
                 builder.HasIndex(entity => entity.RequestKey).IsUnique();
+            });
+
+            modelBuilder.Entity<SecurityAuditLog>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.EventType).IsRequired().HasMaxLength(128);
+                builder.Property(entity => entity.Payload).IsRequired();
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.HasIndex(entity => entity.OutboxId).IsUnique();
             });
 
             base.OnModelCreating(modelBuilder);

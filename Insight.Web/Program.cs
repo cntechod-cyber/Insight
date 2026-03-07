@@ -2,6 +2,7 @@ using Insight.Application.Behaviors;
 using Insight.Application.Extensions;
 using Insight.Application.Interfaces;
 using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Services;
 using Insight.Infrastructure.Transaction;
 using Insight.Shared.Cache.Implementations;
 using Insight.Shared.Cache.Interfaces;
@@ -22,9 +23,13 @@ builder.Services.AddSingleton<ICacheService, MemoryCacheService>();
 builder.Services.AddScoped<IRequestContextAccessor, HttpRequestContextAccessor>();
 builder.Services.AddApplicationServices(typeof(Program).Assembly, typeof(ServiceCollectionExtensions).Assembly);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? "InsightDev";
+builder.Services.Configure<AuditOutboxOptions>(builder.Configuration.GetSection("AuditOutbox"));
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseInMemoryDatabase(connectionString));
 builder.Services.AddScoped<ITransactionManager, TransactionManager>();
+builder.Services.AddScoped<IAuditOutboxWriter, EfAuditOutboxWriter>();
+builder.Services.AddScoped<AuditOutboxProcessor>();
+builder.Services.AddHostedService<AuditOutboxWorker>();
 
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthenticationBehavior<,>));
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));

@@ -25,6 +25,46 @@ public class AuditBehaviorTests
     public async Task Should_InvokeNext_When_HandleCalled()
     {
         var logger = new Mock<ILogger<AuditBehavior<TestRequest, string>>>();
+        var outboxWriter = new Mock<IAuditOutboxWriter>();
+        var behavior = new AuditBehavior<TestRequest, string>(logger.Object, outboxWriter.Object);
+        var called = false;
+        RequestHandlerDelegate<string> next = () =>
+        {
+            called = true;
+            return Task.FromResult("ok");
+        };
+
+        var result = await behavior.Handle(new TestRequest(), next, CancellationToken.None);
+
+        called.Should().BeTrue();
+        result.Should().Be("ok");
+        outboxWriter.Verify(x => x.WriteAsync(
+            It.Is<string>(e => e.Contains("Succeeded")),
+            It.IsAny<string>(),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task Should_WriteFailedOutboxAndRethrow_When_HandlerThrows()
+    {
+        var logger = new Mock<ILogger<AuditBehavior<TestRequest, string>>>();
+        var outboxWriter = new Mock<IAuditOutboxWriter>();
+        var behavior = new AuditBehavior<TestRequest, string>(logger.Object, outboxWriter.Object);
+        RequestHandlerDelegate<string> next = () => throw new InvalidOperationException("boom");
+
+        var action = async () => await behavior.Handle(new TestRequest(), next, CancellationToken.None);
+
+        await action.Should().ThrowAsync<InvalidOperationException>();
+        outboxWriter.Verify(x => x.WriteAsync(
+            It.Is<string>(e => e.Contains("Failed")),
+            It.IsAny<string>(),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task Should_StillInvokeNext_When_OutboxWriterIsNull()
+    {
+        var logger = new Mock<ILogger<AuditBehavior<TestRequest, string>>>();
         var behavior = new AuditBehavior<TestRequest, string>(logger.Object);
         var called = false;
         RequestHandlerDelegate<string> next = () =>
@@ -37,5 +77,27 @@ public class AuditBehaviorTests
 
         called.Should().BeTrue();
         result.Should().Be("ok");
+    }
+
+    [Test]
+    public async Task Should_IncludeContextValuesInPayload_When_ContextAccessorProvided()
+    {
+        var logger = new Mock<ILogger<AuditBehavior<TestRequest, string>>>();
+        var outboxWriter = new Mock<IAuditOutboxWriter>();
+        var contextAccessor = new Mock<IRequestContextAccessor>();
+        contextAccessor.SetupGet(x => x.UserId).Returns("u-1");
+        contextAccessor.SetupGet(x => x.TraceId).Returns("t-1");
+        contextAccessor.SetupGet(x => x.Roles).Returns(Array.Empty<string>());
+        string? payload = null;
+        outboxWriter
+            .Setup(x => x.WriteAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, CancellationToken>((_, p, _) => payload = p)
+            .Returns(Task.CompletedTask);
+        var behavior = new AuditBehavior<TestRequest, string>(logger.Object, outboxWriter.Object, contextAccessor.Object);
+
+        await behavior.Handle(new TestRequest(), () => Task.FromResult("ok"), CancellationToken.None);
+
+        payload.Should().Contain("u-1");
+        payload.Should().Contain("t-1");
     }
 }

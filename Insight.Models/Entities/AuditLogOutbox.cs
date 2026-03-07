@@ -31,4 +31,8 @@ public class AuditLogOutbox : BaseEntity
     /// Outbox 状态。
     /// </summary>
     public OutboxStatus Status { get; set; } = OutboxStatus.Pending;
+
+    public int RetryCount { get; set; }
+
+    public string? LastError { get; set; }
 }

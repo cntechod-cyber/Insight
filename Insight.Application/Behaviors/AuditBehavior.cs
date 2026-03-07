@@ -1,5 +1,6 @@
 using Insight.Application.Interfaces;
 using Microsoft.Extensions.Logging;
+using System.Text.Json;
 
 namespace Insight.Application.Behaviors
 {
@@ -14,14 +15,18 @@ namespace Insight.Application.Behaviors
         /// 日志记录器，用于输出审计行为日志。
         /// </summary>
         private readonly ILogger<AuditBehavior<TRequest, TResponse>> _logger;
+        private readonly IAuditOutboxWriter? _outboxWriter;
+        private readonly IRequestContextAccessor? _requestContextAccessor;
 
         /// <summary>
         /// 初始化审计行为实例。
         /// </summary>
         /// <param name="logger">日志记录器</param>
-        public AuditBehavior(ILogger<AuditBehavior<TRequest, TResponse>> logger)
+        public AuditBehavior(ILogger<AuditBehavior<TRequest, TResponse>> logger, IAuditOutboxWriter? outboxWriter = null, IRequestContextAccessor? requestContextAccessor = null)
         {
             _logger = logger;
+            _outboxWriter = outboxWriter;
+            _requestContextAccessor = requestContextAccessor;
         }
 
         /// <summary>
@@ -34,8 +39,39 @@ namespace Insight.Application.Behaviors
         public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
         {
             _logger.LogDebug("AuditBehavior running for {RequestType}", typeof(TRequest).Name);
-            // TODO: persist audit/outbox entry before/after handler
-            return await next();
+            try
+            {
+                TResponse response = await next();
+                await WriteOutboxAsync(request, true, null, cancellationToken);
+                return response;
+            }
+            catch (Exception ex)
+            {
+                await WriteOutboxAsync(request, false, ex.Message, cancellationToken);
+                throw;
+            }
+        }
+
+        private async Task WriteOutboxAsync(TRequest request, bool isSuccess, string? errorMessage, CancellationToken cancellationToken)
+        {
+            if (_outboxWriter == null)
+            {
+                return;
+            }
+
+            string eventType = $"{typeof(TRequest).Name}.{(isSuccess ? "Succeeded" : "Failed")}";
+            string payload = JsonSerializer.Serialize(new
+            {
+                RequestType = typeof(TRequest).FullName,
+                Request = request,
+                Success = isSuccess,
+                Error = errorMessage,
+                UserId = _requestContextAccessor?.UserId,
+                TraceId = _requestContextAccessor?.TraceId,
+                OccurredAtUtc = DateTime.UtcNow
+            });
+
+            await _outboxWriter.WriteAsync(eventType, payload, cancellationToken);
         }
     }
 }

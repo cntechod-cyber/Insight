@@ -126,4 +126,11 @@ public class QueryBusTests
             It.IsAny<Func<CancellationToken, Task<IResult<string>>>>(),
             It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    [Test]
+    public void Should_ThrowException_When_ServiceProviderIsNull()
+    {
+        var action = () => new QueryBus(null!);
+        action.Should().Throw<ArgumentNullException>();
+    }
 }

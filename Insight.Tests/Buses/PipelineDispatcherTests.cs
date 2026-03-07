@@ -83,6 +83,13 @@ public class PipelineDispatcherTests
         await action.Should().ThrowAsync<ArgumentNullException>();
     }
 
+    [Test]
+    public void Should_ThrowException_When_ServiceProviderIsNull()
+    {
+        var action = () => new PipelineDispatcher(null!);
+        action.Should().Throw<ArgumentNullException>();
+    }
+
     private sealed class TraceBehavior : IPipelineBehavior<TestRequest, string>
     {
         private readonly string _name;

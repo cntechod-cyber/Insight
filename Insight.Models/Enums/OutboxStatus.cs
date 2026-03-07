@@ -23,5 +23,10 @@ public enum OutboxStatus
     /// <summary>
     /// 处理失败。
     /// </summary>
-    Failed = 3
+    Failed = 3,
+
+    /// <summary>
+    /// 死信。
+    /// </summary>
+    DeadLetter = 4
 }
