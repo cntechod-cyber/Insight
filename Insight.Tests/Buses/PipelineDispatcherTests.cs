@@ -89,39 +89,4 @@ public class PipelineDispatcherTests
         var action = () => new PipelineDispatcher(null!);
         action.Should().Throw<ArgumentNullException>();
     }
-
-    private sealed class TraceBehavior : IPipelineBehavior<TestRequest, string>
-    {
-        private readonly string _name;
-        private readonly IList<string> _traces;
-
-        public TraceBehavior(string name, IList<string> traces)
-        {
-            _name = name;
-            _traces = traces;
-        }
-
-        public async Task<string> Handle(TestRequest request, RequestHandlerDelegate<string> next, CancellationToken cancellationToken)
-        {
-            _traces.Add($"{_name}-before");
-            var result = await next();
-            _traces.Add($"{_name}-after");
-            return result;
-        }
-    }
-
-    private sealed class ShortCircuitBehavior : IPipelineBehavior<TestRequest, string>
-    {
-        private readonly string _value;
-
-        public ShortCircuitBehavior(string value)
-        {
-            _value = value;
-        }
-
-        public Task<string> Handle(TestRequest request, RequestHandlerDelegate<string> next, CancellationToken cancellationToken)
-        {
-            return Task.FromResult(_value);
-        }
-    }
 }

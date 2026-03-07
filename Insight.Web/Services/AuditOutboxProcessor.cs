@@ -7,13 +7,38 @@ using Microsoft.Extensions.Options;
 
 namespace Insight.Web.Services;
 
+/// <summary>
+/// 审计 Outbox 处理器。
+/// </summary>
 public class AuditOutboxProcessor
 {
+    /// <summary>
+    /// 应用数据库上下文。
+    /// </summary>
     private readonly AppDbContext _dbContext;
+
+    /// <summary>
+    /// 事件发布器。
+    /// </summary>
     private readonly IEventPublisher _eventPublisher;
+
+    /// <summary>
+    /// 日志记录器。
+    /// </summary>
     private readonly ILogger<AuditOutboxProcessor> _logger;
+
+    /// <summary>
+    /// Outbox 配置选项。
+    /// </summary>
     private readonly AuditOutboxOptions _options;
 
+    /// <summary>
+    /// 初始化审计 Outbox 处理器实例。
+    /// </summary>
+    /// <param name="dbContext">应用数据库上下文。</param>
+    /// <param name="eventPublisher">事件发布器。</param>
+    /// <param name="logger">日志记录器。</param>
+    /// <param name="options">Outbox 配置选项。</param>
     public AuditOutboxProcessor(
         AppDbContext dbContext,
         IEventPublisher eventPublisher,
@@ -26,12 +51,23 @@ public class AuditOutboxProcessor
         _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
     }
 
+    /// <summary>
+    /// 按默认批量大小处理一批 Outbox 记录。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>本次处理成功的记录数。</returns>
     public Task<int> ProcessBatchAsync(CancellationToken cancellationToken = default)
     {
         var batchSize = _options.BatchSize > 0 ? _options.BatchSize : 100;
         return ProcessBatchAsync(batchSize, cancellationToken);
     }
 
+    /// <summary>
+    /// 按指定批量大小处理一批 Outbox 记录。
+    /// </summary>
+    /// <param name="batchSize">批量大小。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>本次处理成功的记录数。</returns>
     public async Task<int> ProcessBatchAsync(int batchSize, CancellationToken cancellationToken = default)
     {
         if (batchSize <= 0)
@@ -104,5 +140,3 @@ public class AuditOutboxProcessor
         return processedCount;
     }
 }
-
-public sealed record AuditOutboxPublishedEvent(int OutboxId, string EventType, string Payload, DateTime ProcessedAtUtc);

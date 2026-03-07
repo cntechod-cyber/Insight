@@ -64,14 +64,4 @@ public class DataValidationBehaviorTests
         exception.Which.Errors.Should().Contain("name invalid");
         called.Should().BeFalse();
     }
-
-    private sealed class FailedTestRequestValidator : IValidator<TestRequest>
-    {
-        public Task<IValidationResult> ValidateAsync(TestRequest obj, CancellationToken cancellationToken = default)
-        {
-            var result = new ValidationResult();
-            result.AddError(new ValidationError("name", "name invalid"));
-            return Task.FromResult<IValidationResult>(result);
-        }
-    }
 }

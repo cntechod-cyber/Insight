@@ -77,29 +77,4 @@ public class ValidationRuleTests : TestBase
         // Act & Assert
         rule.RuleName.Should().Be("TestRule");
     }
-
-    /// <summary>
-    /// 用于测试的验证规则实现。
-    /// </summary>
-    private class TestValidationRule : BaseValidationRule<string>
-    {
-        private readonly bool _shouldSucceed;
-
-        public TestValidationRule(bool shouldSucceed)
-        {
-            _shouldSucceed = shouldSucceed;
-        }
-
-        public override string RuleName => "TestRule";
-
-        protected override Task ExecuteAsync(string obj, IValidationResult result, CancellationToken cancellationToken)
-        {
-            if (!_shouldSucceed)
-            {
-                result.AddError(new ValidationError("test", "Test validation failed"));
-            }
-
-            return Task.CompletedTask;
-        }
-    }
 }

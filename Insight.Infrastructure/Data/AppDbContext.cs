@@ -36,6 +36,9 @@ namespace Insight.Infrastructure.Data
         /// </summary>
         public DbSet<IdempotencyRecord> IdempotencyRecords { get; set; } = null!;
 
+        /// <summary>
+        /// 安全审计日志集合。
+        /// </summary>
         public DbSet<SecurityAuditLog> SecurityAuditLogs { get; set; } = null!;
 
         /// <summary>

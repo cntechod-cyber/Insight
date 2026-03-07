@@ -139,43 +139,4 @@ public class ValidatorBaseTests : TestBase
         // Assert
         result.IsValid.Should().BeTrue();
     }
-
-    /// <summary>
-    /// 用于测试的验证器实现。
-    /// </summary>
-    private class TestValidator : ValidatorBase<string>
-    {
-        /// <summary>
-        /// 添加测试规则。
-        /// </summary>
-        public void AddTestRule(bool shouldSucceed)
-        {
-            AddRule(new TestRule(shouldSucceed));
-        }
-
-        /// <summary>
-        /// 测试规则。
-        /// </summary>
-        private class TestRule : BaseValidationRule<string>
-        {
-            private readonly bool _shouldSucceed;
-
-            public TestRule(bool shouldSucceed)
-            {
-                _shouldSucceed = shouldSucceed;
-            }
-
-            public override string RuleName => "TestRule";
-
-            protected override Task ExecuteAsync(string obj, IValidationResult result, CancellationToken cancellationToken)
-            {
-                if (!_shouldSucceed)
-                {
-                    result.AddError(new ValidationError("test", "Test validation failed"));
-                }
-
-                return Task.CompletedTask;
-            }
-        }
-    }
 }

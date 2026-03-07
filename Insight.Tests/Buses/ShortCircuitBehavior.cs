@@ -1,0 +1,19 @@
+using Insight.Application.Interfaces;
+using Insight.Tests.Behaviors;
+
+namespace Insight.Tests.Buses;
+
+internal sealed class ShortCircuitBehavior : IPipelineBehavior<TestRequest, string>
+{
+    private readonly string _value;
+
+    public ShortCircuitBehavior(string value)
+    {
+        _value = value;
+    }
+
+    public Task<string> Handle(TestRequest request, RequestHandlerDelegate<string> next, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(_value);
+    }
+}

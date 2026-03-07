@@ -1,4 +1,3 @@
-using Insight.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Tests.Repositories;
@@ -30,18 +29,4 @@ public class TestDbContext : DbContext
         }
     }
 
-    /// 用于测试的实体。
-    /// </summary>
-    public class TestEntity : BaseEntity
-    {
-        /// <summary>
-        /// 实体名称。
-        /// </summary>
-        public string Name { get; set; } = string.Empty;
-
-        /// <summary>
-        /// 实体描述。
-        /// </summary>
-        public string? Description { get; set; }
-    }
 }

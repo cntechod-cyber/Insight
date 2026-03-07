@@ -12,7 +12,7 @@ public class ModelSmokeTests
     [Test]
     public void Should_SetAndReadBaseEntityProperties_When_AssigningValues()
     {
-        var entity = new TestEntity
+        var entity = new ModelSmokeTestEntity
         {
             Id = 7,
             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
@@ -133,9 +133,5 @@ public class ModelSmokeTests
         ((int)OutboxStatus.Completed).Should().Be(2);
         ((int)OutboxStatus.Failed).Should().Be(3);
         ((int)OutboxStatus.DeadLetter).Should().Be(4);
-    }
-
-    private sealed class TestEntity : BaseEntity
-    {
     }
 }
