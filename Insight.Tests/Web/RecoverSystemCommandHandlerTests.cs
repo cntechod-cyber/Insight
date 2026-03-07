@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Insight.Application.Commands;
+using Insight.Application.Interfaces;
 using Insight.Infrastructure.Services;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
@@ -148,6 +149,60 @@ public class RecoverSystemCommandHandlerTests
         locked.ErrorCode.Should().Be("ADMIN_KEY_LOCKED");
     }
 
+    [Test]
+    public async Task Should_NotConsumeToken_When_AdminKeyIsInvalid()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await SeedAdminKeyAsync(context, "admin-key-001");
+        await SeedRecoveryTokenAsync(context, "recover-token-not-consume");
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock());
+
+        var failed = await handler.HandleAsync(new RecoverSystemCommand
+        {
+            AdminKey = "wrong-key",
+            RecoveryToken = "recover-token-not-consume",
+            IdempotencyKey = "recover-wrong-admin",
+            HardwareFingerprint = "hw-test-004"
+        }, CancellationToken.None);
+
+        failed.IsSuccess.Should().BeFalse();
+        failed.ErrorCode.Should().Be("ADMIN_KEY_INVALID");
+        context.ChangeTracker.Clear();
+        context.RecoveryTokens.Should().ContainSingle(x => x.Token == "recover-token-not-consume" && x.ConsumedAt == null);
+    }
+
+    [Test]
+    public async Task Should_ReturnInProgress_When_RecoverFlowLockNotAcquired()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await SeedAdminKeyAsync(context, "admin-key-001");
+        await SeedRecoveryTokenAsync(context, "recover-token-lock-fail");
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new AlwaysNotAcquiredDistributedLock());
+
+        var failed = await handler.HandleAsync(new RecoverSystemCommand
+        {
+            AdminKey = "admin-key-001",
+            RecoveryToken = "recover-token-lock-fail",
+            IdempotencyKey = "recover-lock-fail",
+            HardwareFingerprint = "hw-test-005"
+        }, CancellationToken.None);
+
+        failed.IsSuccess.Should().BeFalse();
+        failed.ErrorCode.Should().Be("RECOVERY_IN_PROGRESS");
+    }
+
     private static async Task SeedAdminKeyAsync(AppDbContext context, string plainText)
     {
         byte[] saltBytes = RandomNumberGenerator.GetBytes(16);
@@ -180,5 +235,28 @@ public class RecoverSystemCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
+    }
+
+    private sealed class AlwaysNotAcquiredDistributedLock : IDistributedLock
+    {
+        public Task<IDistributedLockHandle> AcquireAsync(
+            string resource,
+            TimeSpan expiry,
+            TimeSpan waitTime,
+            TimeSpan retryTime,
+            CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult<IDistributedLockHandle>(new NotAcquiredDistributedLockHandle());
+        }
+    }
+
+    private sealed class NotAcquiredDistributedLockHandle : IDistributedLockHandle
+    {
+        public bool IsAcquired => false;
+
+        public ValueTask DisposeAsync()
+        {
+            return ValueTask.CompletedTask;
+        }
     }
 }

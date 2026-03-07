@@ -14,6 +14,9 @@ namespace Insight.Web.Services;
 public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand, SystemRecoverResult>
 {
     private const int MaxAdminKeyFailures = 5;
+    private static readonly TimeSpan RecoverFlowLockExpiry = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan RecoverFlowLockWaitTime = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan RecoverFlowLockRetryTime = TimeSpan.FromMilliseconds(100);
 
     /// <summary>
     /// 应用数据库上下文。
@@ -65,17 +68,23 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
         string normalizedToken = command.RecoveryToken.Trim();
         string fingerprint = command.HardwareFingerprint.Trim();
         string failureKey = $"recover-admin:{fingerprint}";
+        string recoverFlowLockResource = $"recover-flow:{fingerprint}";
+
+        await using IDistributedLockHandle recoverFlowHandle = await _distributedLock.AcquireAsync(
+            recoverFlowLockResource,
+            RecoverFlowLockExpiry,
+            RecoverFlowLockWaitTime,
+            RecoverFlowLockRetryTime,
+            cancellationToken);
+        if (!recoverFlowHandle.IsAcquired)
+        {
+            return Result<SystemRecoverResult>.Fail("系统恢复请求正在处理中，请稍后重试。", "RECOVERY_IN_PROGRESS");
+        }
 
         long currentFailures = await _failureCounter.GetAsync(failureKey, cancellationToken);
         if (currentFailures >= MaxAdminKeyFailures)
         {
             return Result<SystemRecoverResult>.Fail("管理员密钥尝试次数过多，请稍后再试。", "ADMIN_KEY_LOCKED");
-        }
-
-        bool consumed = await ConsumeRecoveryTokenAsync(normalizedToken, utcNow, cancellationToken);
-        if (!consumed)
-        {
-            return Result<SystemRecoverResult>.Fail("恢复令牌无效或已过期。", "RECOVERY_TOKEN_INVALID");
         }
 
         bool adminKeyValid = await _adminKeyService.ValidateAsync(command.AdminKey, cancellationToken);
@@ -88,6 +97,12 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
             }
 
             return Result<SystemRecoverResult>.Fail("管理员密钥无效。", "ADMIN_KEY_INVALID");
+        }
+
+        bool consumed = await ConsumeRecoveryTokenAsync(normalizedToken, utcNow, cancellationToken);
+        if (!consumed)
+        {
+            return Result<SystemRecoverResult>.Fail("恢复令牌无效或已过期。", "RECOVERY_TOKEN_INVALID");
         }
 
         await _failureCounter.ResetAsync(failureKey, cancellationToken);
