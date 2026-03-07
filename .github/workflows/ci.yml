@@ -1,0 +1,39 @@
+name: ci
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+
+jobs:
+  build-test-migrate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore dotnet tools
+        run: dotnet tool restore
+
+      - name: Build
+        run: dotnet build --configuration Release
+
+      - name: Test
+        run: dotnet test --configuration Release --logger "trx;LogFileName=test-results.trx" --results-directory TestResults
+
+      - name: Security negative scan
+        shell: pwsh
+        run: pwsh -ExecutionPolicy Bypass -File ./scripts/security/scan-sensitive-output.ps1 -Path TestResults
+
+      - name: Migration update
+        shell: pwsh
+        run: pwsh -ExecutionPolicy Bypass -File ./scripts/database/update-database.ps1 -Environment Development -ConnectionString "Data Source=ci-migration.db"
+
+      - name: Migration rollback to zero
+        shell: pwsh
+        run: pwsh -ExecutionPolicy Bypass -File ./scripts/database/rollback-database.ps1 -TargetMigration 0 -Environment Development -ConnectionString "Data Source=ci-migration.db"

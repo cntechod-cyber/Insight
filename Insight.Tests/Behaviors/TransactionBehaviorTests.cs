@@ -4,12 +4,17 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using Insight.Application.Behaviors;
 using Insight.Application.Interfaces;
+using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Transaction;
+using Insight.Models.Entities;
 using Insight.Shared.UnitOfWork;
 
 namespace Insight.Tests.Behaviors;
@@ -74,5 +79,41 @@ public class TransactionBehaviorTests
         manager.Verify(m => m.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
         manager.Verify(m => m.CommitTransactionAsync(It.IsAny<CancellationToken>()), Times.Never);
         manager.Verify(m => m.RollbackTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    /// <summary>
+    /// 测试真实数据库上下文中，处理失败会回滚写入。
+    /// </summary>
+    [Test]
+    public async Task Should_NotPersistEntity_When_HandlerThrowsWithRealDbContext()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var dbContext = new AppDbContext(options);
+        await dbContext.Database.EnsureCreatedAsync();
+        var logger = new Mock<ILogger<TransactionBehavior<TestRequest, string>>>();
+        var manager = new TransactionManager(dbContext);
+        var behavior = new TransactionBehavior<TestRequest, string>(logger.Object, manager);
+
+        RequestHandlerDelegate<string> next = async () =>
+        {
+            await dbContext.Licenses.AddAsync(new License
+            {
+                LicenseKey = "rollback-license",
+                ExpiresAt = DateTime.UtcNow.AddDays(30),
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            });
+            throw new InvalidOperationException("force rollback");
+        };
+
+        var action = async () => await behavior.Handle(new TestRequest(), next, CancellationToken.None);
+        await action.Should().ThrowAsync<InvalidOperationException>();
+
+        int licenseCount = await dbContext.Licenses.CountAsync();
+        licenseCount.Should().Be(0);
     }
 }
