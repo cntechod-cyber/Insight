@@ -20,6 +20,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="7.2.0" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Insight.Application\Insight.Application.csproj" />
     <ProjectReference Include="..\Insight.Infrastructure\Insight.Infrastructure.csproj" />
   </ItemGroup>

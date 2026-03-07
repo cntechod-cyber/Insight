@@ -12,6 +12,7 @@ using Insight.Web.Extensions;
 using Insight.Web.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi.Models;
 
 /// <summary>
 /// 应用程序入口点
@@ -19,6 +20,37 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 // 添加控制器服务
 builder.Services.AddControllersWithViews();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "Insight API",
+        Version = "v1"
+    });
+    options.AddSecurityDefinition(HeaderAuthenticationOptions.SchemeName, new OpenApiSecurityScheme
+    {
+        Name = "X-Auth-Key",
+        Type = SecuritySchemeType.ApiKey,
+        In = ParameterLocation.Header
+    });
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = HeaderAuthenticationOptions.SchemeName
+                }
+            },
+            Array.Empty<string>()
+        }
+    });
+    options.OperationFilter<SwaggerHeaderOperationFilter>();
+});
+builder.Services.AddHealthChecks();
 // 添加 HTTP 上下文访问器服务
 builder.Services.AddHttpContextAccessor();
 // 添加内存缓存服务
@@ -99,6 +131,11 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
 }
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 // 添加路由中间件
 app.UseRouting();
 app.UseAuthentication();
@@ -106,6 +143,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 // 添加静态资源中间件
 app.MapStaticAssets();
+app.MapHealthChecks("/health");
 // 添加控制器路由中间件 
 app.MapControllerRoute(
     name: "default",
