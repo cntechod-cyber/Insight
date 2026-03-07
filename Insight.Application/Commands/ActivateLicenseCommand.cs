@@ -35,7 +35,7 @@ public sealed class ActivateLicenseCommand : BaseCommand, IAuthenticatedRequest,
     /// <summary>
     /// 限流键。
     /// </summary>
-    public string RateLimitKey => $"license-activate:{LicenseKey}";
+    public string RateLimitKey => "license-activate";
 
     /// <summary>
     /// 时间窗口内最大请求数。

@@ -1,10 +1,13 @@
+using Insight.Application.Interfaces;
 using FluentAssertions;
 using Insight.Infrastructure.Data;
+using Insight.Shared.Cache.Interfaces;
 using Insight.Web.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
@@ -22,10 +25,11 @@ public class StartupReadinessHealthCheckTests
             .UseInMemoryDatabase("startup-ready-db")
             .Options;
         await using var dbContext = new AppDbContext(options);
+        IServiceProvider serviceProvider = CreateServiceProvider();
         var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
         {
             ApiKey = "insight-dev-api-key"
-        }), dbContext);
+        }), dbContext, null, serviceProvider);
 
         var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
 
@@ -40,10 +44,11 @@ public class StartupReadinessHealthCheckTests
             .UseInMemoryDatabase("startup-missing-connection-db")
             .Options;
         await using var dbContext = new AppDbContext(options);
+        IServiceProvider serviceProvider = CreateServiceProvider();
         var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
         {
             ApiKey = "insight-dev-api-key"
-        }), dbContext);
+        }), dbContext, null, serviceProvider);
 
         var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
 
@@ -59,7 +64,8 @@ public class StartupReadinessHealthCheckTests
             .UseInMemoryDatabase("startup-missing-apikey-db")
             .Options;
         await using var dbContext = new AppDbContext(options);
-        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions()), dbContext);
+        IServiceProvider serviceProvider = CreateServiceProvider();
+        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions()), dbContext, null, serviceProvider);
 
         var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
 
@@ -76,10 +82,11 @@ public class StartupReadinessHealthCheckTests
             .UseSqlite(sqliteConnection)
             .Options;
         await using var dbContext = new AppDbContext(options);
+        IServiceProvider serviceProvider = CreateServiceProvider();
         var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
         {
             ApiKey = "insight-dev-api-key"
-        }), dbContext);
+        }), dbContext, null, serviceProvider);
 
         var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
 
@@ -102,16 +109,56 @@ public class StartupReadinessHealthCheckTests
             {
                 new FileIntegrityIssue("Program.cs", "sha256 mismatch")
             }));
+        IServiceProvider serviceProvider = CreateServiceProvider();
         var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
         {
             ApiKey = "insight-dev-api-key"
-        }), dbContext, checker.Object);
+        }), dbContext, checker.Object, serviceProvider);
 
         var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
 
         result.Status.Should().Be(HealthStatus.Unhealthy);
         result.Description.Should().Contain("file integrity baseline check failed");
         result.Description.Should().Contain("Program.cs");
+    }
+
+    [Test]
+    public async Task Should_ReturnUnhealthy_When_RequiredDependencyMissing()
+    {
+        var configuration = CreateConfiguration("DataSource=ready", "insight-dev-api-key");
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase("startup-missing-dependency-db")
+            .Options;
+        await using var dbContext = new AppDbContext(options);
+        IServiceProvider serviceProvider = CreateServiceProvider(registerFeatureFlagService: false);
+        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
+        {
+            ApiKey = "insight-dev-api-key"
+        }), dbContext, null, serviceProvider);
+
+        var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
+
+        result.Status.Should().Be(HealthStatus.Unhealthy);
+        result.Description.Should().Contain("critical:dependency:service IFeatureFlagService is not registered");
+    }
+
+    [Test]
+    public async Task Should_ReturnStandardizedFailureDescription_When_Unhealthy()
+    {
+        var configuration = CreateConfiguration(string.Empty, string.Empty);
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase("startup-standardized-failure-db")
+            .Options;
+        await using var dbContext = new AppDbContext(options);
+        IServiceProvider serviceProvider = CreateServiceProvider(registerCacheService: false);
+        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions()), dbContext, null, serviceProvider);
+
+        var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
+
+        result.Status.Should().Be(HealthStatus.Unhealthy);
+        result.Description.Should().StartWith("readiness check failed;");
+        result.Description.Should().Contain("critical:config:connection string is missing");
+        result.Description.Should().Contain("critical:secret:authentication api key is missing");
     }
 
     private static IConfiguration CreateConfiguration(string connectionString, string apiKey)
@@ -125,5 +172,29 @@ public class StartupReadinessHealthCheckTests
         return new ConfigurationBuilder()
             .AddInMemoryCollection(values)
             .Build();
+    }
+
+    private static IServiceProvider CreateServiceProvider(
+        bool registerCacheService = true,
+        bool registerDistributedLockService = true,
+        bool registerFeatureFlagService = true)
+    {
+        ServiceCollection services = new();
+        if (registerCacheService)
+        {
+            services.AddSingleton(Mock.Of<ICacheService>());
+        }
+
+        if (registerDistributedLockService)
+        {
+            services.AddSingleton(Mock.Of<IDistributedLock>());
+        }
+
+        if (registerFeatureFlagService)
+        {
+            services.AddSingleton(Mock.Of<IFeatureFlagService>());
+        }
+
+        return services.BuildServiceProvider();
     }
 }

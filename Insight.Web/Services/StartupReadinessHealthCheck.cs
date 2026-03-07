@@ -1,12 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
+using Insight.Application.Interfaces;
+using Insight.Infrastructure.Data;
+using Insight.Shared.Cache.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
-using Insight.Infrastructure.Data;
 
 namespace Insight.Web.Services;
 
@@ -31,6 +28,13 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
     /// 文件完整性检查器，用于校验关键文件未被篡改。
     /// </summary>
     private readonly IFileIntegrityChecker? _fileIntegrityChecker;
+    private readonly IServiceProvider? _serviceProvider;
+    private static readonly Type[] RequiredServiceTypes =
+    {
+        typeof(ICacheService),
+        typeof(IDistributedLock),
+        typeof(IFeatureFlagService)
+    };
 
     /// <summary>
     /// 初始化启动就绪健康检查实例。
@@ -39,12 +43,14 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
     /// <param name="authenticationOptions">认证配置选项</param>
     /// <param name="dbContext">数据库上下文</param>
     /// <param name="fileIntegrityChecker">文件完整性检查器</param>
-    public StartupReadinessHealthCheck(IConfiguration configuration, IOptions<HeaderAuthenticationOptions> authenticationOptions, AppDbContext dbContext, IFileIntegrityChecker? fileIntegrityChecker = null)
+    /// <param name="serviceProvider">服务提供器</param>
+    public StartupReadinessHealthCheck(IConfiguration configuration, IOptions<HeaderAuthenticationOptions> authenticationOptions, AppDbContext dbContext, IFileIntegrityChecker? fileIntegrityChecker = null, IServiceProvider? serviceProvider = null)
     {
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _authenticationOptions = authenticationOptions?.Value ?? throw new ArgumentNullException(nameof(authenticationOptions));
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _fileIntegrityChecker = fileIntegrityChecker;
+        _serviceProvider = serviceProvider;
     }
 
     /// <summary>
@@ -62,17 +68,25 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
         string? connectionString = _configuration.GetConnectionString("DefaultConnection");
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            failures.Add("connection string is missing");
+            failures.Add(FormatFailure("config", "connection string is missing"));
         }
 
         if (string.IsNullOrWhiteSpace(_authenticationOptions.ApiKey))
         {
-            failures.Add("authentication api key is missing");
+            failures.Add(FormatFailure("secret", "authentication api key is missing"));
         }
 
         if (!await CanConnectDatabaseAsync(cancellationToken))
         {
-            failures.Add("database is not reachable");
+            failures.Add(FormatFailure("database", "database is not reachable"));
+        }
+
+        if (_serviceProvider != null)
+        {
+            foreach (string dependencyFailure in CheckRequiredDependencies(_serviceProvider))
+            {
+                failures.Add(FormatFailure("dependency", dependencyFailure));
+            }
         }
 
         if (_fileIntegrityChecker != null)
@@ -80,10 +94,10 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
             FileIntegrityCheckResult integrityResult = await _fileIntegrityChecker.CheckAsync(cancellationToken);
             if (!integrityResult.IsValid)
             {
-                failures.Add("file integrity baseline check failed");
+                failures.Add(FormatFailure("integrity", "file integrity baseline check failed"));
                 foreach (FileIntegrityIssue issue in integrityResult.Issues.Take(3))
                 {
-                    failures.Add($"integrity issue: {issue.FilePath} ({issue.Reason})");
+                    failures.Add(FormatFailure("integrity", $"integrity issue: {issue.FilePath} ({issue.Reason})"));
                 }
             }
         }
@@ -93,7 +107,28 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
             return HealthCheckResult.Healthy("ready");
         }
 
-        return HealthCheckResult.Unhealthy(string.Join("; ", failures));
+        return HealthCheckResult.Unhealthy($"readiness check failed; {string.Join("; ", failures)}");
+    }
+
+    private static string FormatFailure(string category, string message)
+    {
+        return $"critical:{category}:{message}";
+    }
+
+    private static IReadOnlyList<string> CheckRequiredDependencies(IServiceProvider serviceProvider)
+    {
+        using IServiceScope scope = serviceProvider.CreateScope();
+        IServiceProvider scopedProvider = scope.ServiceProvider;
+        List<string> failures = new();
+        foreach (Type serviceType in RequiredServiceTypes)
+        {
+            if (scopedProvider.GetService(serviceType) == null)
+            {
+                failures.Add($"service {serviceType.Name} is not registered");
+            }
+        }
+
+        return failures;
     }
 
     private async Task<bool> CanConnectDatabaseAsync(CancellationToken cancellationToken)

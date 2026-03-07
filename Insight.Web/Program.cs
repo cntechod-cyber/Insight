@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi.Models;
+using System.Threading.RateLimiting;
 using Insight.Application.Behaviors;
 using Insight.Application.Extensions;
 using Insight.Application.Interfaces;
@@ -54,6 +56,37 @@ builder.Services.AddSwaggerGen(options =>
 });
 builder.Services.AddHealthChecks()
     .AddCheck<StartupReadinessHealthCheck>("startup_readiness", tags: new[] { "ready" });
+GatewayRateLimitingOptions gatewayRateLimitingOptions = new();
+builder.Configuration.GetSection(GatewayRateLimitingOptions.SectionName).Bind(gatewayRateLimitingOptions);
+builder.Services.AddSingleton(gatewayRateLimitingOptions);
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    if (!gatewayRateLimitingOptions.Enabled)
+    {
+        options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(_ =>
+            RateLimitPartition.GetNoLimiter("gateway-rate-limit-disabled"));
+        return;
+    }
+
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+    {
+        if (!httpContext.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+        {
+            return RateLimitPartition.GetNoLimiter("non-api");
+        }
+
+        string ipKey = ResolveClientIp(httpContext) ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(ipKey, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = gatewayRateLimitingOptions.PermitLimit,
+            Window = TimeSpan.FromSeconds(gatewayRateLimitingOptions.WindowSeconds),
+            QueueLimit = gatewayRateLimitingOptions.QueueLimit,
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            AutoReplenishment = true
+        });
+    });
+});
 // 添加 HTTP 上下文访问器服务
 builder.Services.AddHttpContextAccessor();
 // 添加内存缓存服务
@@ -78,6 +111,7 @@ builder.Services.AddSingleton<InMemoryFeatureFlagService>();
 builder.Services.AddSingleton<IFeatureFlagService, SwitchableFeatureFlagService>();
 // 添加请求上下文访问器服务
 builder.Services.AddScoped<IRequestContextAccessor, HttpRequestContextAccessor>();
+builder.Services.AddScoped<IClientIpAccessor, HttpClientIpAccessor>();
 // 绑定 HTTP 头认证选项
 builder.Services.Configure<HeaderAuthenticationOptions>(builder.Configuration.GetSection(HeaderAuthenticationOptions.SectionName));
 builder.Services.Configure<FileIntegrityBaselineOptions>(builder.Configuration.GetSection(FileIntegrityBaselineOptions.SectionName));
@@ -97,6 +131,7 @@ builder.Services.AddApplicationServices(typeof(Program).Assembly, typeof(Service
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=insight.db";
 // 添加审计 Outbox 选项
 builder.Services.Configure<AuditOutboxOptions>(builder.Configuration.GetSection("AuditOutbox"));
+builder.Services.Configure<AuditMessageQueueOptions>(builder.Configuration.GetSection(AuditMessageQueueOptions.SectionName));
 // 添加数据库上下文服务
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(connectionString));
@@ -111,10 +146,16 @@ builder.Services.AddSingleton<InMemoryDistributedLock>();
 builder.Services.AddSingleton<IDistributedLock, SwitchableDistributedLock>();
 // 添加审计 Outbox 写入器服务
 builder.Services.AddScoped<IAuditOutboxWriter, EfAuditOutboxWriter>();
+builder.Services.AddSingleton<InMemoryAuditOutboxMessageQueue>();
+builder.Services.AddSingleton<IAuditOutboxMessageConsumer>(serviceProvider =>
+    serviceProvider.GetRequiredService<InMemoryAuditOutboxMessageQueue>());
+builder.Services.AddSingleton<IRabbitMqAuditOutboxMessagePublisher, RabbitMqAuditOutboxMessagePublisher>();
+builder.Services.AddSingleton<IAuditOutboxMessagePublisher, SwitchableAuditOutboxMessagePublisher>();
 // 添加审计 Outbox 处理器服务
 builder.Services.AddScoped<AuditOutboxProcessor>();
 // 添加审计 Outbox 工作服务
 builder.Services.AddHostedService<AuditOutboxWorker>();
+builder.Services.AddHostedService<AuditOutboxMessageDispatchWorker>();
 // 添加管道行为服务
 // 认证行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthenticationBehavior<,>));
@@ -171,6 +212,7 @@ if (app.Environment.IsDevelopment())
 }
 // 添加路由中间件
 app.UseRouting();
+app.UseRateLimiter();
 // 添加 HTTP 头认证中间件
 app.UseAuthentication();
 // 添加授权中间件
@@ -203,4 +245,27 @@ app.Run();
 /// </summary>
 public partial class Program
 {
+    internal static string? ResolveClientIp(HttpContext context)
+    {
+        if (context.Request.Headers.TryGetValue("X-Forwarded-For", out var forwardedFor))
+        {
+            string[] items = forwardedFor.ToString()
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (items.Length > 0 && !string.IsNullOrWhiteSpace(items[0]))
+            {
+                return items[0];
+            }
+        }
+
+        if (context.Request.Headers.TryGetValue("X-Real-IP", out var realIp))
+        {
+            string value = realIp.ToString();
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                return value;
+            }
+        }
+
+        return context.Connection.RemoteIpAddress?.ToString();
+    }
 }

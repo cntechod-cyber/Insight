@@ -40,7 +40,7 @@ public sealed class RecoverSystemCommand : BaseCommand, IAuthenticatedRequest, I
     /// <summary>
     /// 限流键。
     /// </summary>
-    public string RateLimitKey => $"system-recover:{HardwareFingerprint}";
+    public string RateLimitKey => "system-recover";
 
     /// <summary>
     /// 时间窗口内最大请求数。

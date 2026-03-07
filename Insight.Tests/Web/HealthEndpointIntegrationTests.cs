@@ -52,6 +52,14 @@ public class HealthEndpointIntegrationTests
         return new WebApplicationFactory<Program>()
             .WithWebHostBuilder(builder =>
             {
+                builder.ConfigureAppConfiguration((_, configurationBuilder) =>
+                {
+                    Dictionary<string, string?> values = new()
+                    {
+                        ["Authentication:ApiKey"] = "integration-test-api-key"
+                    };
+                    configurationBuilder.AddInMemoryCollection(values);
+                });
                 builder.ConfigureServices(services =>
                 {
                     services.AddDataProtection().UseEphemeralDataProtectionProvider();

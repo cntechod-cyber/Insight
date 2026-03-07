@@ -63,6 +63,48 @@ public class AuditOutboxProcessorTests
     }
 
     [Test]
+    public async Task Should_PublishAuditMessage_When_MessagePublisherRegistered()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        context.AuditLogOutboxes.Add(new AuditLogOutbox
+        {
+            EventType = "evt",
+            Payload = "{}",
+            Status = OutboxStatus.Pending,
+            CreatedAtUtc = DateTime.UtcNow
+        });
+        await context.SaveChangesAsync();
+
+        var eventPublisher = new Mock<IEventPublisher>();
+        eventPublisher
+            .Setup(x => x.PublishAsync(It.IsAny<AuditOutboxPublishedEvent>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        var messagePublisher = new Mock<IAuditOutboxMessagePublisher>();
+        messagePublisher
+            .Setup(x => x.PublishAsync(It.IsAny<AuditOutboxMessage>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        var logger = new Mock<ILogger<AuditOutboxProcessor>>();
+        var processor = new AuditOutboxProcessor(
+            context,
+            eventPublisher.Object,
+            logger.Object,
+            Options.Create(new AuditOutboxOptions { BatchSize = 100, MaxRetryCount = 3 }),
+            messagePublisher.Object);
+
+        int count = await processor.ProcessBatchAsync(10, CancellationToken.None);
+
+        count.Should().Be(1);
+        messagePublisher.Verify(x => x.PublishAsync(It.IsAny<AuditOutboxMessage>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
     public async Task Should_LinkChainHashAcrossLogs_When_ProcessingMultipleOutboxes()
     {
         using var connection = new SqliteConnection("DataSource=:memory:");

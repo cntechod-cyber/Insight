@@ -39,22 +39,30 @@ public class AuditOutboxProcessor
     private readonly AuditOutboxOptions _options;
 
     /// <summary>
+    /// 审计 Outbox 消息发布器。
+    /// </summary>
+    private readonly IAuditOutboxMessagePublisher? _auditOutboxMessagePublisher;
+
+    /// <summary>
     /// 初始化审计 Outbox 处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="eventPublisher">事件发布器。</param>
     /// <param name="logger">日志记录器。</param>
     /// <param name="options">Outbox 配置选项。</param>
+    /// <param name="auditOutboxMessagePublisher">审计 Outbox 消息发布器。</param>
     public AuditOutboxProcessor(
         AppDbContext dbContext,
         IEventPublisher eventPublisher,
         ILogger<AuditOutboxProcessor> logger,
-        IOptions<AuditOutboxOptions> options)
+        IOptions<AuditOutboxOptions> options,
+        IAuditOutboxMessagePublisher? auditOutboxMessagePublisher = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _eventPublisher = eventPublisher ?? throw new ArgumentNullException(nameof(eventPublisher));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
+        _auditOutboxMessagePublisher = auditOutboxMessagePublisher;
     }
 
     /// <summary>
@@ -120,6 +128,12 @@ public class AuditOutboxProcessor
                     SecurityAuditLog securityLog = BuildSecurityAuditLog(item, now, previousChainHash);
                     await _dbContext.SecurityAuditLogs.AddAsync(securityLog, cancellationToken);
                     previousChainHash = securityLog.ChainHash;
+                }
+
+                if (_auditOutboxMessagePublisher != null)
+                {
+                    AuditOutboxMessage message = new(item.Id, item.EventType, item.Payload, now);
+                    await _auditOutboxMessagePublisher.PublishAsync(message, cancellationToken);
                 }
 
                 await _eventPublisher.PublishAsync(

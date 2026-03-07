@@ -23,6 +23,11 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
     private readonly ICacheService? _cacheService;
 
     /// <summary>
+    /// 客户端 IP 访问器，用于构建按 IP 分桶的限流键。
+    /// </summary>
+    private readonly IClientIpAccessor? _clientIpAccessor;
+
+    /// <summary>
     /// 初始化限流行为实例。
     /// </summary>
     /// <param name="logger">日志记录器</param>
@@ -43,6 +48,22 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
     }
 
     /// <summary>
+    /// 初始化限流行为实例。
+    /// </summary>
+    /// <param name="logger">日志记录器</param>
+    /// <param name="cacheService">缓存服务</param>
+    /// <param name="clientIpAccessor">客户端 IP 访问器</param>
+    public RateLimitBehavior(
+        ILogger<RateLimitBehavior<TRequest, TResponse>> logger,
+        ICacheService cacheService,
+        IClientIpAccessor clientIpAccessor)
+    {
+        _logger = logger;
+        _cacheService = cacheService;
+        _clientIpAccessor = clientIpAccessor;
+    }
+
+    /// <summary>
     /// 异步处理请求或调用下一个处理程序，检查请求频率限制。
     /// </summary>
     /// <param name="request">请求对象</param>
@@ -59,7 +80,14 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
                 throw new Exceptions.ApplicationException("限流参数配置无效。", "RATE_LIMIT_CONFIG_INVALID");
             }
 
-            string cacheKey = $"rate-limit:{typeof(TRequest).Name}:{rateLimitedRequest.RateLimitKey}";
+            string rateLimitIdentity = string.IsNullOrWhiteSpace(rateLimitedRequest.RateLimitKey)
+                ? "default"
+                : rateLimitedRequest.RateLimitKey.Trim();
+            string? clientIp = _clientIpAccessor?.ClientIp;
+            string ipKey = string.IsNullOrWhiteSpace(clientIp)
+                ? "unknown"
+                : clientIp.Trim();
+            string cacheKey = $"rate-limit:{typeof(TRequest).Name}:{rateLimitIdentity}:ip:{ipKey}";
             RateLimitState? state = await _cacheService.GetAsync<RateLimitState>(cacheKey, cancellationToken);
             DateTime now = DateTime.UtcNow;
 

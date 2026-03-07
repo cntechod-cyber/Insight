@@ -30,6 +30,12 @@ jobs:
         shell: pwsh
         run: pwsh -ExecutionPolicy Bypass -File ./scripts/security/scan-sensitive-output.ps1 -Path TestResults
 
+      - name: Health probes smoke
+        shell: pwsh
+        env:
+          Authentication__ApiKey: ci-health-probe-key
+        run: pwsh -ExecutionPolicy Bypass -File ./scripts/health/smoke-health-probes.ps1 -BaseUrl "http://127.0.0.1:5099"
+
       - name: Migration update
         shell: pwsh
         run: pwsh -ExecutionPolicy Bypass -File ./scripts/database/update-database.ps1 -Environment Development -ConnectionString "Data Source=ci-migration.db"

@@ -12,7 +12,7 @@
 ## 2. 当前实现状态总览（含测试结论）
 
 > 本次验证命令执行结果：  
-> `dotnet build` 成功，`dotnet test` 成功（总计 375，失败 0，成功 375，跳过 0）。
+> `dotnet build` 成功，`dotnet test` 成功（总计 393，失败 0，成功 393，跳过 0）。
 
 | 模块 | 设计文档对应 | 实现状态 | 是否测试 | 测试结果 |
 |---|---|---|---|---|
@@ -23,10 +23,14 @@
 | 恢复流程 AdminKey 校验、失败计数、锁控制 | 第 0.4 节 | 已实现 | 是 | `RecoverSystemCommandHandlerTests` 通过 |
 | 功能开关、缓存、分布式锁可切换抽象（Memory/Redis 预留） | 第 2.8、4.2、21.2 节 | 已实现抽象 + Memory 实现 | 是 | Switchable 与内存实现测试通过 |
 | API 示例（System/License/FeatureFlag）+ Swagger + HealthCheck | 第 3 章、5.6 节 | 已实现基础版本 | 是 | Controller 与 Filter/Options 测试通过 |
+| 系统初始化检查 | 第 P1-8 | 已实现（配置/密钥/数据库/关键依赖/完整性） | 是 | `StartupReadinessHealthCheckTests`、`HealthEndpointIntegrationTests` 通过 |
+| 健康检查拆分 | 第 P1-4 | 已实现（`/health/live`、`/health/ready`、`/health`） | 是 | 健康端点集成测试通过 |
+| 配置管理方案 | 第 P1-9 | 已实现（分层覆盖 + 敏感配置外置） | 是 | `ConfigurationLayeringTests` 通过 |
+| IP 全局限流 | 第 P2-11 | 已实现（网关层 + 应用层） | 是 | `RateLimitBehaviorTests`、`HttpClientIpAccessorTests`、`GatewayRateLimitingIntegrationTests` 通过 |
 | 迁移策略与正式迁移脚本 | 第 20 章 | 已实现（InitialSchema + 更新/回滚脚本 + 执行说明） | 是 | 本地与 CI 均执行迁移更新和回滚校验 |
 | OpenTelemetry 可观测性 | 第 17 章 | 未实现 | 否 | 无相关代码与测试 |
 | API 版本管理 | 第 14 章 | 部分实现（`/api/v1/*` + 兼容旧路由） | 是 | `ApiVersionRouteTests` 覆盖路由与分组；版本协商与弃用策略待补 |
-| RabbitMQ 消息队列集成 | 第 18 章 | 未实现（当前为进程内事件） | 否 | 无相关代码与测试 |
+| RabbitMQ 消息队列集成 | 第 18 章 | 部分实现（发布器抽象 + Memory 闭环 + RabbitMQ 发布入口） | 是 | `AuditOutboxProcessorTests`、`InMemoryAuditOutboxMessageQueueTests`、`RabbitMqAuditOutboxMessagePublisherTests` 通过 |
 | 多租户、GraphQL/WebSocket、SDK 生成、性能基准 | 第 23~26 章 | 未实现 | 否 | 无相关代码与测试 |
 
 ## 3. 已落地能力与代码锚点
@@ -39,14 +43,24 @@
 - 恢复命令处理：`Insight.Web/Services/RecoverSystemCommandHandler.cs`
 - 数据库迁移脚本：`scripts/database/update-database.ps1`、`scripts/database/rollback-database.ps1`
 - 数据库迁移说明：`docs/operations/database-migrations.md`
-- CI 门禁：`.github/workflows/ci.yml`（build/test/迁移更新/迁移回滚/脱敏扫描）
+- 配置管理说明：`docs/operations/configuration-management.md`
+- 健康探针脚本：`scripts/health/smoke-health-probes.ps1`
+- 健康探针说明：`docs/operations/health-probes.md`
+- 客户端 IP 识别：`Insight.Web/Services/HttpClientIpAccessor.cs`
+- 网关限流配置：`Insight.Web/Services/GatewayRateLimitingOptions.cs`
+- 限流压测脚本：`scripts/performance/run-rate-limit-load.ps1`
+- 限流运行说明：`docs/operations/rate-limiting.md`
+- Outbox 队列发布器：`Insight.Web/Services/SwitchableAuditOutboxMessagePublisher.cs`
+- Outbox 队列消费者：`Insight.Web/Services/AuditOutboxMessageDispatchWorker.cs`
+- Outbox 队列说明：`docs/operations/audit-message-queue.md`
+- CI 门禁：`.github/workflows/ci.yml`（build/test/脱敏扫描/健康探针冒烟/迁移更新/迁移回滚）
 - API 版本路由：`Insight.Web/Controllers/*Controller.cs`（`api/v1/*` + 兼容路由）
 - API 版本测试：`Insight.Tests/Controllers/ApiVersionRouteTests.cs`
 - 核心端到端验证：`Insight.Tests/Web/CoreFlowIntegrationTests.cs`
 
 ## 4. 测试计划与门禁
 
-- 现状：NUnit 自动化测试已通过，基线为 375/375。
+- 现状：NUnit 自动化测试已通过，基线为 393/393。
 - 迭代门禁：
   - 编译门禁：`dotnet build` 必须通过
   - 回归门禁：`dotnet test` 必须全绿
@@ -65,9 +79,9 @@
 ## 6. 本周建议立即执行项
 
 1. 完成 API 版本协商与弃用策略，补齐版本治理基线  
-2. 落地系统初始化检查与配置治理，提升 Ready 可靠性  
-3. 引入 OpenTelemetry 最小可用埋点，打通排障链路  
-4. 完成 Redis 分布式锁真实实现的技术 Spike，评估替换成本
+2. 引入 OpenTelemetry 最小可用埋点，打通排障链路  
+3. 完成 Redis 分布式锁真实实现的技术 Spike，评估替换成本  
+4. 接入 RabbitMQ 发布器实现并补充重试与死信策略
 
 ## 7. 后续能力分步骤激活计划
 
@@ -75,14 +89,17 @@
 
 1. 系统初始化检查（P1-8）
    - 交付：扩展启动检查项为“配置、依赖、密钥、数据库”统一清单
+   - 现状：已完成
    - 实施步骤：补齐依赖探针、失败分级、Ready 失败原因标准化输出
    - 验收：关键依赖缺失时 `/health/ready` 返回 503，集成测试覆盖
 2. 配置管理方案（P1-9）
    - 交付：分层配置与环境覆盖策略，敏感配置外置
+   - 现状：已完成
    - 实施步骤：定义配置优先级、补齐环境模板、增加敏感项缺失校验
    - 验收：开发/测试环境切换验证通过，敏感配置不落库不入仓
 3. 健康检查拆分（P1-4）
    - 交付：`/health/live` 与 `/health/ready` 对容器探针可用
+   - 现状：已完成
    - 实施步骤：补齐探针脚本与运行说明，纳入 CI 冒烟
    - 验收：探针脚本验证通过，liveness 与 readiness 语义一致
 
@@ -90,10 +107,12 @@
 
 4. IP 全局限流（P2-11）
    - 交付：网关层 + 应用层双层限流策略
+   - 现状：已完成（网关层固定窗口 + 应用层行为限流 + 压测脚本）
    - 实施步骤：先实现应用层真实 IP 识别与配额，再对接网关策略
    - 验收：压测触发阈值、恢复窗口、误伤率指标符合预期
 5. RabbitMQ 集成（P2-7 延伸）
    - 交付：Outbox → MQ 投递最小闭环
+   - 现状：部分完成（发布抽象 + 内存闭环 + RabbitMQ 发布入口已落地）
    - 实施步骤：抽象消息发布器、实现生产者、补齐重试与死信策略
    - 验收：消息可靠投递、重试可观测、死信可追踪
 
