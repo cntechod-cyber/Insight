@@ -29,4 +29,29 @@ public sealed class AuditMessageQueueOptions
     /// RabbitMQ 路由键。
     /// </summary>
     public string RabbitMqRoutingKey { get; set; } = "audit.outbox";
+
+    /// <summary>
+    /// 发布失败重试次数。
+    /// </summary>
+    public int PublishRetryCount { get; set; } = 3;
+
+    /// <summary>
+    /// 初始重试间隔毫秒数。
+    /// </summary>
+    public int InitialRetryDelayMilliseconds { get; set; } = 200;
+
+    /// <summary>
+    /// 是否启用死信投递。
+    /// </summary>
+    public bool EnableDeadLetter { get; set; } = true;
+
+    /// <summary>
+    /// RabbitMQ 死信交换机名称。
+    /// </summary>
+    public string RabbitMqDeadLetterExchange { get; set; } = "insight.audit.dlx";
+
+    /// <summary>
+    /// RabbitMQ 死信路由键。
+    /// </summary>
+    public string RabbitMqDeadLetterRoutingKey { get; set; } = "audit.outbox.dead";
 }

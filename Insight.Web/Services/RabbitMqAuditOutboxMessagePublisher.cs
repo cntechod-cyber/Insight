@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Extensions.Options;
 
 namespace Insight.Web.Services;
@@ -7,6 +8,11 @@ namespace Insight.Web.Services;
 /// </summary>
 public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMessagePublisher
 {
+    /// <summary>
+    /// RabbitMQ 发布执行器。
+    /// </summary>
+    private readonly IRabbitMqPublishExecutor _publishExecutor;
+
     /// <summary>
     /// 消息队列配置项。
     /// </summary>
@@ -20,12 +26,15 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
     /// <summary>
     /// 初始化 RabbitMQ 审计消息发布器实例。
     /// </summary>
+    /// <param name="publishExecutor">RabbitMQ 发布执行器。</param>
     /// <param name="options">消息队列配置项。</param>
     /// <param name="logger">日志记录器。</param>
     public RabbitMqAuditOutboxMessagePublisher(
+        IRabbitMqPublishExecutor publishExecutor,
         IOptions<AuditMessageQueueOptions> options,
         ILogger<RabbitMqAuditOutboxMessagePublisher> logger)
     {
+        _publishExecutor = publishExecutor ?? throw new ArgumentNullException(nameof(publishExecutor));
         _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
@@ -36,18 +45,96 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
     /// <param name="message">待发布消息。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>表示异步操作的任务。</returns>
-    public Task PublishAsync(AuditOutboxMessage message, CancellationToken cancellationToken = default)
+    public async Task PublishAsync(AuditOutboxMessage message, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(message);
         ValidateConfiguration();
+        byte[] body = JsonSerializer.SerializeToUtf8Bytes(message);
+        int retryCount = _options.PublishRetryCount > 0 ? _options.PublishRetryCount : 1;
+        int initialDelayMilliseconds = _options.InitialRetryDelayMilliseconds > 0 ? _options.InitialRetryDelayMilliseconds : 100;
 
-        _logger.LogInformation(
-            "RabbitMQ publisher invoked. OutboxId={OutboxId}, Exchange={Exchange}, RoutingKey={RoutingKey}",
+        for (int attempt = 1; attempt <= retryCount; attempt++)
+        {
+            try
+            {
+                await _publishExecutor.PublishAsync(
+                    _options.RabbitMqConnectionString,
+                    _options.RabbitMqExchange,
+                    _options.RabbitMqRoutingKey,
+                    body,
+                    cancellationToken);
+                _logger.LogInformation(
+                    "RabbitMQ publish succeeded. OutboxId={OutboxId}, Attempt={Attempt}",
+                    message.OutboxId,
+                    attempt);
+                return;
+            }
+            catch (Exception ex)
+            {
+                if (attempt >= retryCount)
+                {
+                    await TryPublishDeadLetterAsync(message, ex, cancellationToken);
+                    throw;
+                }
+
+                int delayMilliseconds = initialDelayMilliseconds * (int)Math.Pow(2, attempt - 1);
+                _logger.LogWarning(
+                    ex,
+                    "RabbitMQ publish failed and will retry. OutboxId={OutboxId}, Attempt={Attempt}, DelayMs={DelayMs}",
+                    message.OutboxId,
+                    attempt,
+                    delayMilliseconds);
+                await Task.Delay(delayMilliseconds, cancellationToken);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 尝试将失败消息投递到死信交换机。
+    /// </summary>
+    /// <param name="message">原始消息。</param>
+    /// <param name="exception">发布异常。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>表示异步操作的任务。</returns>
+    private async Task TryPublishDeadLetterAsync(
+        AuditOutboxMessage message,
+        Exception exception,
+        CancellationToken cancellationToken)
+    {
+        if (!_options.EnableDeadLetter)
+        {
+            return;
+        }
+
+        DeadLetterAuditOutboxMessage deadLetterMessage = new(
             message.OutboxId,
-            _options.RabbitMqExchange,
-            _options.RabbitMqRoutingKey);
+            message.EventType,
+            message.Payload,
+            message.PublishedAtUtc,
+            exception.Message,
+            DateTime.UtcNow);
+        byte[] deadLetterBody = JsonSerializer.SerializeToUtf8Bytes(deadLetterMessage);
 
-        return Task.CompletedTask;
+        try
+        {
+            await _publishExecutor.PublishAsync(
+                _options.RabbitMqConnectionString,
+                _options.RabbitMqDeadLetterExchange,
+                _options.RabbitMqDeadLetterRoutingKey,
+                deadLetterBody,
+                cancellationToken);
+            _logger.LogError(
+                exception,
+                "RabbitMQ publish failed and dead-letter publish succeeded. OutboxId={OutboxId}",
+                message.OutboxId);
+        }
+        catch (Exception deadLetterException)
+        {
+            _logger.LogError(
+                deadLetterException,
+                "RabbitMQ dead-letter publish failed. OutboxId={OutboxId}",
+                message.OutboxId);
+        }
     }
 
     /// <summary>
@@ -68,6 +155,16 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
         if (string.IsNullOrWhiteSpace(_options.RabbitMqRoutingKey))
         {
             throw new InvalidOperationException("RabbitMQ routing key is missing.");
+        }
+
+        if (_options.EnableDeadLetter && string.IsNullOrWhiteSpace(_options.RabbitMqDeadLetterExchange))
+        {
+            throw new InvalidOperationException("RabbitMQ dead-letter exchange is missing.");
+        }
+
+        if (_options.EnableDeadLetter && string.IsNullOrWhiteSpace(_options.RabbitMqDeadLetterRoutingKey))
+        {
+            throw new InvalidOperationException("RabbitMQ dead-letter routing key is missing.");
         }
     }
 }

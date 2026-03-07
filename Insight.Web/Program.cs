@@ -149,6 +149,7 @@ builder.Services.AddScoped<IAuditOutboxWriter, EfAuditOutboxWriter>();
 builder.Services.AddSingleton<InMemoryAuditOutboxMessageQueue>();
 builder.Services.AddSingleton<IAuditOutboxMessageConsumer>(serviceProvider =>
     serviceProvider.GetRequiredService<InMemoryAuditOutboxMessageQueue>());
+builder.Services.AddSingleton<IRabbitMqPublishExecutor, RabbitMqPublishExecutor>();
 builder.Services.AddSingleton<IRabbitMqAuditOutboxMessagePublisher, RabbitMqAuditOutboxMessagePublisher>();
 builder.Services.AddSingleton<IAuditOutboxMessagePublisher, SwitchableAuditOutboxMessagePublisher>();
 // 添加审计 Outbox 处理器服务
