@@ -38,4 +38,23 @@ public class AuthenticationBehaviorTests
         called.Should().BeTrue();
         result.Should().Be("ok");
     }
+
+    /// <summary>
+    /// 测试需要认证且无用户身份时抛出异常。
+    /// </summary>
+    [Test]
+    public async Task Should_ThrowException_When_RequestRequiresAuthenticationAndUserMissing()
+    {
+        var logger = new Mock<ILogger<AuthenticationBehavior<IAuthenticatedRequest, string>>>();
+        var contextAccessor = new Mock<IRequestContextAccessor>();
+        contextAccessor.SetupGet(x => x.UserId).Returns((string?)null);
+        var behavior = new AuthenticationBehavior<IAuthenticatedRequest, string>(logger.Object, contextAccessor.Object);
+        var request = new Mock<IAuthenticatedRequest>();
+        request.SetupGet(x => x.RequireAuthentication).Returns(true);
+
+        RequestHandlerDelegate<string> next = () => Task.FromResult("ok");
+        var action = async () => await behavior.Handle(request.Object, next, CancellationToken.None);
+
+        await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+    }
 }

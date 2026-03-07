@@ -10,6 +10,7 @@ using Moq;
 using NUnit.Framework;
 using Insight.Application.Interfaces;
 using Insight.Application.Services;
+using Insight.Shared.Results.Interfaces;
 
 namespace Insight.Tests.Buses;
 
@@ -95,5 +96,34 @@ public class QueryBusTests
 
         var action = async () => await bus.SendAsync<TestQuery, string>(null!, CancellationToken.None);
         await action.Should().ThrowAsync<ArgumentNullException>();
+    }
+
+    [Test]
+    public async Task Should_UsePipelineDispatcher_When_DispatcherProvided()
+    {
+        var services = new ServiceCollection();
+        var handler = new Mock<IQueryHandler<TestQuery, string>>();
+        handler
+            .Setup(h => h.HandleAsync(It.IsAny<TestQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Insight.Shared.Results.Models.Result<string>.Success("value"));
+        services.AddSingleton(handler.Object);
+
+        var provider = services.BuildServiceProvider();
+        var dispatcher = new Mock<IPipelineDispatcher>();
+        dispatcher
+            .Setup(x => x.DispatchAsync<TestQuery, IResult<string>>(
+                It.IsAny<TestQuery>(),
+                It.IsAny<Func<CancellationToken, Task<IResult<string>>>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Insight.Shared.Results.Models.Result<string>.Success("value"));
+        var bus = new QueryBus(provider, dispatcher.Object);
+
+        var result = await bus.SendAsync<TestQuery, string>(new TestQuery(), CancellationToken.None);
+
+        result.Should().Be("value");
+        dispatcher.Verify(x => x.DispatchAsync<TestQuery, IResult<string>>(
+            It.IsAny<TestQuery>(),
+            It.IsAny<Func<CancellationToken, Task<IResult<string>>>>(),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 }

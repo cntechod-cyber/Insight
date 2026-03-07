@@ -7,6 +7,7 @@ using Insight.Shared.Cache.Implementations;
 using Insight.Shared.Cache.Interfaces;
 using Insight.Shared.UnitOfWork;
 using Insight.Web.Extensions;
+using Insight.Web.Services;
 using Microsoft.EntityFrameworkCore;
 
 /// <summary>
@@ -15,8 +16,10 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<ICacheService, MemoryCacheService>();
+builder.Services.AddScoped<IRequestContextAccessor, HttpRequestContextAccessor>();
 builder.Services.AddApplicationServices(typeof(Program).Assembly, typeof(ServiceCollectionExtensions).Assembly);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? "InsightDev";
 builder.Services.AddDbContext<AppDbContext>(options =>

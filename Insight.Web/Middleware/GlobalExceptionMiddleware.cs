@@ -42,12 +42,41 @@ namespace Insight.Web.Middleware
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Unhandled exception caught by GlobalExceptionMiddleware");
-                context.Response.StatusCode = 500;
+                var (statusCode, response) = MapException(ex, context.TraceIdentifier);
+                context.Response.StatusCode = statusCode;
                 context.Response.ContentType = "application/json";
-                var response = new ErrorResponse("An unexpected error occurred.", ex.Message);
                 var result = JsonSerializer.Serialize(response);
                 await context.Response.WriteAsync(result);
             }
+        }
+
+        /// <summary>
+        /// 将异常映射为 HTTP 状态码和统一响应体。
+        /// </summary>
+        /// <param name="exception">异常对象</param>
+        /// <param name="traceId">链路追踪标识</param>
+        /// <returns>状态码与响应体</returns>
+        private static (int StatusCode, ApiResponse Response) MapException(Exception exception, string traceId)
+        {
+            if (exception is Insight.Application.Exceptions.ValidationException validationException)
+            {
+                return (400, ApiResponse.Fail(traceId, validationException.Message, validationException.ErrorCode, validationException.Errors));
+            }
+
+            if (exception is Insight.Application.Exceptions.ApplicationException applicationException)
+            {
+                int statusCode = applicationException.ErrorCode switch
+                {
+                    "UNAUTHORIZED" => 401,
+                    "FORBIDDEN" => 403,
+                    "TOO_MANY_REQUESTS" => 429,
+                    _ => 400
+                };
+
+                return (statusCode, ApiResponse.Fail(traceId, applicationException.Message, applicationException.ErrorCode));
+            }
+
+            return (500, ApiResponse.Fail(traceId, "服务器内部错误，请联系管理员。", "INTERNAL_SERVER_ERROR"));
         }
     }
 }

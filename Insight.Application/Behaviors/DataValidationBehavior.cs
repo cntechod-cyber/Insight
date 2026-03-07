@@ -1,4 +1,6 @@
 using Insight.Application.Interfaces;
+using Insight.Application.Validation.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Insight.Application.Behaviors
@@ -16,12 +18,28 @@ namespace Insight.Application.Behaviors
         private readonly ILogger<DataValidationBehavior<TRequest, TResponse>> _logger;
 
         /// <summary>
+        /// 服务提供器，用于解析请求对应的验证器。
+        /// </summary>
+        private readonly IServiceProvider? _serviceProvider;
+
+        /// <summary>
         /// 初始化数据验证行为实例。
         /// </summary>
         /// <param name="logger">日志记录器</param>
         public DataValidationBehavior(ILogger<DataValidationBehavior<TRequest, TResponse>> logger)
         {
             _logger = logger;
+        }
+
+        /// <summary>
+        /// 初始化数据验证行为实例。
+        /// </summary>
+        /// <param name="logger">日志记录器</param>
+        /// <param name="serviceProvider">服务提供器</param>
+        public DataValidationBehavior(ILogger<DataValidationBehavior<TRequest, TResponse>> logger, IServiceProvider serviceProvider)
+        {
+            _logger = logger;
+            _serviceProvider = serviceProvider;
         }
 
         /// <summary>
@@ -34,7 +52,30 @@ namespace Insight.Application.Behaviors
         public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
         {
             _logger.LogDebug("DataValidationBehavior running for {RequestType}", typeof(TRequest).Name);
-            // TODO: run validators; if invalid throw ValidationException
+            if (_serviceProvider != null)
+            {
+                Type validatorType = typeof(IValidator<>).MakeGenericType(typeof(TRequest));
+                IEnumerable<object?> validators = _serviceProvider.GetServices(validatorType);
+                List<string> errors = new();
+
+                foreach (object? validator in validators)
+                {
+                    if (validator is IValidator<TRequest> typedValidator)
+                    {
+                        IValidationResult validationResult = await typedValidator.ValidateAsync(request, cancellationToken);
+                        if (!validationResult.IsValid)
+                        {
+                            errors.AddRange(validationResult.GetErrorMessages());
+                        }
+                    }
+                }
+
+                if (errors.Count > 0)
+                {
+                    throw new Exceptions.ValidationException("请求数据验证失败。", errors);
+                }
+            }
+
             return await next();
         }
     }

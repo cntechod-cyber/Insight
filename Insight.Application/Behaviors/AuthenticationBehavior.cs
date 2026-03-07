@@ -16,12 +16,28 @@ namespace Insight.Application.Behaviors
         private readonly ILogger<AuthenticationBehavior<TRequest, TResponse>> _logger;
 
         /// <summary>
+        /// 请求上下文访问器，用于读取当前用户身份。
+        /// </summary>
+        private readonly IRequestContextAccessor? _requestContextAccessor;
+
+        /// <summary>
         /// 初始化认证行为实例。
         /// </summary>
         /// <param name="logger">日志记录器</param>
         public AuthenticationBehavior(ILogger<AuthenticationBehavior<TRequest, TResponse>> logger)
         {
             _logger = logger;
+        }
+
+        /// <summary>
+        /// 初始化认证行为实例。
+        /// </summary>
+        /// <param name="logger">日志记录器</param>
+        /// <param name="requestContextAccessor">请求上下文访问器</param>
+        public AuthenticationBehavior(ILogger<AuthenticationBehavior<TRequest, TResponse>> logger, IRequestContextAccessor requestContextAccessor)
+        {
+            _logger = logger;
+            _requestContextAccessor = requestContextAccessor;
         }
 
         /// <summary>
@@ -34,7 +50,14 @@ namespace Insight.Application.Behaviors
         public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
         {
             _logger.LogDebug("AuthenticationBehavior running for {RequestType}", typeof(TRequest).Name);
-            // TODO: implement authentication checks
+            if (request is IAuthenticatedRequest authenticatedRequest && authenticatedRequest.RequireAuthentication)
+            {
+                if (_requestContextAccessor == null || string.IsNullOrWhiteSpace(_requestContextAccessor.UserId))
+                {
+                    throw new Exceptions.ApplicationException("请求未通过认证。", "UNAUTHORIZED");
+                }
+            }
+
             return await next();
         }
     }

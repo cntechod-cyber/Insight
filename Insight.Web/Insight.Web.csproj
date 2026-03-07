@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Insight.Application\Insight.Application.csproj" />
+    <ProjectReference Include="..\Insight.Infrastructure\Insight.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

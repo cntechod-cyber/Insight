@@ -1,3 +1,4 @@
+using Insight.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Data
@@ -15,7 +16,73 @@ namespace Insight.Infrastructure.Data
         {
         }
 
-        // TODO: Add DbSet<TEntity> properties according to the domain model, e.g.
-        // public DbSet<License> Licenses { get; set; }
+        /// <summary>
+        /// 授权集合。
+        /// </summary>
+        public DbSet<License> Licenses { get; set; } = null!;
+
+        /// <summary>
+        /// 硬件画像集合。
+        /// </summary>
+        public DbSet<HardwareProfile> HardwareProfiles { get; set; } = null!;
+
+        /// <summary>
+        /// 审计 Outbox 集合。
+        /// </summary>
+        public DbSet<AuditLogOutbox> AuditLogOutboxes { get; set; } = null!;
+
+        /// <summary>
+        /// 幂等记录集合。
+        /// </summary>
+        public DbSet<IdempotencyRecord> IdempotencyRecords { get; set; } = null!;
+
+        /// <summary>
+        /// 配置实体模型映射。
+        /// </summary>
+        /// <param name="modelBuilder">模型构建器</param>
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<License>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.LicenseKey).IsRequired().HasMaxLength(128);
+                builder.HasIndex(entity => entity.LicenseKey).IsUnique();
+                builder.Property(entity => entity.HardwareFingerprint).HasMaxLength(128);
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+            });
+
+            modelBuilder.Entity<HardwareProfile>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.Fingerprint).IsRequired().HasMaxLength(128);
+                builder.HasIndex(entity => entity.Fingerprint).IsUnique();
+                builder.Property(entity => entity.MachineName).IsRequired().HasMaxLength(128);
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+            });
+
+            modelBuilder.Entity<AuditLogOutbox>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.EventType).IsRequired().HasMaxLength(128);
+                builder.Property(entity => entity.Payload).IsRequired();
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.HasIndex(entity => new { entity.Status, entity.CreatedAtUtc });
+            });
+
+            modelBuilder.Entity<IdempotencyRecord>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.RequestKey).IsRequired().HasMaxLength(128);
+                builder.Property(entity => entity.ResponsePayload).IsRequired();
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.HasIndex(entity => entity.RequestKey).IsUnique();
+            });
+
+            base.OnModelCreating(modelBuilder);
+        }
     }
 }

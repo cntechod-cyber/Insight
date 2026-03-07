@@ -9,6 +9,7 @@ using Moq;
 using NUnit.Framework;
 using Insight.Application.Behaviors;
 using Insight.Application.Interfaces;
+using Insight.Shared.Cache.Interfaces;
 
 namespace Insight.Tests.Behaviors;
 
@@ -37,5 +38,112 @@ public class RateLimitBehaviorTests
 
         called.Should().BeTrue();
         result.Should().Be("ok");
+    }
+
+    /// <summary>
+    /// 测试超过限流阈值时抛出异常。
+    /// </summary>
+    [Test]
+    public async Task Should_ThrowException_When_ExceedMaxRequests()
+    {
+        var logger = new Mock<ILogger<RateLimitBehavior<IRateLimitedRequest, string>>>();
+        var cacheService = new Mock<ICacheService>();
+        cacheService
+            .Setup(x => x.GetAsync<RateLimitState>(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RateLimitState(1, DateTime.UtcNow));
+        var request = new Mock<IRateLimitedRequest>();
+        request.SetupGet(x => x.RateLimitKey).Returns("u1");
+        request.SetupGet(x => x.MaxRequests).Returns(1);
+        request.SetupGet(x => x.WindowSeconds).Returns(60);
+        var behavior = new RateLimitBehavior<IRateLimitedRequest, string>(logger.Object, cacheService.Object);
+
+        RequestHandlerDelegate<string> next = () => Task.FromResult("ok");
+        var action = async () => await behavior.Handle(request.Object, next, CancellationToken.None);
+
+        await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+    }
+
+    [Test]
+    public async Task Should_ThrowException_When_RateLimitConfigInvalid()
+    {
+        var logger = new Mock<ILogger<RateLimitBehavior<IRateLimitedRequest, string>>>();
+        var cacheService = new Mock<ICacheService>();
+        var request = new Mock<IRateLimitedRequest>();
+        request.SetupGet(x => x.RateLimitKey).Returns("u1");
+        request.SetupGet(x => x.MaxRequests).Returns(0);
+        request.SetupGet(x => x.WindowSeconds).Returns(60);
+        var behavior = new RateLimitBehavior<IRateLimitedRequest, string>(logger.Object, cacheService.Object);
+        RequestHandlerDelegate<string> next = () => Task.FromResult("ok");
+
+        var action = async () => await behavior.Handle(request.Object, next, CancellationToken.None);
+
+        var exception = await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+        exception.Which.ErrorCode.Should().Be("RATE_LIMIT_CONFIG_INVALID");
+    }
+
+    [Test]
+    public async Task Should_ResetCounter_When_WindowExpired()
+    {
+        var logger = new Mock<ILogger<RateLimitBehavior<IRateLimitedRequest, string>>>();
+        var cacheService = new Mock<ICacheService>();
+        cacheService
+            .Setup(x => x.GetAsync<RateLimitState>(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RateLimitState(9, DateTime.UtcNow.AddSeconds(-90)));
+        var request = new Mock<IRateLimitedRequest>();
+        request.SetupGet(x => x.RateLimitKey).Returns("u1");
+        request.SetupGet(x => x.MaxRequests).Returns(2);
+        request.SetupGet(x => x.WindowSeconds).Returns(60);
+        var behavior = new RateLimitBehavior<IRateLimitedRequest, string>(logger.Object, cacheService.Object);
+        var called = false;
+        RequestHandlerDelegate<string> next = () =>
+        {
+            called = true;
+            return Task.FromResult("ok");
+        };
+
+        var result = await behavior.Handle(request.Object, next, CancellationToken.None);
+
+        result.Should().Be("ok");
+        called.Should().BeTrue();
+        cacheService.Verify(
+            x => x.SetAsync(
+                It.IsAny<string>(),
+                It.Is<RateLimitState>(s => s.Count == 1),
+                It.IsAny<TimeSpan?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task Should_AllowRequest_When_CountEqualsMaxAfterIncrement()
+    {
+        var logger = new Mock<ILogger<RateLimitBehavior<IRateLimitedRequest, string>>>();
+        var cacheService = new Mock<ICacheService>();
+        cacheService
+            .Setup(x => x.GetAsync<RateLimitState>(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RateLimitState(1, DateTime.UtcNow));
+        var request = new Mock<IRateLimitedRequest>();
+        request.SetupGet(x => x.RateLimitKey).Returns("u1");
+        request.SetupGet(x => x.MaxRequests).Returns(2);
+        request.SetupGet(x => x.WindowSeconds).Returns(60);
+        var behavior = new RateLimitBehavior<IRateLimitedRequest, string>(logger.Object, cacheService.Object);
+        var called = false;
+        RequestHandlerDelegate<string> next = () =>
+        {
+            called = true;
+            return Task.FromResult("ok");
+        };
+
+        var result = await behavior.Handle(request.Object, next, CancellationToken.None);
+
+        result.Should().Be("ok");
+        called.Should().BeTrue();
+        cacheService.Verify(
+            x => x.SetAsync(
+                It.IsAny<string>(),
+                It.Is<RateLimitState>(s => s.Count == 2),
+                It.IsAny<TimeSpan?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 }

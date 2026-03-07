@@ -9,6 +9,10 @@ using Moq;
 using NUnit.Framework;
 using Insight.Application.Behaviors;
 using Insight.Application.Interfaces;
+using Insight.Application.Validation;
+using Insight.Application.Validation.Interfaces;
+using Insight.Application.Validation.Models;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Insight.Tests.Behaviors;
 
@@ -37,5 +41,37 @@ public class DataValidationBehaviorTests
 
         called.Should().BeTrue();
         result.Should().Be("ok");
+    }
+
+    [Test]
+    public async Task Should_ThrowValidationException_When_ValidatorFails()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IValidator<TestRequest>, FailedTestRequestValidator>();
+        var provider = services.BuildServiceProvider();
+        var logger = new Mock<ILogger<DataValidationBehavior<TestRequest, string>>>();
+        var behavior = new DataValidationBehavior<TestRequest, string>(logger.Object, provider);
+        var called = false;
+        RequestHandlerDelegate<string> next = () =>
+        {
+            called = true;
+            return Task.FromResult("ok");
+        };
+
+        var action = async () => await behavior.Handle(new TestRequest(), next, CancellationToken.None);
+
+        var exception = await action.Should().ThrowAsync<Insight.Application.Exceptions.ValidationException>();
+        exception.Which.Errors.Should().Contain("name invalid");
+        called.Should().BeFalse();
+    }
+
+    private sealed class FailedTestRequestValidator : IValidator<TestRequest>
+    {
+        public Task<IValidationResult> ValidateAsync(TestRequest obj, CancellationToken cancellationToken = default)
+        {
+            var result = new ValidationResult();
+            result.AddError(new ValidationError("name", "name invalid"));
+            return Task.FromResult<IValidationResult>(result);
+        }
     }
 }

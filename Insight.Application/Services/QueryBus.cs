@@ -15,12 +15,18 @@ public class QueryBus : IQueryBus
     private readonly IServiceProvider _serviceProvider;
 
     /// <summary>
+    /// 管道调度器，用于串联执行行为链。
+    /// </summary>
+    private readonly IPipelineDispatcher? _pipelineDispatcher;
+
+    /// <summary>
     /// 初始化查询总线实例。
     /// </summary>
     /// <param name="serviceProvider">服务提供器</param>
-    public QueryBus(IServiceProvider serviceProvider)
+    public QueryBus(IServiceProvider serviceProvider, IPipelineDispatcher? pipelineDispatcher = null)
     {
         _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
+        _pipelineDispatcher = pipelineDispatcher;
     }
 
     /// <summary>
@@ -39,7 +45,12 @@ public class QueryBus : IQueryBus
         }
 
         var handler = _serviceProvider.GetRequiredService<IQueryHandler<TQuery, TResult>>();
-        var result = await handler.HandleAsync(query, cancellationToken);
+        Insight.Shared.Results.Interfaces.IResult<TResult>? result = _pipelineDispatcher == null
+            ? await handler.HandleAsync(query, cancellationToken)
+            : await _pipelineDispatcher.DispatchAsync<TQuery, Insight.Shared.Results.Interfaces.IResult<TResult>>(
+                query,
+                ct => handler.HandleAsync(query, ct),
+                cancellationToken);
 
         if (result == null)
         {

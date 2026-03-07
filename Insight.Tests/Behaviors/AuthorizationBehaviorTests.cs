@@ -38,4 +38,23 @@ public class AuthorizationBehaviorTests
         called.Should().BeTrue();
         result.Should().Be("ok");
     }
+
+    /// <summary>
+    /// 测试缺少所需角色时抛出异常。
+    /// </summary>
+    [Test]
+    public async Task Should_ThrowException_When_UserHasNoRequiredRole()
+    {
+        var logger = new Mock<ILogger<AuthorizationBehavior<IAuthorizedRequest, string>>>();
+        var contextAccessor = new Mock<IRequestContextAccessor>();
+        contextAccessor.SetupGet(x => x.Roles).Returns(new[] { "user" });
+        var behavior = new AuthorizationBehavior<IAuthorizedRequest, string>(logger.Object, contextAccessor.Object);
+        var request = new Mock<IAuthorizedRequest>();
+        request.SetupGet(x => x.RequiredRoles).Returns(new[] { "admin" });
+
+        RequestHandlerDelegate<string> next = () => Task.FromResult("ok");
+        var action = async () => await behavior.Handle(request.Object, next, CancellationToken.None);
+
+        await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+    }
 }

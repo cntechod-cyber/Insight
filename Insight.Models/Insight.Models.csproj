@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -17,10 +17,6 @@
 
   <ItemGroup>
     <Content Include="favicon.ico" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\Insight.Infrastructure\Insight.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

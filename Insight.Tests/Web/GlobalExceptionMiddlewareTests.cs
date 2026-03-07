@@ -12,6 +12,8 @@ using Moq;
 using NUnit.Framework;
 using Insight.Web.Middleware;
 using Insight.Web.Models;
+using ApplicationException = Insight.Application.Exceptions.ApplicationException;
+using ValidationException = Insight.Application.Exceptions.ValidationException;
 
 namespace Insight.Tests.Web;
 
@@ -41,11 +43,12 @@ public class GlobalExceptionMiddlewareTests
 
         stream.Position = 0;
         var json = await new StreamReader(stream, Encoding.UTF8).ReadToEndAsync();
-        var response = JsonSerializer.Deserialize<ErrorResponse>(json);
+        var response = JsonSerializer.Deserialize<ApiResponse>(json);
 
         response.Should().NotBeNull();
-        response!.Error.Should().Be("An unexpected error occurred.");
-        response.Details.Should().Be("boom");
+        response!.Success.Should().BeFalse();
+        response.Code.Should().Be("INTERNAL_SERVER_ERROR");
+        response.Message.Should().Be("服务器内部错误，请联系管理员。");
     }
 
     /// <summary>
@@ -66,5 +69,55 @@ public class GlobalExceptionMiddlewareTests
         await middleware.InvokeAsync(context);
 
         context.Response.StatusCode.Should().Be(204);
+    }
+
+    [Test]
+    public async Task Should_Return400_When_ValidationExceptionThrown()
+    {
+        RequestDelegate next = _ => throw new ValidationException("bad request", new[] { "f1", "f2" });
+        var logger = new Mock<ILogger<GlobalExceptionMiddleware>>();
+        var middleware = new GlobalExceptionMiddleware(next, logger.Object);
+        var context = new DefaultHttpContext();
+        var stream = new MemoryStream();
+        context.Response.Body = stream;
+
+        await middleware.InvokeAsync(context);
+
+        context.Response.StatusCode.Should().Be(400);
+        var response = await DeserializeResponseAsync(stream);
+        response.Success.Should().BeFalse();
+        response.Code.Should().Be("VALIDATION_ERROR");
+        response.Message.Should().Be("bad request");
+        response.Errors.Should().BeEquivalentTo(new[] { "f1", "f2" });
+    }
+
+    [TestCase("UNAUTHORIZED", 401)]
+    [TestCase("FORBIDDEN", 403)]
+    [TestCase("TOO_MANY_REQUESTS", 429)]
+    public async Task Should_MapApplicationExceptionStatusCodes(string errorCode, int statusCode)
+    {
+        RequestDelegate next = _ => throw new ApplicationException("m", errorCode);
+        var logger = new Mock<ILogger<GlobalExceptionMiddleware>>();
+        var middleware = new GlobalExceptionMiddleware(next, logger.Object);
+        var context = new DefaultHttpContext();
+        var stream = new MemoryStream();
+        context.Response.Body = stream;
+
+        await middleware.InvokeAsync(context);
+
+        context.Response.StatusCode.Should().Be(statusCode);
+        var response = await DeserializeResponseAsync(stream);
+        response.Success.Should().BeFalse();
+        response.Code.Should().Be(errorCode);
+        response.Message.Should().Be("m");
+    }
+
+    private static async Task<ApiResponse> DeserializeResponseAsync(MemoryStream stream)
+    {
+        stream.Position = 0;
+        var json = await new StreamReader(stream, Encoding.UTF8).ReadToEndAsync();
+        var response = JsonSerializer.Deserialize<ApiResponse>(json);
+        response.Should().NotBeNull();
+        return response!;
     }
 }

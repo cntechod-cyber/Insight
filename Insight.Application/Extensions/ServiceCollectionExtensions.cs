@@ -28,6 +28,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<ICommandBus, CommandBus>();
         services.AddTransient<IQueryBus, QueryBus>();
         services.AddTransient<IEventPublisher, EventPublisher>();
+        services.AddTransient<IPipelineDispatcher, PipelineDispatcher>();
 
         RegisterHandlers(services, assemblies);
         return services;

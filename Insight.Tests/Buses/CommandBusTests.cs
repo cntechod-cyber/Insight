@@ -79,4 +79,37 @@ public class CommandBusTests
         var action = async () => await bus.SendAsync<TestCommand, string>(null!, CancellationToken.None);
         await action.Should().ThrowAsync<ArgumentNullException>();
     }
+
+    /// <summary>
+    /// 测试命令总线会通过管道调度器执行请求。
+    /// </summary>
+    [Test]
+    public async Task Should_UsePipelineDispatcher_When_DispatcherProvided()
+    {
+        var services = new ServiceCollection();
+        var handler = new Mock<ICommandHandler<TestCommand, string>>();
+        handler
+            .Setup(h => h.HandleAsync(It.IsAny<TestCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Insight.Shared.Results.Models.Result<string>.Success("ok"));
+        services.AddSingleton(handler.Object);
+
+        var provider = services.BuildServiceProvider();
+        var dispatcher = new Mock<IPipelineDispatcher>();
+        dispatcher
+            .Setup(x => x.DispatchAsync<TestCommand, IResult<string>>(
+                It.IsAny<TestCommand>(),
+                It.IsAny<Func<CancellationToken, Task<IResult<string>>>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Insight.Shared.Results.Models.Result<string>.Success("ok"));
+        var bus = new CommandBus(provider, dispatcher.Object);
+
+        var result = await bus.SendAsync<TestCommand, string>(new TestCommand(), CancellationToken.None);
+        var typedResult = result as IResult<string>;
+
+        typedResult.Should().NotBeNull();
+        dispatcher.Verify(x => x.DispatchAsync<TestCommand, IResult<string>>(
+            It.IsAny<TestCommand>(),
+            It.IsAny<Func<CancellationToken, Task<IResult<string>>>>(),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
 }

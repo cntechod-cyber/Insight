@@ -1,4 +1,5 @@
 using Insight.Application.Interfaces;
+using Insight.Shared.Cache.Interfaces;
 using Microsoft.Extensions.Logging;
 
 namespace Insight.Application.Behaviors
@@ -16,12 +17,28 @@ namespace Insight.Application.Behaviors
         private readonly ILogger<RateLimitBehavior<TRequest, TResponse>> _logger;
 
         /// <summary>
+        /// 缓存服务，用于记录限流窗口状态。
+        /// </summary>
+        private readonly ICacheService? _cacheService;
+
+        /// <summary>
         /// 初始化限流行为实例。
         /// </summary>
         /// <param name="logger">日志记录器</param>
         public RateLimitBehavior(ILogger<RateLimitBehavior<TRequest, TResponse>> logger)
         {
             _logger = logger;
+        }
+
+        /// <summary>
+        /// 初始化限流行为实例。
+        /// </summary>
+        /// <param name="logger">日志记录器</param>
+        /// <param name="cacheService">缓存服务</param>
+        public RateLimitBehavior(ILogger<RateLimitBehavior<TRequest, TResponse>> logger, ICacheService cacheService)
+        {
+            _logger = logger;
+            _cacheService = cacheService;
         }
 
         /// <summary>
@@ -34,7 +51,38 @@ namespace Insight.Application.Behaviors
         public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
         {
             _logger.LogDebug("RateLimitBehavior running for {RequestType}", typeof(TRequest).Name);
-            // TODO: implement rate limiting logic
+            if (_cacheService != null && request is IRateLimitedRequest rateLimitedRequest)
+            {
+                if (rateLimitedRequest.MaxRequests <= 0 || rateLimitedRequest.WindowSeconds <= 0)
+                {
+                    throw new Exceptions.ApplicationException("限流参数配置无效。", "RATE_LIMIT_CONFIG_INVALID");
+                }
+
+                string cacheKey = $"rate-limit:{typeof(TRequest).Name}:{rateLimitedRequest.RateLimitKey}";
+                RateLimitState? state = await _cacheService.GetAsync<RateLimitState>(cacheKey, cancellationToken);
+                DateTime now = DateTime.UtcNow;
+
+                if (state == null || state.WindowStartUtc.AddSeconds(rateLimitedRequest.WindowSeconds) <= now)
+                {
+                    state = new RateLimitState(1, now);
+                }
+                else
+                {
+                    state = state with { Count = state.Count + 1 };
+                }
+
+                if (state.Count > rateLimitedRequest.MaxRequests)
+                {
+                    throw new Exceptions.ApplicationException("请求过于频繁，请稍后重试。", "TOO_MANY_REQUESTS");
+                }
+
+                await _cacheService.SetAsync(
+                    cacheKey,
+                    state,
+                    TimeSpan.FromSeconds(rateLimitedRequest.WindowSeconds),
+                    cancellationToken);
+            }
+
             return await next();
         }
     }

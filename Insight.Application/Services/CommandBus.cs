@@ -14,12 +14,18 @@ public class CommandBus : ICommandBus
     private readonly IServiceProvider _serviceProvider;
 
     /// <summary>
+    /// 管道调度器，用于串联执行行为链。
+    /// </summary>
+    private readonly IPipelineDispatcher? _pipelineDispatcher;
+
+    /// <summary>
     /// 初始化命令总线实例。
     /// </summary>
     /// <param name="serviceProvider">服务提供器</param>
-    public CommandBus(IServiceProvider serviceProvider)
+    public CommandBus(IServiceProvider serviceProvider, IPipelineDispatcher? pipelineDispatcher = null)
     {
         _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
+        _pipelineDispatcher = pipelineDispatcher;
     }
 
     /// <summary>
@@ -38,7 +44,17 @@ public class CommandBus : ICommandBus
         }
 
         var handler = _serviceProvider.GetRequiredService<ICommandHandler<TCommand, TResult>>();
-        return await handler.HandleAsync(command, cancellationToken);
+        if (_pipelineDispatcher == null)
+        {
+            return await handler.HandleAsync(command, cancellationToken);
+        }
+
+        Insight.Shared.Results.Interfaces.IResult<TResult> result = await _pipelineDispatcher.DispatchAsync<TCommand, Insight.Shared.Results.Interfaces.IResult<TResult>>(
+            command,
+            ct => handler.HandleAsync(command, ct),
+            cancellationToken);
+
+        return result;
     }
 
     /// <summary>
@@ -56,6 +72,15 @@ public class CommandBus : ICommandBus
         }
 
         var handler = _serviceProvider.GetRequiredService<ICommandHandler<TCommand>>();
-        await handler.HandleAsync(command, cancellationToken);
+        if (_pipelineDispatcher == null)
+        {
+            await handler.HandleAsync(command, cancellationToken);
+            return;
+        }
+
+        await _pipelineDispatcher.DispatchAsync<TCommand, Insight.Shared.Results.Interfaces.IResult>(
+            command,
+            ct => handler.HandleAsync(command, ct),
+            cancellationToken);
     }
 }
