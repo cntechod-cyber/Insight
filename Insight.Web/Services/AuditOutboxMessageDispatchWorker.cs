@@ -22,9 +22,7 @@ public sealed class AuditOutboxMessageDispatchWorker : BackgroundService
     /// </summary>
     /// <param name="auditOutboxMessageConsumer">审计 Outbox 消息消费者。</param>
     /// <param name="logger">日志记录器。</param>
-    public AuditOutboxMessageDispatchWorker(
-        IAuditOutboxMessageConsumer auditOutboxMessageConsumer,
-        ILogger<AuditOutboxMessageDispatchWorker> logger)
+    public AuditOutboxMessageDispatchWorker(IAuditOutboxMessageConsumer auditOutboxMessageConsumer, ILogger<AuditOutboxMessageDispatchWorker> logger)
     {
         _auditOutboxMessageConsumer = auditOutboxMessageConsumer ?? throw new ArgumentNullException(nameof(auditOutboxMessageConsumer));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));

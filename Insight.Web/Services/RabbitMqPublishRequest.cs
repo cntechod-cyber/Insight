@@ -12,13 +12,4 @@ namespace Insight.Web.Services;
 /// <param name="DeadLetterQueue">死信队列名称。</param>
 /// <param name="ConfirmTimeoutMilliseconds">发布确认超时时间（毫秒）。</param>
 /// <param name="Body">消息体字节数组。</param>
-public sealed record RabbitMqPublishRequest(
-    string ConnectionString,
-    string Exchange,
-    string RoutingKey,
-    string Queue,
-    string? DeadLetterExchange,
-    string? DeadLetterRoutingKey,
-    string? DeadLetterQueue,
-    int ConfirmTimeoutMilliseconds,
-    byte[] Body);
+public sealed record RabbitMqPublishRequest(string ConnectionString, string Exchange, string RoutingKey, string Queue, string? DeadLetterExchange, string? DeadLetterRoutingKey, string? DeadLetterQueue, int ConfirmTimeoutMilliseconds, byte[] Body);

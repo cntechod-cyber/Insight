@@ -10,12 +10,7 @@ internal sealed class TestableAuditOutboxWorker : AuditOutboxWorker
     private readonly Func<CancellationToken, Task>? _executeOverride;
     private readonly Func<CancellationToken, Task>? _delayOverride;
 
-    public TestableAuditOutboxWorker(
-        IServiceScopeFactory scopeFactory,
-        ILogger<AuditOutboxWorker> logger,
-        IOptions<AuditOutboxOptions> options,
-        Func<CancellationToken, Task>? executeOverride = null,
-        Func<CancellationToken, Task>? delayOverride = null)
+    public TestableAuditOutboxWorker(IServiceScopeFactory scopeFactory, ILogger<AuditOutboxWorker> logger, IOptions<AuditOutboxOptions> options, Func<CancellationToken, Task>? executeOverride = null, Func<CancellationToken, Task>? delayOverride = null)
         : base(scopeFactory, logger, options)
     {
         _executeOverride = executeOverride;

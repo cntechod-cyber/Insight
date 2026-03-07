@@ -36,11 +36,7 @@ public class SwitchableFeatureFlagService : IFeatureFlagService
     /// <param name="settings">缓存提供程序设置。</param>
     /// <param name="logger">日志记录器。</param>
     /// <param name="redisFeatureFlagService">Redis 功能开关服务。</param>
-    public SwitchableFeatureFlagService(
-        InMemoryFeatureFlagService memoryFeatureFlagService,
-        CachingProviderSettings settings,
-        ILogger<SwitchableFeatureFlagService> logger,
-        IRedisFeatureFlagService? redisFeatureFlagService = null)
+    public SwitchableFeatureFlagService(InMemoryFeatureFlagService memoryFeatureFlagService, CachingProviderSettings settings, ILogger<SwitchableFeatureFlagService> logger, IRedisFeatureFlagService? redisFeatureFlagService = null)
     {
         _memoryFeatureFlagService = memoryFeatureFlagService ?? throw new ArgumentNullException(nameof(memoryFeatureFlagService));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));

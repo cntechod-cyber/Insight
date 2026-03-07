@@ -51,12 +51,7 @@ public class AuditOutboxProcessor
     /// <param name="logger">日志记录器。</param>
     /// <param name="options">Outbox 配置选项。</param>
     /// <param name="auditOutboxMessagePublisher">审计 Outbox 消息发布器。</param>
-    public AuditOutboxProcessor(
-        AppDbContext dbContext,
-        IEventPublisher eventPublisher,
-        ILogger<AuditOutboxProcessor> logger,
-        IOptions<AuditOutboxOptions> options,
-        IAuditOutboxMessagePublisher? auditOutboxMessagePublisher = null)
+    public AuditOutboxProcessor(AppDbContext dbContext, IEventPublisher eventPublisher, ILogger<AuditOutboxProcessor> logger, IOptions<AuditOutboxOptions> options, IAuditOutboxMessagePublisher? auditOutboxMessagePublisher = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _eventPublisher = eventPublisher ?? throw new ArgumentNullException(nameof(eventPublisher));

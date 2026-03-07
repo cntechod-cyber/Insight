@@ -34,10 +34,7 @@ public sealed class SwitchableAuditOutboxMessagePublisher : IAuditOutboxMessageP
     /// <param name="logger">日志记录器。</param>
     /// <param name="options">消息队列配置项。</param>
     /// <param name="rabbitMqAuditOutboxMessagePublisher">RabbitMQ 审计消息发布器。</param>
-    public SwitchableAuditOutboxMessagePublisher(
-        InMemoryAuditOutboxMessageQueue inMemoryAuditOutboxMessageQueue,
-        ILogger<SwitchableAuditOutboxMessagePublisher> logger,
-        IOptions<AuditMessageQueueOptions> options,IRabbitMqAuditOutboxMessagePublisher? rabbitMqAuditOutboxMessagePublisher = null)
+    public SwitchableAuditOutboxMessagePublisher(InMemoryAuditOutboxMessageQueue inMemoryAuditOutboxMessageQueue, ILogger<SwitchableAuditOutboxMessagePublisher> logger, IOptions<AuditMessageQueueOptions> options, IRabbitMqAuditOutboxMessagePublisher? rabbitMqAuditOutboxMessagePublisher = null)
     {
         _inMemoryAuditOutboxMessageQueue = inMemoryAuditOutboxMessageQueue ?? throw new ArgumentNullException(nameof(inMemoryAuditOutboxMessageQueue));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));

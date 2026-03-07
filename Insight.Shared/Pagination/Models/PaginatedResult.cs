@@ -48,11 +48,7 @@ public class PaginatedResult<T> : Interfaces.IPaginatedResult<T>
     /// <param name="pageIndex">当前页索引</param>
     /// <param name="pageSize">每页大小</param>
     /// <param name="totalCount">总记录数</param>
-    public PaginatedResult(
-        IReadOnlyList<T> items,
-        int pageIndex,
-        int pageSize,
-        long totalCount)
+    public PaginatedResult(IReadOnlyList<T> items, int pageIndex, int pageSize, long totalCount)
     {
         Items = items ?? throw new ArgumentNullException(nameof(items));
         PageIndex = pageIndex;

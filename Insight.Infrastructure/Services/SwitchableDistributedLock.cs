@@ -36,11 +36,7 @@ public class SwitchableDistributedLock : IDistributedLock
     /// <param name="settings">缓存提供程序设置。</param>
     /// <param name="logger">日志记录器。</param>
     /// <param name="redisDistributedLock">Redis 锁实现。</param>
-    public SwitchableDistributedLock(
-        InMemoryDistributedLock memoryDistributedLock,
-        CachingProviderSettings settings,
-        ILogger<SwitchableDistributedLock> logger,
-        IRedisDistributedLock? redisDistributedLock = null)
+    public SwitchableDistributedLock(InMemoryDistributedLock memoryDistributedLock, CachingProviderSettings settings, ILogger<SwitchableDistributedLock> logger, IRedisDistributedLock? redisDistributedLock = null)
     {
         _memoryDistributedLock = memoryDistributedLock ?? throw new ArgumentNullException(nameof(memoryDistributedLock));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -57,12 +53,7 @@ public class SwitchableDistributedLock : IDistributedLock
     /// <param name="retryTime">重试间隔。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>锁句柄。</returns>
-    public Task<IDistributedLockHandle> AcquireAsync(
-        string resource,
-        TimeSpan expiry,
-        TimeSpan waitTime,
-        TimeSpan retryTime,
-        CancellationToken cancellationToken = default)
+    public Task<IDistributedLockHandle> AcquireAsync(string resource, TimeSpan expiry, TimeSpan waitTime, TimeSpan retryTime, CancellationToken cancellationToken = default)
     {
         if (UseRedisProvider() && _redisDistributedLock != null)
         {

@@ -35,11 +35,7 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
     /// <param name="options">消息队列配置项。</param>
     /// <param name="logger">日志记录器。</param>
     /// <param name="telemetry">发布遥测记录器。</param>
-    public RabbitMqAuditOutboxMessagePublisher(
-        IRabbitMqPublishExecutor publishExecutor,
-        IOptions<AuditMessageQueueOptions> options,
-        ILogger<RabbitMqAuditOutboxMessagePublisher> logger,
-        IRabbitMqPublisherTelemetry telemetry)
+    public RabbitMqAuditOutboxMessagePublisher(IRabbitMqPublishExecutor publishExecutor, IOptions<AuditMessageQueueOptions> options, ILogger<RabbitMqAuditOutboxMessagePublisher> logger, IRabbitMqPublisherTelemetry telemetry)
     {
         _publishExecutor = publishExecutor ?? throw new ArgumentNullException(nameof(publishExecutor));
         _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
@@ -102,10 +98,7 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
     /// <param name="exception">发布异常。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>表示异步操作的任务。</returns>
-    private async Task TryPublishDeadLetterAsync(
-        AuditOutboxMessage message,
-        Exception exception,
-        CancellationToken cancellationToken)
+    private async Task TryPublishDeadLetterAsync(AuditOutboxMessage message, Exception exception, CancellationToken cancellationToken)
     {
         if (!_options.EnableDeadLetter)
         {

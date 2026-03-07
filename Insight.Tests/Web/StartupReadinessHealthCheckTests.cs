@@ -174,10 +174,7 @@ public class StartupReadinessHealthCheckTests
             .Build();
     }
 
-    private static IServiceProvider CreateServiceProvider(
-        bool registerCacheService = true,
-        bool registerDistributedLockService = true,
-        bool registerFeatureFlagService = true)
+    private static IServiceProvider CreateServiceProvider(bool registerCacheService = true, bool registerDistributedLockService = true, bool registerFeatureFlagService = true)
     {
         ServiceCollection services = new();
         if (registerCacheService)

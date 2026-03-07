@@ -242,11 +242,7 @@ public class RecoverSystemCommandHandlerTests
         await context.SaveChangesAsync();
     }
 
-    private static async Task<IResult<SystemRecoverResult>> ExecuteWithTransactionAsync(
-        AppDbContext context,
-        RecoverSystemCommandHandler handler,
-        RecoverSystemCommand command,
-        CancellationToken cancellationToken)
+    private static async Task<IResult<SystemRecoverResult>> ExecuteWithTransactionAsync(AppDbContext context, RecoverSystemCommandHandler handler, RecoverSystemCommand command, CancellationToken cancellationToken)
     {
         var logger = new Mock<ILogger<TransactionBehavior<RecoverSystemCommand, IResult<SystemRecoverResult>>>>();
         var transactionManager = new TransactionManager(context);

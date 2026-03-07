@@ -37,11 +37,7 @@ public class SwitchableCacheService : ICacheService
     /// <param name="settings">缓存提供程序设置。</param>
     /// <param name="logger">日志记录器。</param>
     /// <param name="redisCacheService">Redis 缓存服务。</param>
-    public SwitchableCacheService(
-        MemoryCacheService memoryCacheService,
-        CachingProviderSettings settings,
-        ILogger<SwitchableCacheService> logger,
-        IRedisCacheService? redisCacheService = null)
+    public SwitchableCacheService(MemoryCacheService memoryCacheService, CachingProviderSettings settings, ILogger<SwitchableCacheService> logger, IRedisCacheService? redisCacheService = null)
     {
         _memoryCacheService = memoryCacheService ?? throw new ArgumentNullException(nameof(memoryCacheService));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));

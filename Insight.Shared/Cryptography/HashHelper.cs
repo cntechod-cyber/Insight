@@ -100,11 +100,7 @@ public static class HashHelper
     /// <param name="iterations">迭代次数，默认为 10000</param>
     /// <param name="hashLength">哈希长度，默认为 32 字节</param>
     /// <returns>Base64 编码的哈希值</returns>
-    public static string HashPassword(
-        string password,
-        string salt,
-        int iterations = 10000,
-        int hashLength = 32)
+    public static string HashPassword(string password, string salt, int iterations = 10000, int hashLength = 32)
     {
         if (string.IsNullOrEmpty(password))
         {
@@ -135,11 +131,7 @@ public static class HashHelper
     /// <param name="hash">存储的哈希值</param>
     /// <param name="iterations">迭代次数</param>
     /// <returns>如果匹配返回 true，否则返回 false</returns>
-    public static bool VerifyPassword(
-        string password,
-        string salt,
-        string hash,
-        int iterations = 10000)
+    public static bool VerifyPassword(string password, string salt, string hash, int iterations = 10000)
     {
         var computedHash = HashPassword(password, salt, iterations);
         return string.Equals(computedHash, hash, StringComparison.Ordinal);

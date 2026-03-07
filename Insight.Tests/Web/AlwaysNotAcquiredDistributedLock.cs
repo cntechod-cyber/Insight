@@ -16,12 +16,7 @@ internal sealed class AlwaysNotAcquiredDistributedLock : IDistributedLock
     /// <param name="retryTime">重试间隔。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>未获取锁的句柄。</returns>
-    public Task<IDistributedLockHandle> AcquireAsync(
-        string resource,
-        TimeSpan expiry,
-        TimeSpan waitTime,
-        TimeSpan retryTime,
-        CancellationToken cancellationToken = default)
+    public Task<IDistributedLockHandle> AcquireAsync(string resource, TimeSpan expiry, TimeSpan waitTime, TimeSpan retryTime, CancellationToken cancellationToken = default)
     {
         return Task.FromResult<IDistributedLockHandle>(new NotAcquiredDistributedLockHandle());
     }

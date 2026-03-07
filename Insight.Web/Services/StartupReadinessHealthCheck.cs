@@ -67,9 +67,7 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
     /// <param name="context">健康检查上下文</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>健康检查结果</returns>
-    public async Task<HealthCheckResult> CheckHealthAsync(
-        HealthCheckContext context,
-        CancellationToken cancellationToken = default)
+    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {
         List<string> failures = new();
 

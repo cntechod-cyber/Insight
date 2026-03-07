@@ -77,11 +77,7 @@ public class ActivateLicenseCommandHandlerTests
         result.ErrorCode.Should().Be("LICENSE_HARDWARE_MISMATCH");
     }
 
-    private static async Task<IResult<LicenseActivationResult>> ExecuteWithTransactionAsync(
-        AppDbContext context,
-        ActivateLicenseCommandHandler handler,
-        ActivateLicenseCommand command,
-        CancellationToken cancellationToken)
+    private static async Task<IResult<LicenseActivationResult>> ExecuteWithTransactionAsync(AppDbContext context, ActivateLicenseCommandHandler handler, ActivateLicenseCommand command, CancellationToken cancellationToken)
     {
         var logger = new Mock<ILogger<TransactionBehavior<ActivateLicenseCommand, IResult<LicenseActivationResult>>>>();
         var transactionManager = new TransactionManager(context);
