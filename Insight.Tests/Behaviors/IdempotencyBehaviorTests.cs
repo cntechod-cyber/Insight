@@ -142,4 +142,76 @@ public class IdempotencyBehaviorTests
         await action.Should().ThrowAsync<InvalidOperationException>();
         cacheService.Verify(x => x.RemoveAsync(It.Is<string>(k => k.Contains("idempotency:lock")), It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    [Test]
+    public async Task Should_UseDistributedLock_When_DistributedLockProvided()
+    {
+        var logger = new Mock<ILogger<IdempotencyBehavior<IIdempotentRequest, string>>>();
+        var cacheService = new Mock<ICacheService>();
+        cacheService.Setup(x => x.GetAsync<string>(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((string?)null);
+        var distributedLock = new Mock<IDistributedLock>();
+        distributedLock
+            .Setup(x => x.AcquireAsync(
+                It.IsAny<string>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TestDistributedLockHandle(true));
+        var request = new Mock<IIdempotentRequest>();
+        request.SetupGet(x => x.IdempotencyKey).Returns("k2");
+        request.SetupGet(x => x.ExpirationSeconds).Returns(120);
+        var behavior = new IdempotencyBehavior<IIdempotentRequest, string>(logger.Object, cacheService.Object, distributedLock.Object);
+
+        var result = await behavior.Handle(request.Object, () => Task.FromResult("fresh"), CancellationToken.None);
+
+        result.Should().Be("fresh");
+        distributedLock.Verify(x => x.AcquireAsync(
+            It.Is<string>(k => k.Contains("idempotency:lock")),
+            It.IsAny<TimeSpan>(),
+            It.IsAny<TimeSpan>(),
+            It.IsAny<TimeSpan>(),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task Should_ThrowException_When_DistributedLockNotAcquired()
+    {
+        var logger = new Mock<ILogger<IdempotencyBehavior<IIdempotentRequest, string>>>();
+        var cacheService = new Mock<ICacheService>();
+        cacheService.Setup(x => x.GetAsync<string>(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((string?)null);
+        var distributedLock = new Mock<IDistributedLock>();
+        distributedLock
+            .Setup(x => x.AcquireAsync(
+                It.IsAny<string>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TestDistributedLockHandle(false));
+        var request = new Mock<IIdempotentRequest>();
+        request.SetupGet(x => x.IdempotencyKey).Returns("k3");
+        request.SetupGet(x => x.ExpirationSeconds).Returns(120);
+        var behavior = new IdempotencyBehavior<IIdempotentRequest, string>(logger.Object, cacheService.Object, distributedLock.Object);
+
+        var action = async () => await behavior.Handle(request.Object, () => Task.FromResult("fresh"), CancellationToken.None);
+
+        var exception = await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+        exception.Which.ErrorCode.Should().Be("IDEMPOTENCY_IN_PROGRESS");
+    }
+
+    private sealed class TestDistributedLockHandle : IDistributedLockHandle
+    {
+        public TestDistributedLockHandle(bool isAcquired)
+        {
+            IsAcquired = isAcquired;
+        }
+
+        public bool IsAcquired { get; }
+
+        public ValueTask DisposeAsync()
+        {
+            return ValueTask.CompletedTask;
+        }
+    }
 }

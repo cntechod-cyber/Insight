@@ -2,6 +2,7 @@ using Insight.Application.Behaviors;
 using Insight.Application.Extensions;
 using Insight.Application.Interfaces;
 using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Options;
 using Insight.Infrastructure.Services;
 using Insight.Infrastructure.Transaction;
 using Insight.Shared.Cache.Implementations;
@@ -21,8 +22,20 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddHttpContextAccessor();
 // 添加内存缓存服务
 builder.Services.AddMemoryCache();
+// 绑定缓存提供程序设置
+CachingProviderSettings cachingProviderSettings = new();
+builder.Configuration.GetSection("Caching").Bind(cachingProviderSettings);
+builder.Services.AddSingleton(cachingProviderSettings);
+// 绑定功能开关设置
+FeatureFlagSettings featureFlagSettings = new();
+builder.Configuration.GetSection("FeatureFlags").Bind(featureFlagSettings);
+builder.Services.AddSingleton(featureFlagSettings);
 // 添加缓存服务
-builder.Services.AddSingleton<ICacheService, MemoryCacheService>();
+builder.Services.AddSingleton<MemoryCacheService>();
+builder.Services.AddSingleton<ICacheService, SwitchableCacheService>();
+// 添加功能开关服务
+builder.Services.AddSingleton<InMemoryFeatureFlagService>();
+builder.Services.AddSingleton<IFeatureFlagService, SwitchableFeatureFlagService>();
 // 添加请求上下文访问器服务
 builder.Services.AddScoped<IRequestContextAccessor, HttpRequestContextAccessor>();
 // 添加应用服务
@@ -36,6 +49,13 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseInMemoryDatabase(connectionString));
 // 添加事务管理器服务
 builder.Services.AddScoped<ITransactionManager, TransactionManager>();
+// 添加管理员密钥校验服务
+builder.Services.AddScoped<IAdminKeyService, AdminKeyService>();
+// 添加失败计数器服务（默认内存实现）
+builder.Services.AddSingleton<IFailureCounter, InMemoryFailureCounter>();
+// 添加分布式锁服务（默认内存实现）
+builder.Services.AddSingleton<InMemoryDistributedLock>();
+builder.Services.AddSingleton<IDistributedLock, SwitchableDistributedLock>();
 // 添加审计 Outbox 写入器服务
 builder.Services.AddScoped<IAuditOutboxWriter, EfAuditOutboxWriter>();
 // 添加审计 Outbox 处理器服务

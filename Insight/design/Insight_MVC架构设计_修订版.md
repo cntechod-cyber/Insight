@@ -4,6 +4,8 @@
 > **文档版本**：v3.5（金融级）  
 > **修订日期**：2026-02-24  
 > **分析维度**：总线控制 · 职责边界 · 性能优化 · 系统容灾 · 安全设计 · 完整性保障 · 数据安全 · 业务连续性 · 审计防篡改 · 监控告警 · 合规要求 · 测试策略 · API版本管理 · 系统初始化 · 配置管理 · 分布式追踪 · 消息队列 · 缓存失效 · 数据库迁移 · 并发控制 · IP限流 · 多租户隔离 · SDK生成
+>
+> **当前实施策略（2026-Q1）**：缓存与并发控制默认使用内存实现，Redis 保留为后续多实例扩展选项，不作为当前迭代前置依赖。
 
 ---
 ---
@@ -436,9 +438,9 @@ public class GlobalExceptionMiddleware
 
 > 原文档中 `RecoverSystemCommand` 携带 `AdminKey` 参数但未定义验证逻辑，这是最大的安全漏洞。本节补充完整校验实现。
 
-#### 0.4.1 失败计数器接口（跨实例 Redis 计数）【v3.4 新增】
+#### 0.4.1 失败计数器接口（默认内存实现）【v3.6 修订】
 
-> 【P1 修复】多实例场景下内存计数失效，必须使用 Redis 实现跨实例原子计数。
+> 当前阶段默认单实例部署，失败计数器使用内存原子计数；接口保持稳定，后续可无侵入替换为 Redis。
 
 ```csharp
 // 失败计数器接口
@@ -454,52 +456,31 @@ public interface IFailureCounter
     Task ResetAsync(string key, CancellationToken ct = default);
 }
 
-// Redis 实现（基于 String + INCR 原子操作）
-public class RedisFailureCounter : IFailureCounter
+// 内存实现（基于 ConcurrentDictionary + Interlocked）
+public class InMemoryFailureCounter : IFailureCounter
 {
-    private readonly IConnectionMultiplexer _redis;
-    private readonly IDatabase _db;
-    private readonly TimeSpan _expireAfter = TimeSpan.FromMinutes(30); // 30分钟无活动自动过期
+    private readonly ConcurrentDictionary<string, long> _counts = new();
 
-    public RedisFailureCounter(IConnectionMultiplexer redis)
-    {
-        _redis = redis;
-        _db = redis.GetDatabase();
-    }
+    public Task<long> IncrementAsync(string key, CancellationToken ct = default)
+        => Task.FromResult(_counts.AddOrUpdate(key, 1, (_, current) => current + 1));
 
-    public async Task<long> IncrementAsync(string key, CancellationToken ct = default)
-    {
-        var fullKey = $"failure_counter:{key}";
-        var count = await _db.StringIncrementAsync(fullKey);
-        
-        // 首次递增时设置过期时间
-        if (count == 1)
-            await _db.KeyExpireAsync(fullKey, _expireAfter);
-            
-        return count;
-    }
+    public Task<long> GetAsync(string key, CancellationToken ct = default)
+        => Task.FromResult(_counts.TryGetValue(key, out var count) ? count : 0);
 
-    public async Task<long> GetAsync(string key, CancellationToken ct = default)
+    public Task ResetAsync(string key, CancellationToken ct = default)
     {
-        var fullKey = $"failure_counter:{key}";
-        var value = await _db.StringGetAsync(fullKey);
-        return value.HasValue ? (long)value : 0;
-    }
-
-    public async Task ResetAsync(string key, CancellationToken ct = default)
-    {
-        var fullKey = $"failure_counter:{key}";
-        await _db.KeyDeleteAsync(fullKey);
+        _counts.TryRemove(key, out _);
+        return Task.CompletedTask;
     }
 }
 
 // DI 注册
-services.AddSingleton<IFailureCounter, RedisFailureCounter>();
+services.AddSingleton<IFailureCounter, InMemoryFailureCounter>();
 ```
 
-#### 0.4.2 分布式锁接口【v3.5 修订】
+#### 0.4.2 锁接口（默认进程内实现）【v3.6 修订】
 
-> 【P1 修复】AuditOutboxWorker 多实例竞争防护需要 Redis RedLock。
+> 当前阶段默认单实例运行 Worker，使用进程内互斥锁；接口保持不变，后续可替换为 Redis RedLock。
 
 ```csharp
 // 分布式锁接口
@@ -518,17 +499,10 @@ public interface IDistributedLockHandle : IAsyncDisposable
     bool IsAcquired { get; }
 }
 
-// Redis RedLock 实现（简化版单节点）
-public class RedisDistributedLock : IDistributedLock
+// 进程内实现（单实例）
+public class InMemoryDistributedLock : IDistributedLock
 {
-    private readonly IConnectionMultiplexer _redis;
-    private readonly IDatabase _db;
-
-    public RedisDistributedLock(IConnectionMultiplexer redis)
-    {
-        _redis = redis;
-        _db = redis.GetDatabase();
-    }
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> Locks = new();
 
     public async Task<IDistributedLockHandle> AcquireAsync(
         string resource,
@@ -537,66 +511,35 @@ public class RedisDistributedLock : IDistributedLock
         TimeSpan retryTime,
         CancellationToken ct = default)
     {
-        var lockKey = $"lock:{resource}";
-        var deadline = DateTime.UtcNow.Add(waitTime);
+        var semaphore = Locks.GetOrAdd(resource, _ => new SemaphoreSlim(1, 1));
+        var acquired = await semaphore.WaitAsync(waitTime, ct);
 
-        while (DateTime.UtcNow < deadline)
-        {
-            var lockValue = Guid.NewGuid().ToString();
-            var acquired = await _db.StringSetAsync(
-                lockKey,
-                lockValue,
-                expiry,
-                When.NotExists);
-
-            if (acquired)
-                return new LockHandle(_db, lockKey, lockValue, true);
-
-            await Task.Delay(retryTime, ct);
-        }
-
-        return new LockHandle(_db, lockKey, null, false);
+        return new LockHandle(semaphore, acquired);
     }
 
     private class LockHandle : IDistributedLockHandle
     {
-        private readonly IDatabase _db;
-        private readonly string _key;
-        private readonly string? _value;
+        private readonly SemaphoreSlim _semaphore;
         public bool IsAcquired { get; }
-        private bool _disposed;
 
-        public LockHandle(IDatabase db, string key, string? value, bool isAcquired)
+        public LockHandle(SemaphoreSlim semaphore, bool isAcquired)
         {
-            _db = db;
-            _key = key;
-            _value = value;
+            _semaphore = semaphore;
             IsAcquired = isAcquired;
         }
 
         public async ValueTask DisposeAsync()
         {
-            if (_disposed) return;
-            _disposed = true;
-
-            if (!IsAcquired || string.IsNullOrWhiteSpace(_value))
+            if (!IsAcquired)
                 return;
-
-            var script = @"
-                if redis.call('get', KEYS[1]) == ARGV[1] then
-                    return redis.call('del', KEYS[1])
-                else
-                    return 0
-                end
-            ";
-
-            await _db.ScriptEvaluateAsync(script, new RedisKey[] { _key }, new RedisValue[] { _value });
+            _semaphore.Release();
+            await Task.CompletedTask;
         }
     }
 }
 
 // DI 注册
-services.AddSingleton<IDistributedLock, RedisDistributedLock>();
+services.AddSingleton<IDistributedLock, InMemoryDistributedLock>();
 ```
 
 ```csharp
@@ -948,7 +891,7 @@ public class RateLimitBehavior<TRequest, TResponse>
 }
 ```
 
-限流计数的 `IncrementAsync` 必须是原子操作。单实例部署可使用 L1（MemoryCache）实现，**多实例部署必须使用 Redis 或等价的分布式原子计数器作为权威计数来源**，L1 仅可作为短 TTL 的本地读缓存或直接禁用，以确保与第 22 章的 IP 限流实现一致。
+限流计数的 `IncrementAsync` 必须是原子操作。当前迭代默认使用 L1（MemoryCache）作为权威计数来源，支持单实例部署；如升级为多实例部署，再切换 Redis 或等价分布式原子计数器实现，L1 仅作为短 TTL 本地读缓存。
 
 #### 第 4 层：硬件守卫（HardwareGuardBehavior）
 

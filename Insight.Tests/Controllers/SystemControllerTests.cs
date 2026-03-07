@@ -34,6 +34,7 @@ public class SystemControllerTests
 
         var result = await controller.RecoverAsync(new RecoverSystemRequest
         {
+            AdminKey = "admin-key-001",
             RecoveryToken = "INSIGHT-RECOVER-KEY",
             IdempotencyKey = "idp-1",
             HardwareFingerprint = "hw-001"

@@ -38,6 +38,7 @@ public class SystemController : ControllerBase
     {
         RecoverSystemCommand command = new()
         {
+            AdminKey = request.AdminKey,
             RecoveryToken = request.RecoveryToken,
             IdempotencyKey = request.IdempotencyKey,
             HardwareFingerprint = request.HardwareFingerprint

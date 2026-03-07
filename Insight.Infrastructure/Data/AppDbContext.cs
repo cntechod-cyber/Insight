@@ -42,6 +42,16 @@ namespace Insight.Infrastructure.Data
         public DbSet<SecurityAuditLog> SecurityAuditLogs { get; set; } = null!;
 
         /// <summary>
+        /// 管理员密钥集合。
+        /// </summary>
+        public DbSet<AdminKey> AdminKeys { get; set; } = null!;
+
+        /// <summary>
+        /// 系统恢复令牌集合。
+        /// </summary>
+        public DbSet<RecoveryToken> RecoveryTokens { get; set; } = null!;
+
+        /// <summary>
         /// 配置实体模型映射。
         /// </summary>
         /// <param name="modelBuilder">模型构建器</param>
@@ -96,6 +106,27 @@ namespace Insight.Infrastructure.Data
                 builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
                 builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
                 builder.HasIndex(entity => entity.OutboxId).IsUnique();
+            });
+
+            modelBuilder.Entity<AdminKey>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.KeyHash).IsRequired().HasMaxLength(256);
+                builder.Property(entity => entity.Salt).IsRequired().HasMaxLength(128);
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.RevokedBy).HasMaxLength(64);
+                builder.HasIndex(entity => new { entity.IsRevoked, entity.ExpiresAt });
+            });
+
+            modelBuilder.Entity<RecoveryToken>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.Token).IsRequired().HasMaxLength(128);
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.ConsumedBy).HasMaxLength(64);
+                builder.HasIndex(entity => new { entity.Token, entity.ConsumedAt, entity.ExpiresAt });
             });
 
             base.OnModelCreating(modelBuilder);

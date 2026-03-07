@@ -6,6 +6,11 @@ namespace Insight.Web.Models;
 public sealed class RecoverSystemRequest
 {
     /// <summary>
+    /// 管理员密钥。
+    /// </summary>
+    public string AdminKey { get; init; } = string.Empty;
+
+    /// <summary>
     /// 恢复令牌。
     /// </summary>
     public string RecoveryToken { get; init; } = string.Empty;

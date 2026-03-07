@@ -5,7 +5,7 @@
 
 ## 目标
 - 在 3 周内将项目从“框架完备、业务缺失”推进到“可部署内测”状态。
-- 输出可执行的基础组件：MediatR 管道行为、EF Core `AppDbContext` 与初始迁移、Outbox 审计、分布式支持（Redis）、事务与幂等、全局异常处理、示例 API。
+- 输出可执行的基础组件：MediatR 管道行为、EF Core `AppDbContext` 与初始迁移、Outbox 审计、默认内存缓存支持（预留 Redis 扩展点）、事务与幂等、全局异常处理、示例 API。
 
 ## 高层里程碑（3 周）
 - Sprint0（准备，1 天）
@@ -15,9 +15,9 @@
   - 全局异常中间件与统一响应格式
   - `AppDbContext` 基础模型与初始迁移 skeleton
   - Outbox 写入接口与 AuditBehavior
-- Week2（分布式与安全）
-  - Redis 客户端与 `IFailureCounter`/`IDistributedLock`/`IFeatureFlag`
-  - RateLimitBehavior、IdempotencyBehavior（Redis 实现）
+- Week2（缓存与安全）
+  - 默认内存实现的 `IFailureCounter`/`IDistributedLock`/`IFeatureFlag`（预留 Redis 适配）
+  - RateLimitBehavior、IdempotencyBehavior（内存实现）
   - TransactionBehavior 与 UnitOfWork 完整化
   - `IAdminKeyService` 与恢复令牌原子消费逻辑
 - Week3（审计 Worker、事件订阅、API 与可观测性）
@@ -31,7 +31,7 @@
 说明：估时为人-小时（可由 2 人并行完成），验收标准在每项列出。
 
 ### Sprint0（4h）
-- Task S0.1：确定并固定依赖版本（MediatR、EF Core、Redis、Serilog、OTel） — 2h
+- Task S0.1：确定并固定依赖版本（MediatR、EF Core、Serilog、OTel） — 2h
   - 验收：`dotnet build` / `dotnet test` 成功，`Insight.SharedPackages` 更新
 - Task S0.2：补充 `appsettings.Development.json.example` 与 CI skeleton — 2h
   - 验收：CI pipeline skeleton 存在，README 更新
@@ -48,12 +48,12 @@
 - Task W1.5：基础 DI 注册（Behaviors、Outbox、EventPublisher） — 2h
   - 验收：`dotnet build`/`dotnet test` 通过
 
-### Week2 分布式与安全（约 36h）
-- Task W2.1：Redis 客户端与分布式工具（`IFailureCounter`、`IDistributedLock`、`IFeatureFlag`） — 12h
-  - 验收：Redis 集成样例（或 Mock）测试通过
-- Task W2.2：实现 `RateLimitBehavior`（Redis 原子计数） — 6h
+### Week2 缓存与安全（约 30h）
+- Task W2.1：实现默认内存工具（`IFailureCounter`、`IDistributedLock`、`IFeatureFlag`）并保留 Redis 接口契约 — 8h
+  - 验收：内存实现测试通过，Redis 可在后续无侵入替换
+- Task W2.2：实现 `RateLimitBehavior`（内存原子计数） — 5h
   - 验收：高并发下限流触发（集成测试）
-- Task W2.3：实现 `IdempotencyBehavior`（分布式锁 + 缓存） — 6h
+- Task W2.3：实现 `IdempotencyBehavior`（内存锁 + 缓存） — 5h
   - 验收：同一 RequestId 重复请求返回缓存结果，不重复执行业务
 - Task W2.4：完善 UnitOfWork 的事务操作，提供 `BeginTransactionAsync` / `CommitAsync` / `RollbackAsync` — 6h
   - 验收：命令内部异常导致 DB 回滚（集成测试）
@@ -74,7 +74,7 @@
 
 ## 资源与角色建议
 - 推荐团队规模：2-3 人并行（后端 2、QA 1）；若人更多可更快完成
-- 必需技能：.NET 10 / C# 12、EF Core、MediatR、Redis、OpenTelemetry、NUnit/Moq、数据库（SQL Server / PostgreSQL）
+- 必需技能：.NET 10 / C# 12、EF Core、MediatR、OpenTelemetry、NUnit/Moq、数据库（SQL Server / PostgreSQL）
 
 ## 验收准则（总体）
 1. 编译通过：`dotnet build` 无错误；警告数 <= 1（目标 0）
@@ -85,7 +85,7 @@
 6. 可观测：Tracing/HealthChecks/Logging 可用
 
 ## 风险与缓解
-- 依赖 Redis：若无 Redis 可用，需提供内存模拟实现并在配置中警告（`UseInMemoryRedis=true`）
+- 当前默认使用内存缓存：单实例可满足开发与联调，多实例部署前需切换 Redis 实现并完成回归
 - 预览版 .NET：当前使用 .NET 10 预览，CI 需锁定 SDK 版本或在 README 强调 SDK 要求
 - 加密签名性能：审计签名为 CPU 密集操作，应放入后台 Worker 执行
 
@@ -108,7 +108,7 @@ dotnet ef migrations add InitialSchema --project Insight.Infrastructure --startu
 - Pipeline 行为实现（各类 Behavior）
 - `GlobalExceptionMiddleware` 与统一 `ApiResponse`
 - `IOutboxWriter` 与 Outbox Worker
-- Redis 工具类（FailureCounter、DistributedLock、FeatureFlag）
+- 缓存工具类（FailureCounter、DistributedLock、FeatureFlag）默认内存实现与 Redis 适配契约
 - 示例 API 与 Swagger
 - CI 配置与运行脚本
 

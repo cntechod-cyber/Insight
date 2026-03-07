@@ -22,6 +22,11 @@ namespace Insight.Application.Behaviors
         private readonly ICacheService? _cacheService;
 
         /// <summary>
+        /// 分布式锁服务，用于协调并发请求。
+        /// </summary>
+        private readonly IDistributedLock? _distributedLock;
+
+        /// <summary>
         /// 初始化幂等性行为实例。
         /// </summary>
         /// <param name="logger">日志记录器</param>
@@ -39,6 +44,22 @@ namespace Insight.Application.Behaviors
         {
             _logger = logger;
             _cacheService = cacheService;
+        }
+
+        /// <summary>
+        /// 初始化幂等性行为实例。
+        /// </summary>
+        /// <param name="logger">日志记录器</param>
+        /// <param name="cacheService">缓存服务</param>
+        /// <param name="distributedLock">分布式锁服务</param>
+        public IdempotencyBehavior(
+            ILogger<IdempotencyBehavior<TRequest, TResponse>> logger,
+            ICacheService cacheService,
+            IDistributedLock distributedLock)
+        {
+            _logger = logger;
+            _cacheService = cacheService;
+            _distributedLock = distributedLock;
         }
 
         /// <summary>
@@ -75,28 +96,58 @@ namespace Insight.Application.Behaviors
                 return existingResponse;
             }
 
-            bool lockExists = await _cacheService.ExistsAsync(lockKey, cancellationToken);
-            if (lockExists)
+            if (_distributedLock == null)
+            {
+                bool lockExists = await _cacheService.ExistsAsync(lockKey, cancellationToken);
+                if (lockExists)
+                {
+                    throw new Exceptions.ApplicationException("请求正在处理中，请勿重复提交。", "IDEMPOTENCY_IN_PROGRESS");
+                }
+
+                await _cacheService.SetAsync(lockKey, true, TimeSpan.FromSeconds(30), cancellationToken);
+                try
+                {
+                    TResponse response = await next();
+                    await _cacheService.SetAsync(
+                        responseKey,
+                        response,
+                        TimeSpan.FromSeconds(idempotentRequest.ExpirationSeconds),
+                        cancellationToken);
+
+                    return response;
+                }
+                finally
+                {
+                    await _cacheService.RemoveAsync(lockKey, cancellationToken);
+                }
+            }
+
+            await using IDistributedLockHandle handle = await _distributedLock.AcquireAsync(
+                lockKey,
+                TimeSpan.FromSeconds(30),
+                TimeSpan.FromSeconds(2),
+                TimeSpan.FromMilliseconds(100),
+                cancellationToken);
+
+            if (!handle.IsAcquired)
             {
                 throw new Exceptions.ApplicationException("请求正在处理中，请勿重复提交。", "IDEMPOTENCY_IN_PROGRESS");
             }
 
-            await _cacheService.SetAsync(lockKey, true, TimeSpan.FromSeconds(30), cancellationToken);
-            try
+            TResponse? lockedExistingResponse = await _cacheService.GetAsync<TResponse>(responseKey, cancellationToken);
+            if (lockedExistingResponse != null)
             {
-                TResponse response = await next();
-                await _cacheService.SetAsync(
-                    responseKey,
-                    response,
-                    TimeSpan.FromSeconds(idempotentRequest.ExpirationSeconds),
-                    cancellationToken);
+                return lockedExistingResponse;
+            }
 
-                return response;
-            }
-            finally
-            {
-                await _cacheService.RemoveAsync(lockKey, cancellationToken);
-            }
+            TResponse lockedResponse = await next();
+            await _cacheService.SetAsync(
+                responseKey,
+                lockedResponse,
+                TimeSpan.FromSeconds(idempotentRequest.ExpirationSeconds),
+                cancellationToken);
+
+            return lockedResponse;
         }
     }
 }

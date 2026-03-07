@@ -1,10 +1,13 @@
 using FluentAssertions;
 using Insight.Application.Commands;
+using Insight.Infrastructure.Services;
 using Insight.Infrastructure.Data;
+using Insight.Models.Entities;
 using Insight.Web.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
+using System.Security.Cryptography;
 
 namespace Insight.Tests.Web;
 
@@ -12,7 +15,7 @@ namespace Insight.Tests.Web;
 public class RecoverSystemCommandHandlerTests
 {
     [Test]
-    public async Task Should_CreateHardwareProfile_When_TokenIsValid()
+    public async Task Should_CreateHardwareProfile_When_TokenAndAdminKeyAreValid()
     {
         using var connection = new SqliteConnection("DataSource=:memory:");
         await connection.OpenAsync();
@@ -21,10 +24,13 @@ public class RecoverSystemCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
-        var handler = new RecoverSystemCommandHandler(context);
+        await SeedAdminKeyAsync(context, "admin-key-001");
+        await SeedRecoveryTokenAsync(context, "recover-token-001");
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter());
         var command = new RecoverSystemCommand
         {
-            RecoveryToken = "INSIGHT-RECOVER-KEY",
+            AdminKey = "admin-key-001",
+            RecoveryToken = "recover-token-001",
             IdempotencyKey = "recover-1",
             HardwareFingerprint = "hw-test-001"
         };
@@ -33,6 +39,7 @@ public class RecoverSystemCommandHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         context.HardwareProfiles.Should().ContainSingle(x => x.Fingerprint == "hw-test-001");
+        context.RecoveryTokens.Should().ContainSingle(x => x.Token == "recover-token-001" && x.ConsumedAt != null);
     }
 
     [Test]
@@ -45,9 +52,11 @@ public class RecoverSystemCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
-        var handler = new RecoverSystemCommandHandler(context);
+        await SeedAdminKeyAsync(context, "admin-key-001");
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter());
         var command = new RecoverSystemCommand
         {
+            AdminKey = "admin-key-001",
             RecoveryToken = "invalid-token",
             IdempotencyKey = "recover-2",
             HardwareFingerprint = "hw-test-002"
@@ -57,5 +66,80 @@ public class RecoverSystemCommandHandlerTests
 
         result.IsSuccess.Should().BeFalse();
         result.ErrorCode.Should().Be("RECOVERY_TOKEN_INVALID");
+    }
+
+    [Test]
+    public async Task Should_ReturnLocked_When_AdminKeyFailedTooManyTimes()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await SeedAdminKeyAsync(context, "admin-key-001");
+        await SeedRecoveryTokenAsync(context, "recover-token-003");
+        var failureCounter = new InMemoryFailureCounter();
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), failureCounter);
+
+        for (int index = 0; index < 4; index++)
+        {
+            var failed = await handler.HandleAsync(new RecoverSystemCommand
+            {
+                AdminKey = "wrong-key",
+                RecoveryToken = "recover-token-003",
+                IdempotencyKey = $"recover-failed-{index}",
+                HardwareFingerprint = "hw-test-003"
+            }, CancellationToken.None);
+
+            failed.IsSuccess.Should().BeFalse();
+            failed.ErrorCode.Should().Be("ADMIN_KEY_INVALID");
+        }
+
+        var locked = await handler.HandleAsync(new RecoverSystemCommand
+        {
+            AdminKey = "wrong-key",
+            RecoveryToken = "recover-token-003",
+            IdempotencyKey = "recover-failed-5",
+            HardwareFingerprint = "hw-test-003"
+        }, CancellationToken.None);
+
+        locked.IsSuccess.Should().BeFalse();
+        locked.ErrorCode.Should().Be("ADMIN_KEY_LOCKED");
+    }
+
+    private static async Task SeedAdminKeyAsync(AppDbContext context, string plainText)
+    {
+        byte[] saltBytes = RandomNumberGenerator.GetBytes(16);
+        byte[] hashBytes = Rfc2898DeriveBytes.Pbkdf2(
+            plainText,
+            saltBytes,
+            310000,
+            HashAlgorithmName.SHA256,
+            32);
+
+        await context.AdminKeys.AddAsync(new AdminKey
+        {
+            KeyHash = Convert.ToBase64String(hashBytes),
+            Salt = Convert.ToBase64String(saltBytes),
+            ExpiresAt = DateTime.UtcNow.AddHours(1),
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test",
+            IsRevoked = false
+        });
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedRecoveryTokenAsync(AppDbContext context, string token)
+    {
+        await context.RecoveryTokens.AddAsync(new RecoveryToken
+        {
+            Token = token,
+            ExpiresAt = DateTime.UtcNow.AddMinutes(30),
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
     }
 }

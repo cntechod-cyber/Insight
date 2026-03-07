@@ -8,6 +8,11 @@ namespace Insight.Application.Commands;
 public sealed class RecoverSystemCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRateLimitedRequest, IIdempotentRequest, IHardwareGuardedRequest
 {
     /// <summary>
+    /// 管理员密钥。
+    /// </summary>
+    public string AdminKey { get; init; } = string.Empty;
+
+    /// <summary>
     /// 恢复操作令牌。
     /// </summary>
     public string RecoveryToken { get; init; } = string.Empty;

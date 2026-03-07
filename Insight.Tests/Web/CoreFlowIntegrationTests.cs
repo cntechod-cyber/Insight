@@ -5,16 +5,19 @@ using Insight.Application.Extensions;
 using Insight.Application.Interfaces;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services;
+using Insight.Models.Entities;
 using Insight.Infrastructure.Transaction;
 using Insight.Shared.Cache.Implementations;
 using Insight.Shared.Cache.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.UnitOfWork;
+using Insight.Web.Services;
 using Insight.Web.Controllers;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
+using System.Security.Cryptography;
 
 namespace Insight.Tests.Web;
 
@@ -34,6 +37,9 @@ public class CoreFlowIntegrationTests
         services.AddApplicationServices(typeof(SystemController).Assembly, typeof(ServiceCollectionExtensions).Assembly);
         services.AddDbContext<AppDbContext>(options => options.UseSqlite(connection));
         services.AddScoped<ITransactionManager, TransactionManager>();
+        services.AddScoped<IAdminKeyService, AdminKeyService>();
+        services.AddSingleton<IFailureCounter, InMemoryFailureCounter>();
+        services.AddSingleton<IDistributedLock, InMemoryDistributedLock>();
         services.AddScoped<IAuditOutboxWriter, EfAuditOutboxWriter>();
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthenticationBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
@@ -49,13 +55,16 @@ public class CoreFlowIntegrationTests
         {
             AppDbContext initContext = initScope.ServiceProvider.GetRequiredService<AppDbContext>();
             await initContext.Database.EnsureCreatedAsync();
+            await SeedAdminKeyAsync(initContext, "admin-flow-key");
+            await SeedRecoveryTokenAsync(initContext, "flow-token-001");
         }
 
         await using AsyncServiceScope scope = provider.CreateAsyncScope();
         var commandBus = scope.ServiceProvider.GetRequiredService<ICommandBus>();
         var command = new RecoverSystemCommand
         {
-            RecoveryToken = "INSIGHT-RECOVER-KEY",
+            AdminKey = "admin-flow-key",
+            RecoveryToken = "flow-token-001",
             IdempotencyKey = "flow-1",
             HardwareFingerprint = "flow-hw-001"
         };
@@ -69,4 +78,36 @@ public class CoreFlowIntegrationTests
         dbContext.AuditLogOutboxes.Should().Contain(x => x.EventType == "RecoverSystemCommand.Succeeded");
     }
 
+    private static async Task SeedAdminKeyAsync(AppDbContext context, string plainText)
+    {
+        byte[] saltBytes = RandomNumberGenerator.GetBytes(16);
+        byte[] hashBytes = Rfc2898DeriveBytes.Pbkdf2(
+            plainText,
+            saltBytes,
+            310000,
+            HashAlgorithmName.SHA256,
+            32);
+
+        await context.AdminKeys.AddAsync(new AdminKey
+        {
+            KeyHash = Convert.ToBase64String(hashBytes),
+            Salt = Convert.ToBase64String(saltBytes),
+            ExpiresAt = DateTime.UtcNow.AddHours(1),
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "integration-test"
+        });
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedRecoveryTokenAsync(AppDbContext context, string token)
+    {
+        await context.RecoveryTokens.AddAsync(new RecoveryToken
+        {
+            Token = token,
+            ExpiresAt = DateTime.UtcNow.AddMinutes(30),
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "integration-test"
+        });
+        await context.SaveChangesAsync();
+    }
 }
