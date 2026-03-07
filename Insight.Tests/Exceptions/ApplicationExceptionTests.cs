@@ -35,4 +35,15 @@ public class ApplicationExceptionTests
 
         exception.ErrorCode.Should().Be("CODE");
     }
+
+    [Test]
+    public void Should_SetInnerException_When_UsingThreeArgsConstructor()
+    {
+        var inner = new InvalidOperationException("inner");
+
+        var exception = new ApplicationException("message", "CODE", inner);
+
+        exception.ErrorCode.Should().Be("CODE");
+        exception.InnerException.Should().Be(inner);
+    }
 }

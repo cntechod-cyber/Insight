@@ -74,4 +74,43 @@ public class HttpRequestContextAccessorTests
         nullAccessor.UserId.Should().BeNull();
         nullAccessor.Roles.Should().BeEmpty();
     }
+
+    [Test]
+    public void Should_ReadUserIdFromUserIdClaim_When_SubMissing()
+    {
+        var context = new DefaultHttpContext();
+        context.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim("user_id", "u-2")
+        }));
+        var accessor = new HttpRequestContextAccessor(new HttpContextAccessor { HttpContext = context });
+
+        accessor.UserId.Should().Be("u-2");
+    }
+
+    [Test]
+    public void Should_ReturnNullUserId_When_ClaimAndHeaderMissing()
+    {
+        var context = new DefaultHttpContext();
+        var accessor = new HttpRequestContextAccessor(new HttpContextAccessor { HttpContext = context });
+
+        accessor.UserId.Should().BeNull();
+    }
+
+    [Test]
+    public void Should_ReturnEmptyRoles_When_HeaderMissing()
+    {
+        var context = new DefaultHttpContext();
+        var accessor = new HttpRequestContextAccessor(new HttpContextAccessor { HttpContext = context });
+
+        accessor.Roles.Should().BeEmpty();
+    }
+
+    [Test]
+    public void Should_ThrowException_When_HttpContextAccessorIsNull()
+    {
+        var action = () => new HttpRequestContextAccessor(null!);
+
+        action.Should().Throw<ArgumentNullException>();
+    }
 }

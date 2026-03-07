@@ -169,4 +169,40 @@ public class DateTimeExtensionsTests
         var result = DateTime.Now.AddDays(1).IsTomorrow();
         result.Should().BeTrue();
     }
+
+    [TestCase(10, "刚刚")]
+    [TestCase(10 * 60, "10分钟前")]
+    [TestCase(3 * 60 * 60, "3小时前")]
+    [TestCase(5 * 24 * 60 * 60, "5天前")]
+    [TestCase(60 * 24 * 60 * 60, "2个月前")]
+    [TestCase(800 * 24 * 60 * 60, "2年前")]
+    public void ToRelativeString_ShouldReturnExpectedText(long secondsAgo, string expected)
+    {
+        var dateTime = DateTime.UtcNow.AddSeconds(-secondsAgo);
+
+        var result = dateTime.ToRelativeString();
+
+        result.Should().Be(expected);
+    }
+
+    [Test]
+    public void IsToday_ShouldReturnFalseForNonToday()
+    {
+        var result = DateTime.Today.AddDays(2).IsToday();
+        result.Should().BeFalse();
+    }
+
+    [Test]
+    public void IsYesterday_ShouldReturnFalseForNonYesterday()
+    {
+        var result = DateTime.Today.IsYesterday();
+        result.Should().BeFalse();
+    }
+
+    [Test]
+    public void IsTomorrow_ShouldReturnFalseForNonTomorrow()
+    {
+        var result = DateTime.Today.IsTomorrow();
+        result.Should().BeFalse();
+    }
 }

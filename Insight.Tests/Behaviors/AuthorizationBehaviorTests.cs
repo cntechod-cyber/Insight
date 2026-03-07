@@ -57,4 +57,40 @@ public class AuthorizationBehaviorTests
 
         await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
     }
+
+    [Test]
+    public async Task Should_InvokeNext_When_UserHasRequiredRole()
+    {
+        var logger = new Mock<ILogger<AuthorizationBehavior<IAuthorizedRequest, string>>>();
+        var contextAccessor = new Mock<IRequestContextAccessor>();
+        contextAccessor.SetupGet(x => x.Roles).Returns(new[] { "Admin" });
+        var behavior = new AuthorizationBehavior<IAuthorizedRequest, string>(logger.Object, contextAccessor.Object);
+        var request = new Mock<IAuthorizedRequest>();
+        request.SetupGet(x => x.RequiredRoles).Returns(new[] { "admin" });
+        var called = false;
+        RequestHandlerDelegate<string> next = () =>
+        {
+            called = true;
+            return Task.FromResult("ok");
+        };
+
+        var result = await behavior.Handle(request.Object, next, CancellationToken.None);
+
+        called.Should().BeTrue();
+        result.Should().Be("ok");
+    }
+
+    [Test]
+    public async Task Should_ThrowException_When_ContextAccessorMissingWithRequiredRoles()
+    {
+        var logger = new Mock<ILogger<AuthorizationBehavior<IAuthorizedRequest, string>>>();
+        var behavior = new AuthorizationBehavior<IAuthorizedRequest, string>(logger.Object);
+        var request = new Mock<IAuthorizedRequest>();
+        request.SetupGet(x => x.RequiredRoles).Returns(new[] { "admin" });
+        RequestHandlerDelegate<string> next = () => Task.FromResult("ok");
+
+        var action = async () => await behavior.Handle(request.Object, next, CancellationToken.None);
+
+        await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+    }
 }

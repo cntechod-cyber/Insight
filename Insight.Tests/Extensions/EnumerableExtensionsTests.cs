@@ -125,4 +125,42 @@ public class EnumerableExtensionsTests
 
         result.Should().Be("a|b|c");
     }
+
+    [Test]
+    public async Task ToPaginatedListAsync_ShouldReturnCorrectResult()
+    {
+        var source = GetAsyncEnumerable(Enumerable.Range(1, 20));
+
+        var result = await source.ToPaginatedListAsync(1, 5, CancellationToken.None);
+
+        result.Items.Should().Equal(6, 7, 8, 9, 10);
+        result.TotalCount.Should().Be(20);
+        result.PageIndex.Should().Be(1);
+        result.TotalPages.Should().Be(4);
+    }
+
+    [Test]
+    public void Random_ShouldReturnDefault_When_SourceIsEmpty()
+    {
+        var source = new List<int>();
+        var result = source.Random();
+        result.Should().Be(0);
+    }
+
+    [Test]
+    public void Random_ShouldReturnOneOfItems_When_SourceHasValues()
+    {
+        var source = new List<int> { 11, 22, 33 };
+        var result = source.Random();
+        source.Should().Contain(result);
+    }
+
+    private static async IAsyncEnumerable<int> GetAsyncEnumerable(IEnumerable<int> values)
+    {
+        foreach (var value in values)
+        {
+            yield return value;
+            await Task.Yield();
+        }
+    }
 }
