@@ -91,12 +91,12 @@ builder.Services.AddAuthorization();
 // 添加应用服务
 builder.Services.AddApplicationServices(typeof(Program).Assembly, typeof(ServiceCollectionExtensions).Assembly);
 // 添加数据库上下文服务
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? "InsightDev";
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=insight.db";
 // 添加审计 Outbox 选项
 builder.Services.Configure<AuditOutboxOptions>(builder.Configuration.GetSection("AuditOutbox"));
 // 添加数据库上下文服务
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseInMemoryDatabase(connectionString));
+    options.UseSqlite(connectionString));
 // 添加事务管理器服务
 builder.Services.AddScoped<ITransactionManager, TransactionManager>();
 // 添加管理员密钥校验服务
@@ -133,6 +133,12 @@ builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(TransactionBe
 var app = builder.Build();
 // 添加全局异常中间件
 app.UseGlobalExceptionMiddleware();
+
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    dbContext.Database.Migrate();
+}
 
 // 配置 HTTP 请求管道
 if (!app.Environment.IsDevelopment())
