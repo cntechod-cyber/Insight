@@ -256,26 +256,4 @@ public class RecoverSystemCommandHandlerTests
         return await behavior.Handle(command, () => handler.HandleAsync(command, cancellationToken), cancellationToken);
     }
 
-    private sealed class AlwaysNotAcquiredDistributedLock : IDistributedLock
-    {
-        public Task<IDistributedLockHandle> AcquireAsync(
-            string resource,
-            TimeSpan expiry,
-            TimeSpan waitTime,
-            TimeSpan retryTime,
-            CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult<IDistributedLockHandle>(new NotAcquiredDistributedLockHandle());
-        }
-    }
-
-    private sealed class NotAcquiredDistributedLockHandle : IDistributedLockHandle
-    {
-        public bool IsAcquired => false;
-
-        public ValueTask DisposeAsync()
-        {
-            return ValueTask.CompletedTask;
-        }
-    }
 }

@@ -31,6 +31,16 @@ public sealed class AuditMessageQueueOptions
     public string RabbitMqRoutingKey { get; set; } = "audit.outbox";
 
     /// <summary>
+    /// RabbitMQ 队列名称。
+    /// </summary>
+    public string RabbitMqQueue { get; set; } = "insight.audit.queue";
+
+    /// <summary>
+    /// RabbitMQ 发布确认超时时间（毫秒）。
+    /// </summary>
+    public int RabbitMqConfirmTimeoutMilliseconds { get; set; } = 5000;
+
+    /// <summary>
     /// 发布失败重试次数。
     /// </summary>
     public int PublishRetryCount { get; set; } = 3;
@@ -54,4 +64,9 @@ public sealed class AuditMessageQueueOptions
     /// RabbitMQ 死信路由键。
     /// </summary>
     public string RabbitMqDeadLetterRoutingKey { get; set; } = "audit.outbox.dead";
+
+    /// <summary>
+    /// RabbitMQ 死信队列名称。
+    /// </summary>
+    public string RabbitMqDeadLetterQueue { get; set; } = "insight.audit.dead.queue";
 }

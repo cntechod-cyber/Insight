@@ -35,7 +35,7 @@ public sealed class HttpClientIpAccessor : IClientIpAccessor
                 return null;
             }
 
-            return Program.ResolveClientIp(context);
+            return ClientIpResolver.Resolve(context);
         }
     }
 }

@@ -52,10 +52,7 @@ public class IdempotencyBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
     /// <param name="logger">日志记录器</param>
     /// <param name="cacheService">缓存服务</param>
     /// <param name="distributedLock">分布式锁服务</param>
-    public IdempotencyBehavior(
-        ILogger<IdempotencyBehavior<TRequest, TResponse>> logger,
-        ICacheService cacheService,
-        IDistributedLock distributedLock)
+    public IdempotencyBehavior(ILogger<IdempotencyBehavior<TRequest, TResponse>> logger, ICacheService cacheService, IDistributedLock distributedLock)
     {
         _logger = logger;
         _cacheService = cacheService;

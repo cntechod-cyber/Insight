@@ -6,6 +6,9 @@ namespace Insight.Tests.Validation;
 
 internal class TestRule : BaseValidationRule<string>
 {
+    /// <summary>
+    /// 是否返回成功结果。
+    /// </summary>
     private readonly bool _shouldSucceed;
 
     public TestRule(bool shouldSucceed)

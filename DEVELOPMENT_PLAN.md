@@ -12,7 +12,7 @@
 ## 2. 当前实现状态总览（含测试结论）
 
 > 本次验证命令执行结果：  
-> `dotnet build` 成功，`dotnet test` 成功（总计 394，失败 0，成功 394，跳过 0）。
+> `dotnet build` 成功，`dotnet test` 成功（总计 397，失败 0，成功 397，跳过 0）。
 
 | 模块 | 设计文档对应 | 实现状态 | 是否测试 | 测试结果 |
 |---|---|---|---|---|
@@ -30,7 +30,7 @@
 | 迁移策略与正式迁移脚本 | 第 20 章 | 已实现（InitialSchema + 更新/回滚脚本 + 执行说明） | 是 | 本地与 CI 均执行迁移更新和回滚校验 |
 | OpenTelemetry 可观测性 | 第 17 章 | 未实现 | 否 | 无相关代码与测试 |
 | API 版本管理 | 第 14 章 | 部分实现（`/api/v1/*` + 兼容旧路由） | 是 | `ApiVersionRouteTests` 覆盖路由与分组；版本协商与弃用策略待补 |
-| RabbitMQ 消息队列集成 | 第 18 章 | 部分实现（发布器抽象 + Memory 闭环 + RabbitMQ 发布/重试/死信最小策略） | 是 | `AuditOutboxProcessorTests`、`InMemoryAuditOutboxMessageQueueTests`、`RabbitMqAuditOutboxMessagePublisherTests` 通过 |
+| RabbitMQ 消息队列集成 | 第 18 章 | 部分实现（发布器抽象 + Memory 闭环 + RabbitMQ 连接复用/确认发布/自动声明/重试死信 + 指标与健康检查） | 是 | `AuditOutboxProcessorTests`、`InMemoryAuditOutboxMessageQueueTests`、`RabbitMqAuditOutboxMessagePublisherTests`、`RabbitMqPublisherHealthCheckTests` 通过 |
 | 多租户、GraphQL/WebSocket、SDK 生成、性能基准 | 第 23~26 章 | 未实现 | 否 | 无相关代码与测试 |
 
 ## 3. 已落地能力与代码锚点
@@ -60,7 +60,7 @@
 
 ## 4. 测试计划与门禁
 
-- 现状：NUnit 自动化测试已通过，基线为 394/394。
+- 现状：NUnit 自动化测试已通过，基线为 397/397。
 - 迭代门禁：
   - 编译门禁：`dotnet build` 必须通过
   - 回归门禁：`dotnet test` 必须全绿
@@ -81,7 +81,7 @@
 1. 完成 API 版本协商与弃用策略，补齐版本治理基线  
 2. 引入 OpenTelemetry 最小可用埋点，打通排障链路  
 3. 完成 Redis 分布式锁真实实现的技术 Spike，评估替换成本  
-4. 接入 RabbitMQ 发布器实现并补充重试与死信策略
+4. 补齐 RabbitMQ 持久连接健康检查与发布指标监控
 
 ## 7. 后续能力分步骤激活计划
 
@@ -112,7 +112,7 @@
    - 验收：压测触发阈值、恢复窗口、误伤率指标符合预期
 5. RabbitMQ 集成（P2-7 延伸）
    - 交付：Outbox → MQ 投递最小闭环
-   - 现状：部分完成（发布抽象 + 内存闭环 + RabbitMQ 发布/重试/死信最小策略已落地）
+   - 现状：部分完成（发布抽象 + 内存闭环 + RabbitMQ 连接复用/确认发布/自动声明/重试死信已落地）
    - 实施步骤：抽象消息发布器、实现生产者、补齐重试与死信策略
    - 验收：消息可靠投递、重试可观测、死信可追踪
 

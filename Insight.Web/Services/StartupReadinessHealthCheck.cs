@@ -28,7 +28,15 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
     /// 文件完整性检查器，用于校验关键文件未被篡改。
     /// </summary>
     private readonly IFileIntegrityChecker? _fileIntegrityChecker;
+
+    /// <summary>
+    /// 服务提供器，用于检查关键依赖是否注册。
+    /// </summary>
     private readonly IServiceProvider? _serviceProvider;
+
+    /// <summary>
+    /// 启动就绪所需的关键服务类型集合。
+    /// </summary>
     private static readonly Type[] RequiredServiceTypes =
     {
         typeof(ICacheService),

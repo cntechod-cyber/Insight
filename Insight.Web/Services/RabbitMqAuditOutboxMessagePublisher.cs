@@ -24,19 +24,27 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
     private readonly ILogger<RabbitMqAuditOutboxMessagePublisher> _logger;
 
     /// <summary>
+    /// 发布遥测记录器。
+    /// </summary>
+    private readonly IRabbitMqPublisherTelemetry _telemetry;
+
+    /// <summary>
     /// 初始化 RabbitMQ 审计消息发布器实例。
     /// </summary>
     /// <param name="publishExecutor">RabbitMQ 发布执行器。</param>
     /// <param name="options">消息队列配置项。</param>
     /// <param name="logger">日志记录器。</param>
+    /// <param name="telemetry">发布遥测记录器。</param>
     public RabbitMqAuditOutboxMessagePublisher(
         IRabbitMqPublishExecutor publishExecutor,
         IOptions<AuditMessageQueueOptions> options,
-        ILogger<RabbitMqAuditOutboxMessagePublisher> logger)
+        ILogger<RabbitMqAuditOutboxMessagePublisher> logger,
+        IRabbitMqPublisherTelemetry telemetry)
     {
         _publishExecutor = publishExecutor ?? throw new ArgumentNullException(nameof(publishExecutor));
         _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _telemetry = telemetry ?? throw new ArgumentNullException(nameof(telemetry));
     }
 
     /// <summary>
@@ -49,7 +57,7 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
     {
         ArgumentNullException.ThrowIfNull(message);
         ValidateConfiguration();
-        byte[] body = JsonSerializer.SerializeToUtf8Bytes(message);
+        RabbitMqPublishRequest publishRequest = BuildPublishRequest(message);
         int retryCount = _options.PublishRetryCount > 0 ? _options.PublishRetryCount : 1;
         int initialDelayMilliseconds = _options.InitialRetryDelayMilliseconds > 0 ? _options.InitialRetryDelayMilliseconds : 100;
 
@@ -57,12 +65,8 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
         {
             try
             {
-                await _publishExecutor.PublishAsync(
-                    _options.RabbitMqConnectionString,
-                    _options.RabbitMqExchange,
-                    _options.RabbitMqRoutingKey,
-                    body,
-                    cancellationToken);
+                await _publishExecutor.PublishAsync(publishRequest, cancellationToken);
+                _telemetry.RecordPublishSuccess();
                 _logger.LogInformation(
                     "RabbitMQ publish succeeded. OutboxId={OutboxId}, Attempt={Attempt}",
                     message.OutboxId,
@@ -73,11 +77,13 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
             {
                 if (attempt >= retryCount)
                 {
+                    _telemetry.RecordPublishFailure();
                     await TryPublishDeadLetterAsync(message, ex, cancellationToken);
                     throw;
                 }
 
                 int delayMilliseconds = initialDelayMilliseconds * (int)Math.Pow(2, attempt - 1);
+                _telemetry.RecordPublishRetry();
                 _logger.LogWarning(
                     ex,
                     "RabbitMQ publish failed and will retry. OutboxId={OutboxId}, Attempt={Attempt}, DelayMs={DelayMs}",
@@ -114,15 +120,21 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
             exception.Message,
             DateTime.UtcNow);
         byte[] deadLetterBody = JsonSerializer.SerializeToUtf8Bytes(deadLetterMessage);
+        RabbitMqPublishRequest deadLetterRequest = new(
+            _options.RabbitMqConnectionString,
+            _options.RabbitMqDeadLetterExchange,
+            _options.RabbitMqDeadLetterRoutingKey,
+            _options.RabbitMqDeadLetterQueue,
+            null,
+            null,
+            null,
+            _options.RabbitMqConfirmTimeoutMilliseconds,
+            deadLetterBody);
 
         try
         {
-            await _publishExecutor.PublishAsync(
-                _options.RabbitMqConnectionString,
-                _options.RabbitMqDeadLetterExchange,
-                _options.RabbitMqDeadLetterRoutingKey,
-                deadLetterBody,
-                cancellationToken);
+            await _publishExecutor.PublishAsync(deadLetterRequest, cancellationToken);
+            _telemetry.RecordDeadLetterSuccess();
             _logger.LogError(
                 exception,
                 "RabbitMQ publish failed and dead-letter publish succeeded. OutboxId={OutboxId}",
@@ -130,6 +142,7 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
         }
         catch (Exception deadLetterException)
         {
+            _telemetry.RecordDeadLetterFailure();
             _logger.LogError(
                 deadLetterException,
                 "RabbitMQ dead-letter publish failed. OutboxId={OutboxId}",
@@ -157,6 +170,16 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
             throw new InvalidOperationException("RabbitMQ routing key is missing.");
         }
 
+        if (string.IsNullOrWhiteSpace(_options.RabbitMqQueue))
+        {
+            throw new InvalidOperationException("RabbitMQ queue is missing.");
+        }
+
+        if (_options.RabbitMqConfirmTimeoutMilliseconds <= 0)
+        {
+            throw new InvalidOperationException("RabbitMQ confirm timeout must be greater than zero.");
+        }
+
         if (_options.EnableDeadLetter && string.IsNullOrWhiteSpace(_options.RabbitMqDeadLetterExchange))
         {
             throw new InvalidOperationException("RabbitMQ dead-letter exchange is missing.");
@@ -166,5 +189,33 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
         {
             throw new InvalidOperationException("RabbitMQ dead-letter routing key is missing.");
         }
+
+        if (_options.EnableDeadLetter && string.IsNullOrWhiteSpace(_options.RabbitMqDeadLetterQueue))
+        {
+            throw new InvalidOperationException("RabbitMQ dead-letter queue is missing.");
+        }
+    }
+
+    /// <summary>
+    /// 构建标准发布请求。
+    /// </summary>
+    /// <param name="message">待发布消息。</param>
+    /// <returns>RabbitMQ 发布请求。</returns>
+    private RabbitMqPublishRequest BuildPublishRequest(AuditOutboxMessage message)
+    {
+        byte[] body = JsonSerializer.SerializeToUtf8Bytes(message);
+        string? deadLetterExchange = _options.EnableDeadLetter ? _options.RabbitMqDeadLetterExchange : null;
+        string? deadLetterRoutingKey = _options.EnableDeadLetter ? _options.RabbitMqDeadLetterRoutingKey : null;
+        string? deadLetterQueue = _options.EnableDeadLetter ? _options.RabbitMqDeadLetterQueue : null;
+        return new RabbitMqPublishRequest(
+            _options.RabbitMqConnectionString,
+            _options.RabbitMqExchange,
+            _options.RabbitMqRoutingKey,
+            _options.RabbitMqQueue,
+            deadLetterExchange,
+            deadLetterRoutingKey,
+            deadLetterQueue,
+            _options.RabbitMqConfirmTimeoutMilliseconds,
+            body);
     }
 }

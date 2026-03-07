@@ -13,8 +13,19 @@ namespace Insight.Tests.Cache;
 /// </summary>
 public class MemoryCacheServiceTests : Shared.TestBase
 {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    /// <summary>
+    /// 被测缓存服务实例。
+    /// </summary>
     private ICacheService _cacheService = null!;
+
+    /// <summary>
+    /// 内存缓存实例。
+    /// </summary>
     private IMemoryCache _memoryCache = null!;
+
+    /// <summary>
+    /// 日志记录器模拟对象。
+    /// </summary>
     private Mock<ILogger<MemoryCacheService>> _mockLogger = null!;
 
     [SetUp]

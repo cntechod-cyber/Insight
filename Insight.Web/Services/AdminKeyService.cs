@@ -10,8 +10,19 @@ namespace Insight.Web.Services;
 /// </summary>
 public class AdminKeyService : IAdminKeyService
 {
+    /// <summary>
+    /// PBKDF2 迭代次数。
+    /// </summary>
     private const int IterationCount = 310000;
+
+    /// <summary>
+    /// 哈希字节长度。
+    /// </summary>
     private const int HashByteLength = 32;
+
+    /// <summary>
+    /// 数据库上下文。
+    /// </summary>
     private readonly AppDbContext _dbContext;
 
     /// <summary>

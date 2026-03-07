@@ -13,17 +13,44 @@ namespace Insight.Web.Services;
 /// </summary>
 public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand, SystemRecoverResult>
 {
+    /// <summary>
+    /// 管理员密钥最大失败次数。
+    /// </summary>
     private const int MaxAdminKeyFailures = 5;
+
+    /// <summary>
+    /// 恢复流程锁租约时长。
+    /// </summary>
     private static readonly TimeSpan RecoverFlowLockExpiry = TimeSpan.FromSeconds(15);
+
+    /// <summary>
+    /// 恢复流程锁最大等待时长。
+    /// </summary>
     private static readonly TimeSpan RecoverFlowLockWaitTime = TimeSpan.FromSeconds(2);
+
+    /// <summary>
+    /// 恢复流程锁重试间隔。
+    /// </summary>
     private static readonly TimeSpan RecoverFlowLockRetryTime = TimeSpan.FromMilliseconds(100);
 
     /// <summary>
     /// 应用数据库上下文。
     /// </summary>
     private readonly AppDbContext _dbContext;
+
+    /// <summary>
+    /// 管理员密钥校验服务。
+    /// </summary>
     private readonly IAdminKeyService _adminKeyService;
+
+    /// <summary>
+    /// 失败计数器。
+    /// </summary>
     private readonly IFailureCounter _failureCounter;
+
+    /// <summary>
+    /// 分布式锁服务。
+    /// </summary>
     private readonly IDistributedLock _distributedLock;
 
     /// <summary>

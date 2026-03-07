@@ -53,10 +53,7 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
     /// <param name="logger">日志记录器</param>
     /// <param name="cacheService">缓存服务</param>
     /// <param name="clientIpAccessor">客户端 IP 访问器</param>
-    public RateLimitBehavior(
-        ILogger<RateLimitBehavior<TRequest, TResponse>> logger,
-        ICacheService cacheService,
-        IClientIpAccessor clientIpAccessor)
+    public RateLimitBehavior(ILogger<RateLimitBehavior<TRequest, TResponse>> logger, ICacheService cacheService, IClientIpAccessor clientIpAccessor)
     {
         _logger = logger;
         _cacheService = cacheService;

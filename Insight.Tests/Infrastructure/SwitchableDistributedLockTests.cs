@@ -64,18 +64,4 @@ public class SwitchableDistributedLockTests
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    private sealed class TestDistributedLockHandle : IDistributedLockHandle
-    {
-        public TestDistributedLockHandle(bool isAcquired)
-        {
-            IsAcquired = isAcquired;
-        }
-
-        public bool IsAcquired { get; }
-
-        public ValueTask DisposeAsync()
-        {
-            return ValueTask.CompletedTask;
-        }
-    }
 }

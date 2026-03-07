@@ -200,18 +200,4 @@ public class IdempotencyBehaviorTests
         exception.Which.ErrorCode.Should().Be("IDEMPOTENCY_IN_PROGRESS");
     }
 
-    private sealed class TestDistributedLockHandle : IDistributedLockHandle
-    {
-        public TestDistributedLockHandle(bool isAcquired)
-        {
-            IsAcquired = isAcquired;
-        }
-
-        public bool IsAcquired { get; }
-
-        public ValueTask DisposeAsync()
-        {
-            return ValueTask.CompletedTask;
-        }
-    }
 }

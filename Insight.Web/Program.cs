@@ -55,7 +55,8 @@ builder.Services.AddSwaggerGen(options =>
     options.OperationFilter<SwaggerHeaderOperationFilter>();
 });
 builder.Services.AddHealthChecks()
-    .AddCheck<StartupReadinessHealthCheck>("startup_readiness", tags: new[] { "ready" });
+    .AddCheck<StartupReadinessHealthCheck>("startup_readiness", tags: new[] { "ready" })
+    .AddCheck<RabbitMqPublisherHealthCheck>("rabbitmq_publisher", tags: new[] { "ready" });
 GatewayRateLimitingOptions gatewayRateLimitingOptions = new();
 builder.Configuration.GetSection(GatewayRateLimitingOptions.SectionName).Bind(gatewayRateLimitingOptions);
 builder.Services.AddSingleton(gatewayRateLimitingOptions);
@@ -76,7 +77,7 @@ builder.Services.AddRateLimiter(options =>
             return RateLimitPartition.GetNoLimiter("non-api");
         }
 
-        string ipKey = ResolveClientIp(httpContext) ?? "unknown";
+        string ipKey = ClientIpResolver.Resolve(httpContext) ?? "unknown";
         return RateLimitPartition.GetFixedWindowLimiter(ipKey, _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = gatewayRateLimitingOptions.PermitLimit,
@@ -149,6 +150,7 @@ builder.Services.AddScoped<IAuditOutboxWriter, EfAuditOutboxWriter>();
 builder.Services.AddSingleton<InMemoryAuditOutboxMessageQueue>();
 builder.Services.AddSingleton<IAuditOutboxMessageConsumer>(serviceProvider =>
     serviceProvider.GetRequiredService<InMemoryAuditOutboxMessageQueue>());
+builder.Services.AddSingleton<IRabbitMqPublisherTelemetry, RabbitMqPublisherTelemetry>();
 builder.Services.AddSingleton<IRabbitMqPublishExecutor, RabbitMqPublishExecutor>();
 builder.Services.AddSingleton<IRabbitMqAuditOutboxMessagePublisher, RabbitMqAuditOutboxMessagePublisher>();
 builder.Services.AddSingleton<IAuditOutboxMessagePublisher, SwitchableAuditOutboxMessagePublisher>();
@@ -241,32 +243,3 @@ app.MapControllerRoute(
 // 运行应用
 app.Run();
 
-/// <summary>
-/// 用于测试宿主的程序入口类型。
-/// </summary>
-public partial class Program
-{
-    internal static string? ResolveClientIp(HttpContext context)
-    {
-        if (context.Request.Headers.TryGetValue("X-Forwarded-For", out var forwardedFor))
-        {
-            string[] items = forwardedFor.ToString()
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            if (items.Length > 0 && !string.IsNullOrWhiteSpace(items[0]))
-            {
-                return items[0];
-            }
-        }
-
-        if (context.Request.Headers.TryGetValue("X-Real-IP", out var realIp))
-        {
-            string value = realIp.ToString();
-            if (!string.IsNullOrWhiteSpace(value))
-            {
-                return value;
-            }
-        }
-
-        return context.Connection.RemoteIpAddress?.ToString();
-    }
-}
