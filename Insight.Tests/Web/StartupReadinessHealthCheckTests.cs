@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
+using Moq;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;
@@ -84,6 +85,33 @@ public class StartupReadinessHealthCheckTests
 
         result.Status.Should().Be(HealthStatus.Unhealthy);
         result.Description.Should().Contain("database is not reachable");
+    }
+
+    [Test]
+    public async Task Should_ReturnUnhealthy_When_FileIntegrityCheckFailed()
+    {
+        var configuration = CreateConfiguration("DataSource=ready", "insight-dev-api-key");
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase("startup-integrity-failed-db")
+            .Options;
+        await using var dbContext = new AppDbContext(options);
+        var checker = new Mock<IFileIntegrityChecker>();
+        checker
+            .Setup(x => x.CheckAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(FileIntegrityCheckResult.Invalid(new[]
+            {
+                new FileIntegrityIssue("Program.cs", "sha256 mismatch")
+            }));
+        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
+        {
+            ApiKey = "insight-dev-api-key"
+        }), dbContext, checker.Object);
+
+        var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
+
+        result.Status.Should().Be(HealthStatus.Unhealthy);
+        result.Description.Should().Contain("file integrity baseline check failed");
+        result.Description.Should().Contain("Program.cs");
     }
 
     private static IConfiguration CreateConfiguration(string connectionString, string apiKey)

@@ -1,3 +1,8 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Microsoft.OpenApi.Models;
 using Insight.Application.Behaviors;
 using Insight.Application.Extensions;
 using Insight.Application.Interfaces;
@@ -10,10 +15,6 @@ using Insight.Shared.Cache.Interfaces;
 using Insight.Shared.UnitOfWork;
 using Insight.Web.Extensions;
 using Insight.Web.Services;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.OpenApi.Models;
 
 /// <summary>
 /// 应用程序入口点
@@ -79,6 +80,8 @@ builder.Services.AddSingleton<IFeatureFlagService, SwitchableFeatureFlagService>
 builder.Services.AddScoped<IRequestContextAccessor, HttpRequestContextAccessor>();
 // 绑定 HTTP 头认证选项
 builder.Services.Configure<HeaderAuthenticationOptions>(builder.Configuration.GetSection(HeaderAuthenticationOptions.SectionName));
+builder.Services.Configure<FileIntegrityBaselineOptions>(builder.Configuration.GetSection(FileIntegrityBaselineOptions.SectionName));
+builder.Services.AddSingleton<IFileIntegrityChecker, FileIntegrityChecker>();
 // 添加 HTTP 头认证服务
 builder.Services
     .AddAuthentication(options =>
@@ -134,10 +137,26 @@ var app = builder.Build();
 // 添加全局异常中间件
 app.UseGlobalExceptionMiddleware();
 
-using (var scope = app.Services.CreateScope())
+await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     dbContext.Database.Migrate();
+    var fileIntegrityOptions = scope.ServiceProvider.GetRequiredService<IOptions<FileIntegrityBaselineOptions>>().Value;
+    var fileIntegrityChecker = scope.ServiceProvider.GetRequiredService<IFileIntegrityChecker>();
+    var integrityResult = await fileIntegrityChecker.CheckAsync();
+    if (!integrityResult.IsValid)
+    {
+        string details = string.Join("; ", integrityResult.Issues
+            .Take(fileIntegrityOptions.MaxReportedIssues)
+            .Select(x => $"{x.FilePath}:{x.Reason}"));
+        if (fileIntegrityOptions.FailStartupOnIntegrityViolation)
+        {
+            throw new InvalidOperationException($"file integrity check failed: {details}");
+        }
+
+        var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+        logger.LogWarning("file integrity check failed: {Details}", details);
+    }
 }
 
 // 配置 HTTP 请求管道

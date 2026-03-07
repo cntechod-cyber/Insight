@@ -84,8 +84,6 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
             license.UpdatedBy = "system";
         }
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
-
         LicenseActivationResult result = new(
             license.Id,
             license.LicenseKey,

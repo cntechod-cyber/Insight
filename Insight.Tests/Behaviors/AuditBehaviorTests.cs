@@ -1,6 +1,7 @@
 // @file audit-behavior-tests.cs
 // @description 审计行为单元测试。
 
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -99,5 +100,38 @@ public class AuditBehaviorTests
 
         payload.Should().Contain("u-1");
         payload.Should().Contain("t-1");
+    }
+
+    [Test]
+    public async Task Should_MaskSensitiveFields_When_WritingOutboxPayload()
+    {
+        var logger = new Mock<ILogger<AuditBehavior<SensitiveTestRequest, string>>>();
+        var outboxWriter = new Mock<IAuditOutboxWriter>();
+        string? payload = null;
+        outboxWriter
+            .Setup(x => x.WriteAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, CancellationToken>((_, p, _) => payload = p)
+            .Returns(Task.CompletedTask);
+        var behavior = new AuditBehavior<SensitiveTestRequest, string>(logger.Object, outboxWriter.Object);
+        var request = new SensitiveTestRequest
+        {
+            AdminKey = "admin-secret",
+            LicenseKey = "LIC-001",
+            HardwareFingerprint = "hw-001",
+            Payload = new SensitiveNestedPayload
+            {
+                RecoveryToken = "token-001"
+            }
+        };
+
+        await behavior.Handle(request, () => Task.FromResult("ok"), CancellationToken.None);
+
+        payload.Should().NotBeNull();
+        using JsonDocument doc = JsonDocument.Parse(payload!);
+        JsonElement requestElement = doc.RootElement.GetProperty("Request");
+        requestElement.GetProperty("AdminKey").GetString().Should().Be("******");
+        requestElement.GetProperty("LicenseKey").GetString().Should().Be("******");
+        requestElement.GetProperty("HardwareFingerprint").GetString().Should().Be("******");
+        requestElement.GetProperty("Payload").GetProperty("RecoveryToken").GetString().Should().Be("******");
     }
 }

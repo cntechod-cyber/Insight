@@ -1,0 +1,16 @@
+{
+  "Files": [
+    {
+      "Path": "Program.cs",
+      "Sha256": "52E8B885032FE53A76CE7E4211ED01735CED376FDA74EFF20FADCA147728B984"
+    },
+    {
+      "Path": "appsettings.json",
+      "Sha256": "AEF8CA086F1D217710C3952E449DE40817CB7B99842E5462286A230CB9556FA7"
+    },
+    {
+      "Path": "appsettings.Development.json",
+      "Sha256": "A173AF03E35C56D2ABAD746C7933794FEE59D7F187F6190677C4CCD0D054AC53"
+    }
+  ]
+}

@@ -1,12 +1,17 @@
 using FluentAssertions;
+using Insight.Application.Behaviors;
 using Insight.Application.Commands;
 using Insight.Application.Interfaces;
+using Insight.Infrastructure.Transaction;
 using Insight.Infrastructure.Services;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
+using Insight.Shared.Results.Interfaces;
 using Insight.Web.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Moq;
 using NUnit.Framework;
 using System.Security.Cryptography;
 
@@ -36,7 +41,7 @@ public class RecoverSystemCommandHandlerTests
             HardwareFingerprint = "hw-test-001"
         };
 
-        var result = await handler.HandleAsync(command, CancellationToken.None);
+        var result = await ExecuteWithTransactionAsync(context, handler, command, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         context.ChangeTracker.Clear();
@@ -64,7 +69,7 @@ public class RecoverSystemCommandHandlerTests
             HardwareFingerprint = "hw-test-002"
         };
 
-        var result = await handler.HandleAsync(command, CancellationToken.None);
+        var result = await ExecuteWithTransactionAsync(context, handler, command, CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
         result.ErrorCode.Should().Be("RECOVERY_TOKEN_INVALID");
@@ -84,7 +89,7 @@ public class RecoverSystemCommandHandlerTests
         await SeedRecoveryTokenAsync(context, "recover-token-once");
         var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock());
 
-        var first = await handler.HandleAsync(new RecoverSystemCommand
+        var first = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
         {
             AdminKey = "admin-key-001",
             RecoveryToken = "recover-token-once",
@@ -92,7 +97,7 @@ public class RecoverSystemCommandHandlerTests
             HardwareFingerprint = "hw-test-once"
         }, CancellationToken.None);
 
-        var second = await handler.HandleAsync(new RecoverSystemCommand
+        var second = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
         {
             AdminKey = "admin-key-001",
             RecoveryToken = "recover-token-once",
@@ -125,7 +130,7 @@ public class RecoverSystemCommandHandlerTests
 
         for (int index = 0; index < 4; index++)
         {
-            var failed = await handler.HandleAsync(new RecoverSystemCommand
+            var failed = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
             {
                 AdminKey = "wrong-key",
                 RecoveryToken = $"recover-token-003-{index}",
@@ -137,7 +142,7 @@ public class RecoverSystemCommandHandlerTests
             failed.ErrorCode.Should().Be("ADMIN_KEY_INVALID");
         }
 
-        var locked = await handler.HandleAsync(new RecoverSystemCommand
+        var locked = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
         {
             AdminKey = "wrong-key",
             RecoveryToken = "recover-token-003-4",
@@ -163,7 +168,7 @@ public class RecoverSystemCommandHandlerTests
         await SeedRecoveryTokenAsync(context, "recover-token-not-consume");
         var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock());
 
-        var failed = await handler.HandleAsync(new RecoverSystemCommand
+        var failed = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
         {
             AdminKey = "wrong-key",
             RecoveryToken = "recover-token-not-consume",
@@ -191,7 +196,7 @@ public class RecoverSystemCommandHandlerTests
         await SeedRecoveryTokenAsync(context, "recover-token-lock-fail");
         var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new AlwaysNotAcquiredDistributedLock());
 
-        var failed = await handler.HandleAsync(new RecoverSystemCommand
+        var failed = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
         {
             AdminKey = "admin-key-001",
             RecoveryToken = "recover-token-lock-fail",
@@ -235,6 +240,20 @@ public class RecoverSystemCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
+    }
+
+    private static async Task<IResult<SystemRecoverResult>> ExecuteWithTransactionAsync(
+        AppDbContext context,
+        RecoverSystemCommandHandler handler,
+        RecoverSystemCommand command,
+        CancellationToken cancellationToken)
+    {
+        var logger = new Mock<ILogger<TransactionBehavior<RecoverSystemCommand, IResult<SystemRecoverResult>>>>();
+        var transactionManager = new TransactionManager(context);
+        var behavior = new TransactionBehavior<RecoverSystemCommand, IResult<SystemRecoverResult>>(
+            logger.Object,
+            transactionManager);
+        return await behavior.Handle(command, () => handler.HandleAsync(command, cancellationToken), cancellationToken);
     }
 
     private sealed class AlwaysNotAcquiredDistributedLock : IDistributedLock

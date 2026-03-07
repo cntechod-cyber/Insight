@@ -130,8 +130,6 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
             profile.UpdatedBy = "system";
         }
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
-
         SystemRecoverResult result = new(Guid.NewGuid().ToString("N"), "系统恢复检查已完成。", utcNow);
         return Result<SystemRecoverResult>.Success(result);
     }
@@ -176,7 +174,6 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
         token.ConsumedBy = "system";
         token.UpdatedAt = utcNow;
         token.UpdatedBy = "system";
-        await _dbContext.SaveChangesAsync(cancellationToken);
         return true;
     }
 }

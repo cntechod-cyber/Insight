@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Insight.Application.Interfaces;
+using Insight.Application.Services;
 
 namespace Insight.Application.Behaviors;
 
@@ -66,12 +67,14 @@ public class AuditBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TR
         }
 
         string eventType = $"{typeof(TRequest).Name}.{(isSuccess ? "Succeeded" : "Failed")}";
+        object? maskedRequest = SensitiveDataMasker.MaskObject(request);
+        string? maskedError = SensitiveDataMasker.MaskText(errorMessage);
         string payload = JsonSerializer.Serialize(new
         {
             RequestType = typeof(TRequest).FullName,
-            Request = request,
+            Request = maskedRequest,
             Success = isSuccess,
-            Error = errorMessage,
+            Error = maskedError,
             UserId = _requestContextAccessor?.UserId,
             TraceId = _requestContextAccessor?.TraceId,
             OccurredAtUtc = DateTime.UtcNow

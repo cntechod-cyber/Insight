@@ -1,11 +1,16 @@
 using FluentAssertions;
+using Insight.Application.Behaviors;
 using Insight.Application.Commands;
 using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Transaction;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
+using Insight.Shared.Results.Interfaces;
 using Insight.Web.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Moq;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;
@@ -31,7 +36,7 @@ public class ActivateLicenseCommandHandlerTests
             IdempotencyKey = "lic-1"
         };
 
-        var result = await handler.HandleAsync(command, CancellationToken.None);
+        var result = await ExecuteWithTransactionAsync(context, handler, command, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         context.Licenses.Should().ContainSingle(x => x.LicenseKey == "LIC-001" && x.Status == LicenseStatus.Active);
@@ -66,9 +71,23 @@ public class ActivateLicenseCommandHandlerTests
             IdempotencyKey = "lic-2"
         };
 
-        var result = await handler.HandleAsync(command, CancellationToken.None);
+        var result = await ExecuteWithTransactionAsync(context, handler, command, CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
         result.ErrorCode.Should().Be("LICENSE_HARDWARE_MISMATCH");
+    }
+
+    private static async Task<IResult<LicenseActivationResult>> ExecuteWithTransactionAsync(
+        AppDbContext context,
+        ActivateLicenseCommandHandler handler,
+        ActivateLicenseCommand command,
+        CancellationToken cancellationToken)
+    {
+        var logger = new Mock<ILogger<TransactionBehavior<ActivateLicenseCommand, IResult<LicenseActivationResult>>>>();
+        var transactionManager = new TransactionManager(context);
+        var behavior = new TransactionBehavior<ActivateLicenseCommand, IResult<LicenseActivationResult>>(
+            logger.Object,
+            transactionManager);
+        return await behavior.Handle(command, () => handler.HandleAsync(command, cancellationToken), cancellationToken);
     }
 }

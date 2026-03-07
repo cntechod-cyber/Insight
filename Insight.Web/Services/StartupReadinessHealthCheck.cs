@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +27,10 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
     /// 数据库上下文，用于验证数据库可用性。
     /// </summary>
     private readonly AppDbContext _dbContext;
+    /// <summary>
+    /// 文件完整性检查器，用于校验关键文件未被篡改。
+    /// </summary>
+    private readonly IFileIntegrityChecker? _fileIntegrityChecker;
 
     /// <summary>
     /// 初始化启动就绪健康检查实例。
@@ -33,11 +38,13 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
     /// <param name="configuration">配置提供器</param>
     /// <param name="authenticationOptions">认证配置选项</param>
     /// <param name="dbContext">数据库上下文</param>
-    public StartupReadinessHealthCheck(IConfiguration configuration, IOptions<HeaderAuthenticationOptions> authenticationOptions, AppDbContext dbContext)
+    /// <param name="fileIntegrityChecker">文件完整性检查器</param>
+    public StartupReadinessHealthCheck(IConfiguration configuration, IOptions<HeaderAuthenticationOptions> authenticationOptions, AppDbContext dbContext, IFileIntegrityChecker? fileIntegrityChecker = null)
     {
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _authenticationOptions = authenticationOptions?.Value ?? throw new ArgumentNullException(nameof(authenticationOptions));
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+        _fileIntegrityChecker = fileIntegrityChecker;
     }
 
     /// <summary>
@@ -66,6 +73,19 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
         if (!await CanConnectDatabaseAsync(cancellationToken))
         {
             failures.Add("database is not reachable");
+        }
+
+        if (_fileIntegrityChecker != null)
+        {
+            FileIntegrityCheckResult integrityResult = await _fileIntegrityChecker.CheckAsync(cancellationToken);
+            if (!integrityResult.IsValid)
+            {
+                failures.Add("file integrity baseline check failed");
+                foreach (FileIntegrityIssue issue in integrityResult.Issues.Take(3))
+                {
+                    failures.Add($"integrity issue: {issue.FilePath} ({issue.Reason})");
+                }
+            }
         }
 
         if (failures.Count == 0)

@@ -95,6 +95,23 @@ public class GlobalExceptionMiddlewareTests
         response.Error!.Details.Should().BeEquivalentTo(new[] { "f1", "f2" });
     }
 
+    [Test]
+    public async Task Should_MaskSensitiveValues_When_ValidationExceptionContainsSecrets()
+    {
+        RequestDelegate next = _ => throw new ValidationException("AdminKey=admin-secret", new[] { "recoveryToken: token-001" });
+        var logger = new Mock<ILogger<GlobalExceptionMiddleware>>();
+        var middleware = new GlobalExceptionMiddleware(next, logger.Object);
+        var context = new DefaultHttpContext();
+        var stream = new MemoryStream();
+        context.Response.Body = stream;
+
+        await middleware.InvokeAsync(context);
+
+        var response = await DeserializeResponseAsync(stream);
+        response.Message.Should().Be("AdminKey=******");
+        response.Errors.Should().BeEquivalentTo(new[] { "recoveryToken: ******" });
+    }
+
     [TestCase("UNAUTHORIZED", 401)]
     [TestCase("FORBIDDEN", 403)]
     [TestCase("TOO_MANY_REQUESTS", 429)]
