@@ -15,33 +15,53 @@ using Microsoft.EntityFrameworkCore;
 /// 应用程序入口点
 /// </summary>
 var builder = WebApplication.CreateBuilder(args);
-
+// 添加控制器服务
 builder.Services.AddControllersWithViews();
+// 添加 HTTP 上下文访问器服务
 builder.Services.AddHttpContextAccessor();
+// 添加内存缓存服务
 builder.Services.AddMemoryCache();
+// 添加缓存服务
 builder.Services.AddSingleton<ICacheService, MemoryCacheService>();
+// 添加请求上下文访问器服务
 builder.Services.AddScoped<IRequestContextAccessor, HttpRequestContextAccessor>();
+// 添加应用服务
 builder.Services.AddApplicationServices(typeof(Program).Assembly, typeof(ServiceCollectionExtensions).Assembly);
+// 添加数据库上下文服务
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? "InsightDev";
+// 添加审计 Outbox 选项
 builder.Services.Configure<AuditOutboxOptions>(builder.Configuration.GetSection("AuditOutbox"));
+// 添加数据库上下文服务
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseInMemoryDatabase(connectionString));
+// 添加事务管理器服务
 builder.Services.AddScoped<ITransactionManager, TransactionManager>();
+// 添加审计 Outbox 写入器服务
 builder.Services.AddScoped<IAuditOutboxWriter, EfAuditOutboxWriter>();
+// 添加审计 Outbox 处理器服务
 builder.Services.AddScoped<AuditOutboxProcessor>();
+// 添加审计 Outbox 工作服务
 builder.Services.AddHostedService<AuditOutboxWorker>();
-
+// 添加管道行为服务
+// 认证行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthenticationBehavior<,>));
+// 授权行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
+// 限流行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(RateLimitBehavior<,>));
+// 硬件保护行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(HardwareGuardBehavior<,>));
+// 数据验证行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(DataValidationBehavior<,>));
+// 审计行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuditBehavior<,>));
+// 幂等性行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(IdempotencyBehavior<,>));
+// 事务行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>));
-
+// 
 var app = builder.Build();
-
+// 添加全局异常中间件
 app.UseGlobalExceptionMiddleware();
 
 // 配置 HTTP 请求管道
@@ -49,12 +69,16 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
 }
+// 添加路由中间件
 app.UseRouting();
+// 添加授权中间件
 app.UseAuthorization();
+// 添加静态资源中间件
 app.MapStaticAssets();
+// 添加控制器路由中间件 
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
-
+//
 app.Run();
