@@ -10,6 +10,8 @@ namespace Insight.Web.Controllers;
 /// 授权相关 API 控制器。
 /// </summary>
 [ApiController]
+[ApiExplorerSettings(GroupName = "v1")]
+[Route("api/v1/licenses")]
 [Route("api/licenses")]
 public class LicenseController : ControllerBase
 {

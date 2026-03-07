@@ -11,6 +11,7 @@ using Insight.Shared.UnitOfWork;
 using Insight.Web.Extensions;
 using Insight.Web.Services;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 
@@ -50,7 +51,8 @@ builder.Services.AddSwaggerGen(options =>
     });
     options.OperationFilter<SwaggerHeaderOperationFilter>();
 });
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks()
+    .AddCheck<StartupReadinessHealthCheck>("startup_readiness", tags: new[] { "ready" });
 // 添加 HTTP 上下文访问器服务
 builder.Services.AddHttpContextAccessor();
 // 添加内存缓存服务
@@ -61,17 +63,23 @@ builder.Configuration.GetSection("Caching").Bind(cachingProviderSettings);
 builder.Services.AddSingleton(cachingProviderSettings);
 // 绑定功能开关设置
 FeatureFlagSettings featureFlagSettings = new();
+// 绑定功能开关设置
 builder.Configuration.GetSection("FeatureFlags").Bind(featureFlagSettings);
+// 添加功能开关服务
 builder.Services.AddSingleton(featureFlagSettings);
 // 添加缓存服务
 builder.Services.AddSingleton<MemoryCacheService>();
+// 添加可切换缓存服务
 builder.Services.AddSingleton<ICacheService, SwitchableCacheService>();
 // 添加功能开关服务
 builder.Services.AddSingleton<InMemoryFeatureFlagService>();
+// 添加功能开关服务
 builder.Services.AddSingleton<IFeatureFlagService, SwitchableFeatureFlagService>();
 // 添加请求上下文访问器服务
 builder.Services.AddScoped<IRequestContextAccessor, HttpRequestContextAccessor>();
+// 绑定 HTTP 头认证选项
 builder.Services.Configure<HeaderAuthenticationOptions>(builder.Configuration.GetSection(HeaderAuthenticationOptions.SectionName));
+// 添加 HTTP 头认证服务
 builder.Services
     .AddAuthentication(options =>
     {
@@ -138,16 +146,36 @@ if (app.Environment.IsDevelopment())
 }
 // 添加路由中间件
 app.UseRouting();
+// 添加 HTTP 头认证中间件
 app.UseAuthentication();
 // 添加授权中间件
 app.UseAuthorization();
 // 添加静态资源中间件
 app.MapStaticAssets();
-app.MapHealthChecks("/health");
+// 添加健康检查路由中间件
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = _ => false
+});
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = registration => registration.Tags.Contains("ready")
+});
+app.MapHealthChecks("/health", new HealthCheckOptions
+{
+    Predicate = registration => registration.Tags.Contains("ready")
+});
 // 添加控制器路由中间件 
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
-//
+// 运行应用
 app.Run();
+
+/// <summary>
+/// 用于测试宿主的程序入口类型。
+/// </summary>
+public partial class Program
+{
+}

@@ -1,0 +1,101 @@
+using FluentAssertions;
+using Insight.Infrastructure.Data;
+using Insight.Web.Services;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
+using NUnit.Framework;
+
+namespace Insight.Tests.Web;
+
+[TestFixture]
+public class StartupReadinessHealthCheckTests
+{
+    [Test]
+    public async Task Should_ReturnHealthy_When_ConfigurationAndDependenciesAreReady()
+    {
+        var configuration = CreateConfiguration("DataSource=ready", "insight-dev-api-key");
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase("startup-ready-db")
+            .Options;
+        await using var dbContext = new AppDbContext(options);
+        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
+        {
+            ApiKey = "insight-dev-api-key"
+        }), dbContext);
+
+        var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
+
+        result.Status.Should().Be(HealthStatus.Healthy);
+    }
+
+    [Test]
+    public async Task Should_ReturnUnhealthy_When_ConnectionStringMissing()
+    {
+        var configuration = CreateConfiguration(string.Empty, "insight-dev-api-key");
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase("startup-missing-connection-db")
+            .Options;
+        await using var dbContext = new AppDbContext(options);
+        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
+        {
+            ApiKey = "insight-dev-api-key"
+        }), dbContext);
+
+        var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
+
+        result.Status.Should().Be(HealthStatus.Unhealthy);
+        result.Description.Should().Contain("connection string is missing");
+    }
+
+    [Test]
+    public async Task Should_ReturnUnhealthy_When_ApiKeyMissing()
+    {
+        var configuration = CreateConfiguration("DataSource=ready", string.Empty);
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase("startup-missing-apikey-db")
+            .Options;
+        await using var dbContext = new AppDbContext(options);
+        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions()), dbContext);
+
+        var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
+
+        result.Status.Should().Be(HealthStatus.Unhealthy);
+        result.Description.Should().Contain("authentication api key is missing");
+    }
+
+    [Test]
+    public async Task Should_ReturnUnhealthy_When_DatabaseUnavailable()
+    {
+        var configuration = CreateConfiguration("Data Source=missing-ready-check.db;Mode=ReadOnly", "insight-dev-api-key");
+        var sqliteConnection = new SqliteConnection("Data Source=missing-ready-check.db;Mode=ReadOnly");
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(sqliteConnection)
+            .Options;
+        await using var dbContext = new AppDbContext(options);
+        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
+        {
+            ApiKey = "insight-dev-api-key"
+        }), dbContext);
+
+        var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
+
+        result.Status.Should().Be(HealthStatus.Unhealthy);
+        result.Description.Should().Contain("database is not reachable");
+    }
+
+    private static IConfiguration CreateConfiguration(string connectionString, string apiKey)
+    {
+        Dictionary<string, string?> values = new()
+        {
+            ["ConnectionStrings:DefaultConnection"] = connectionString,
+            ["Authentication:ApiKey"] = apiKey
+        };
+
+        return new ConfigurationBuilder()
+            .AddInMemoryCollection(values)
+            .Build();
+    }
+}

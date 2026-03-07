@@ -7,6 +7,8 @@ using Insight.Web.Models;
 namespace Insight.Web.Controllers;
 
 [ApiController]
+[ApiExplorerSettings(GroupName = "v1")]
+[Route("api/v1/system")]
 [Route("api/system")]
 /// <summary>
 /// 系统相关 API 控制器。

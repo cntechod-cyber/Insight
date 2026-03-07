@@ -9,6 +9,8 @@ namespace Insight.Web.Controllers;
 /// 功能开关 API 控制器。
 /// </summary>
 [ApiController]
+[ApiExplorerSettings(GroupName = "v1")]
+[Route("api/v1/feature-flags")]
 [Route("api/feature-flags")]
 public class FeatureFlagController : ControllerBase
 {
