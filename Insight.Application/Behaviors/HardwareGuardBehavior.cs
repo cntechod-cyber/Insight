@@ -34,7 +34,31 @@ namespace Insight.Application.Behaviors
         public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
         {
             _logger.LogDebug("HardwareGuardBehavior running for {RequestType}", typeof(TRequest).Name);
-            // TODO: implement hardware-based guard checks
+            if (request is IHardwareGuardedRequest hardwareGuardedRequest && hardwareGuardedRequest.RequireHardwareValidation)
+            {
+                string fingerprint = hardwareGuardedRequest.HardwareFingerprint?.Trim() ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(fingerprint))
+                {
+                    throw new Exceptions.ApplicationException("硬件指纹不能为空。", "HARDWARE_FINGERPRINT_REQUIRED");
+                }
+
+                if (fingerprint.Length < 8 || fingerprint.Length > 128)
+                {
+                    throw new Exceptions.ApplicationException("硬件指纹格式无效。", "HARDWARE_FINGERPRINT_INVALID");
+                }
+
+                bool hasInvalidChar = fingerprint.Any(ch =>
+                    !char.IsLetterOrDigit(ch) &&
+                    ch != '-' &&
+                    ch != '_' &&
+                    ch != ':');
+
+                if (hasInvalidChar)
+                {
+                    throw new Exceptions.ApplicationException("硬件指纹格式无效。", "HARDWARE_FINGERPRINT_INVALID");
+                }
+            }
+
             return await next();
         }
     }

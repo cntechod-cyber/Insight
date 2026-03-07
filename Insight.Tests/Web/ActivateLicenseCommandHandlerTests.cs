@@ -1,0 +1,74 @@
+using FluentAssertions;
+using Insight.Application.Commands;
+using Insight.Infrastructure.Data;
+using Insight.Models.Entities;
+using Insight.Models.Enums;
+using Insight.Web.Services;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using NUnit.Framework;
+
+namespace Insight.Tests.Web;
+
+[TestFixture]
+public class ActivateLicenseCommandHandlerTests
+{
+    [Test]
+    public async Task Should_CreateActiveLicense_When_LicenseDoesNotExist()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        var handler = new ActivateLicenseCommandHandler(context);
+        var command = new ActivateLicenseCommand
+        {
+            LicenseKey = "LIC-001",
+            HardwareFingerprint = "hw-lic-001",
+            IdempotencyKey = "lic-1"
+        };
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        context.Licenses.Should().ContainSingle(x => x.LicenseKey == "LIC-001" && x.Status == LicenseStatus.Active);
+    }
+
+    [Test]
+    public async Task Should_ReturnFailedResult_When_HardwareFingerprintMismatch()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await context.Licenses.AddAsync(new License
+        {
+            LicenseKey = "LIC-002",
+            HardwareFingerprint = "hw-old",
+            ExpiresAt = DateTime.UtcNow.AddDays(10),
+            Status = LicenseStatus.Active,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        });
+        await context.SaveChangesAsync();
+
+        var handler = new ActivateLicenseCommandHandler(context);
+        var command = new ActivateLicenseCommand
+        {
+            LicenseKey = "LIC-002",
+            HardwareFingerprint = "hw-new",
+            IdempotencyKey = "lic-2"
+        };
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("LICENSE_HARDWARE_MISMATCH");
+    }
+}
