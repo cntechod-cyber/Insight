@@ -43,3 +43,21 @@ jobs:
       - name: Migration rollback to zero
         shell: pwsh
         run: pwsh -ExecutionPolicy Bypass -File ./scripts/database/rollback-database.ps1 -TargetMigration 0 -Environment Development -ConnectionString "Data Source=ci-migration.db"
+
+      - name: Production migration update
+        shell: pwsh
+        env:
+          Authentication__ApiKey: ci-production-migration-key-1234567890
+        run: pwsh -ExecutionPolicy Bypass -File ./scripts/database/update-database.ps1 -Environment Production -ConnectionString "Data Source=ci-production-migration.db"
+
+      - name: Production migration rollback to zero
+        shell: pwsh
+        env:
+          Authentication__ApiKey: ci-production-migration-key-1234567890
+        run: pwsh -ExecutionPolicy Bypass -File ./scripts/database/rollback-database.ps1 -TargetMigration 0 -Environment Production -ConnectionString "Data Source=ci-production-migration.db"
+
+      - name: Rate limit performance baseline
+        shell: pwsh
+        env:
+          Authentication__ApiKey: ci-rate-limit-baseline-key
+        run: pwsh -ExecutionPolicy Bypass -File ./scripts/performance/run-rate-limit-load.ps1 -BaseUrl "http://127.0.0.1:5299" -BaselineP95Ms 800 -BaselineP99Ms 1500 -MinSuccessRatePercent 10

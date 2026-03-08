@@ -4,7 +4,10 @@ param(
     [int]$WarmupRequests = 2,
     [int]$BurstRequests = 20,
     [int]$RecoveryWaitSeconds = 11,
-    [string]$ApiPath = "/api/v1/system/status"
+    [string]$ApiPath = "/api/v1/system/status",
+    [int]$BaselineP95Ms = 300,
+    [int]$BaselineP99Ms = 800,
+    [double]$MinSuccessRatePercent = 10
 )
 
 $ErrorActionPreference = "Stop"
@@ -26,6 +29,29 @@ if ([string]::IsNullOrWhiteSpace($env:GatewayRateLimiting__QueueLimit)) {
 $healthUrl = "$BaseUrl/health/live"
 $targetUrl = "$BaseUrl$ApiPath"
 $headers = @{ "X-Forwarded-For" = "198.51.100.19" }
+
+function Get-PercentileValue {
+    param(
+        [double[]]$Values,
+        [double]$Percentile
+    )
+
+    if ($null -eq $Values -or $Values.Count -eq 0) {
+        return 0
+    }
+
+    $sorted = $Values | Sort-Object
+    $rank = [Math]::Ceiling(($Percentile / 100.0) * $sorted.Count)
+    if ($rank -lt 1) {
+        $rank = 1
+    }
+
+    if ($rank -gt $sorted.Count) {
+        $rank = $sorted.Count
+    }
+
+    return [Math]::Round($sorted[$rank - 1], 2)
+}
 
 $process = Start-Process -FilePath "dotnet" -ArgumentList @("run", "--no-build", "--project", $Project, "--urls", $BaseUrl) -PassThru -WindowStyle Hidden
 
@@ -60,7 +86,9 @@ try {
 
     $tooMany = 0
     $ok = 0
+    $latencyMs = New-Object System.Collections.Generic.List[double]
     for ($i = 0; $i -lt $BurstRequests; $i++) {
+        $sw = [System.Diagnostics.Stopwatch]::StartNew()
         try {
             $response = Invoke-WebRequest -Uri $targetUrl -Headers $headers -UseBasicParsing -TimeoutSec 5
             if ($response.StatusCode -eq 200) {
@@ -73,6 +101,9 @@ try {
             if ($_.Exception.Response -and $_.Exception.Response.StatusCode.value__ -eq 429) {
                 $tooMany++
             }
+        } finally {
+            $sw.Stop()
+            $latencyMs.Add($sw.Elapsed.TotalMilliseconds)
         }
     }
 
@@ -87,7 +118,11 @@ try {
         }
     }
 
-    Write-Output "warmup_ok=$warmupSuccess burst_ok=$ok burst_429=$tooMany recovery_status=$recoveryStatus"
+    $p95 = Get-PercentileValue -Values $latencyMs.ToArray() -Percentile 95
+    $p99 = Get-PercentileValue -Values $latencyMs.ToArray() -Percentile 99
+    $successRate = if ($BurstRequests -le 0) { 0 } else { [Math]::Round(($ok / $BurstRequests) * 100, 2) }
+
+    Write-Output "warmup_ok=$warmupSuccess burst_ok=$ok burst_429=$tooMany recovery_status=$recoveryStatus p95_ms=$p95 p99_ms=$p99 success_rate_percent=$successRate"
 
     if ($tooMany -le 0) {
         throw "rate limit threshold was not triggered"
@@ -95,6 +130,18 @@ try {
 
     if ($recoveryStatus -ne 200) {
         throw "rate limit did not recover after wait window"
+    }
+
+    if ($p95 -gt $BaselineP95Ms) {
+        throw "p95 latency baseline exceeded: $p95 ms > $BaselineP95Ms ms"
+    }
+
+    if ($p99 -gt $BaselineP99Ms) {
+        throw "p99 latency baseline exceeded: $p99 ms > $BaselineP99Ms ms"
+    }
+
+    if ($successRate -lt $MinSuccessRatePercent) {
+        throw "success rate baseline not met: $successRate% < $MinSuccessRatePercent%"
     }
 }
 finally {
