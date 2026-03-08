@@ -3,8 +3,6 @@ using Insight.Application.Commands;
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Queries;
-using Insight.Shared.Results.Models;
-using Insight.Shared.Results.Interfaces;
 using Insight.Web.Extensions;
 using Insight.Web.Models;
 
@@ -50,20 +48,8 @@ public class SystemController : ControllerBase
     {
         RecoverSystemCommand command = request.ToCommand();
 
-        dynamic result = await _commandBus.SendAsync<RecoverSystemCommand, SystemRecoverResult>(command, cancellationToken);
-        if (result is IResult<SystemRecoverResult> typedResult && typedResult.IsSuccess)
-        {
-            return Ok(ApiResponse.Ok(HttpContext.TraceIdentifier, typedResult.Value, "ok"));
-        }
-
-        string errorMessage = result is IResult<SystemRecoverResult> failedResult
-            ? failedResult.ErrorMessage ?? "recover failed"
-            : "recover failed";
-        string? errorCode = result is IResult<SystemRecoverResult> failedCodeResult
-            ? failedCodeResult.ErrorCode
-            : null;
-
-        return BadRequest(ApiResponse.Fail(HttpContext.TraceIdentifier, errorMessage, errorCode));
+        object result = await _commandBus.SendAsync<RecoverSystemCommand, SystemRecoverResult>(command, cancellationToken);
+        return this.ToCommandActionResult<SystemRecoverResult>(result, "recover failed");
     }
 
     /// <summary>
@@ -78,6 +64,6 @@ public class SystemController : ControllerBase
             new GetSystemStatusQuery(),
             cancellationToken);
 
-        return Ok(ApiResponse.Ok(HttpContext.TraceIdentifier, summary, "ok"));
+        return this.OkApiResponse(summary);
     }
 }

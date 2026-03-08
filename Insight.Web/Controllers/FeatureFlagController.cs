@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Mvc;
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Queries;
-using Insight.Shared.Results.Models;
 using Insight.Web.Extensions;
 
 namespace Insight.Web.Controllers;
@@ -44,9 +43,9 @@ public class FeatureFlagController : ControllerBase
         FeatureFlagValue? value = await _queryBus.SendAsync<GetFeatureFlagQuery, FeatureFlagValue>(query, cancellationToken);
         if (value == null)
         {
-            return NotFound(ApiResponse.Fail(HttpContext.TraceIdentifier, "feature flag not found", "FEATURE_FLAG_NOT_FOUND"));
+            return this.NotFoundApiResponse("feature flag not found", "FEATURE_FLAG_NOT_FOUND");
         }
 
-        return Ok(ApiResponse.Ok(HttpContext.TraceIdentifier, value, "ok"));
+        return this.OkApiResponse(value);
     }
 }

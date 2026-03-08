@@ -3,8 +3,6 @@ using Insight.Application.Commands;
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Queries;
-using Insight.Shared.Results.Models;
-using Insight.Shared.Results.Interfaces;
 using Insight.Web.Extensions;
 using Insight.Web.Models;
 
@@ -50,20 +48,8 @@ public class LicenseController : ControllerBase
     {
         ActivateLicenseCommand command = request.ToCommand();
 
-        dynamic result = await _commandBus.SendAsync<ActivateLicenseCommand, LicenseActivationResult>(command, cancellationToken);
-        if (result is IResult<LicenseActivationResult> typedResult && typedResult.IsSuccess)
-        {
-            return Ok(ApiResponse.Ok(HttpContext.TraceIdentifier, typedResult.Value, "ok"));
-        }
-
-        string errorMessage = result is IResult<LicenseActivationResult> failedResult
-            ? failedResult.ErrorMessage ?? "activate failed"
-            : "activate failed";
-        string? errorCode = result is IResult<LicenseActivationResult> failedCodeResult
-            ? failedCodeResult.ErrorCode
-            : null;
-
-        return BadRequest(ApiResponse.Fail(HttpContext.TraceIdentifier, errorMessage, errorCode));
+        object result = await _commandBus.SendAsync<ActivateLicenseCommand, LicenseActivationResult>(command, cancellationToken);
+        return this.ToCommandActionResult<LicenseActivationResult>(result, "activate failed");
     }
 
     /// <summary>
@@ -80,9 +66,9 @@ public class LicenseController : ControllerBase
         LicenseSummary? summary = await _queryBus.SendAsync<GetLicenseQuery, LicenseSummary>(query, cancellationToken);
         if (summary == null)
         {
-            return NotFound(ApiResponse.Fail(HttpContext.TraceIdentifier, "license not found", "LICENSE_NOT_FOUND"));
+            return this.NotFoundApiResponse("license not found", "LICENSE_NOT_FOUND");
         }
 
-        return Ok(ApiResponse.Ok(HttpContext.TraceIdentifier, summary, "ok"));
+        return this.OkApiResponse(summary);
     }
 }
