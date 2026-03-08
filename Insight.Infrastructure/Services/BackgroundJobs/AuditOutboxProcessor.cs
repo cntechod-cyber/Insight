@@ -1,12 +1,16 @@
+using Insight.Application.Interfaces;
+using Insight.Application.Models.Outbox;
 using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Options;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Insight.Shared.Cryptography;
 using Insight.Shared.Events.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Insight.Web.Services;
+namespace Insight.Infrastructure.Services.BackgroundJobs;
 
 /// <summary>
 /// 审计 Outbox 处理器。

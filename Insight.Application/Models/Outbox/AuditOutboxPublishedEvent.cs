@@ -1,4 +1,4 @@
-namespace Insight.Web.Services;
+namespace Insight.Application.Models.Outbox;
 
 /// <summary>
 /// 审计 Outbox 发布事件。

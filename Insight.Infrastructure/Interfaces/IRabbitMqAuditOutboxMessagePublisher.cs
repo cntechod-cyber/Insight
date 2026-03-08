@@ -1,12 +1,14 @@
-namespace Insight.Web.Services;
+using Insight.Application.Models.Outbox;
+
+namespace Insight.Infrastructure.Interfaces;
 
 /// <summary>
-/// 审计 Outbox 消息发布器接口。
+/// RabbitMQ 审计 Outbox 消息发布器接口。
 /// </summary>
-public interface IAuditOutboxMessagePublisher
+public interface IRabbitMqAuditOutboxMessagePublisher
 {
     /// <summary>
-    /// 发布审计 Outbox 消息。
+    /// 发布审计 Outbox 消息到 RabbitMQ。
     /// </summary>
     /// <param name="message">待发布消息。</param>
     /// <param name="cancellationToken">取消令牌。</param>

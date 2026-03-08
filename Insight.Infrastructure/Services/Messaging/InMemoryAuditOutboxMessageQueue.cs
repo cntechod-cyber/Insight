@@ -1,7 +1,9 @@
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
+using Insight.Application.Interfaces;
+using Insight.Application.Models.Outbox;
 
-namespace Insight.Web.Services;
+namespace Insight.Infrastructure.Services.Messaging;
 
 /// <summary>
 /// 基于内存通道的审计 Outbox 消息队列实现。

@@ -1,4 +1,4 @@
-namespace Insight.Web.Services;
+namespace Insight.Infrastructure.Models;
 
 /// <summary>
 /// RabbitMQ 发布请求模型。

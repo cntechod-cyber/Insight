@@ -1,7 +1,10 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Insight.Infrastructure.Options;
 
-namespace Insight.Web.Services;
+namespace Insight.Infrastructure.Services.BackgroundJobs;
 
 /// <summary>
 /// 审计 Outbox 后台工作服务。

@@ -1,4 +1,6 @@
-namespace Insight.Web.Services;
+using Insight.Infrastructure.Models;
+
+namespace Insight.Infrastructure.Interfaces;
 
 /// <summary>
 /// RabbitMQ 发布执行器接口。

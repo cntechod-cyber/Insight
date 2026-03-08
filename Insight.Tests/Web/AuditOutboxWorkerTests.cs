@@ -11,6 +11,9 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
+using Insight.Infrastructure.Options;
+using Insight.Infrastructure.Services.BackgroundJobs;
+using Insight.Application.Models.Outbox;
 
 namespace Insight.Tests.Web;
 

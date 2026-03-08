@@ -1,6 +1,9 @@
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Insight.Application.Interfaces;
+using Insight.Application.Models.Outbox;
 
-namespace Insight.Web.Services;
+namespace Insight.Infrastructure.Services.BackgroundJobs;
 
 /// <summary>
 /// 审计 Outbox 消息分发后台工作服务。

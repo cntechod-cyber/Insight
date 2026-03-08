@@ -1,4 +1,5 @@
 using Insight.Shared.Events.Interfaces;
+using Insight.Application.Models.Outbox;
 
 namespace Insight.Web.Services;
 

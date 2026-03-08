@@ -1,7 +1,12 @@
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Insight.Application.Models.Outbox;
+using Insight.Infrastructure.Interfaces;
+using Insight.Infrastructure.Models;
+using Insight.Infrastructure.Options;
 
-namespace Insight.Web.Services;
+namespace Insight.Infrastructure.Services.Messaging;
 
 /// <summary>
 /// RabbitMQ 审计 Outbox 消息发布器实现。

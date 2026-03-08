@@ -1,6 +1,8 @@
 using RabbitMQ.Client;
+using Insight.Infrastructure.Interfaces;
+using Insight.Infrastructure.Models;
 
-namespace Insight.Web.Services;
+namespace Insight.Infrastructure.Services.Messaging;
 
 /// <summary>
 /// RabbitMQ 发布执行器实现。

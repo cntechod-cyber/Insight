@@ -17,6 +17,9 @@ using Insight.Shared.Cache.Interfaces;
 using Insight.Shared.UnitOfWork;
 using Insight.Web.Extensions;
 using Insight.Web.Services;
+using Insight.Infrastructure.Services.Messaging;
+using Insight.Infrastructure.Services.BackgroundJobs;
+using Insight.Infrastructure.Interfaces;
 
 /// <summary>
 /// 应用程序入口点

@@ -1,4 +1,4 @@
-namespace Insight.Web.Services;
+namespace Insight.Infrastructure.Options;
 
 /// <summary>
 /// 审计消息队列配置项。

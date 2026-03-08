@@ -1,4 +1,4 @@
-namespace Insight.Web.Services;
+namespace Insight.Infrastructure.Options;
 
 /// <summary>
 /// 审计 Outbox 处理配置。

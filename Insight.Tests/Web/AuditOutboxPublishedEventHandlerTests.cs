@@ -3,6 +3,7 @@ using Insight.Web.Services;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
+using Insight.Application.Models.Outbox;
 
 namespace Insight.Tests.Web;
 

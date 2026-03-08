@@ -1,4 +1,6 @@
-namespace Insight.Web.Services;
+using Insight.Application.Models.Outbox;
+
+namespace Insight.Application.Interfaces;
 
 /// <summary>
 /// 审计 Outbox 消息消费者接口。
