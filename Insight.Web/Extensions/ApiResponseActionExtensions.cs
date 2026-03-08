@@ -30,8 +30,12 @@ public static class ApiResponseActionExtensions
         string? errorCode = result is IResult<T> failedCodeResult
             ? failedCodeResult.ErrorCode
             : null;
-
-        return controller.BadRequestApiResponse(errorMessage, errorCode);
+        int statusCode = ErrorStatusCodeMapper.Map(errorCode);
+        ApiResponse response = ApiResponseFactory.Failure(controller.HttpContext.TraceIdentifier, errorMessage, errorCode);
+        return new ObjectResult(response)
+        {
+            StatusCode = statusCode
+        };
     }
 
     /// <summary>

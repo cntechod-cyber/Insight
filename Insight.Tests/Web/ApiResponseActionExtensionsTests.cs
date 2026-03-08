@@ -67,17 +67,18 @@ public class ApiResponseActionExtensionsTests
     }
 
     [Test]
-    public void Should_ReturnBadRequestResult_When_CommandResultIsFailed()
+    public void Should_ReturnMappedStatusResult_When_CommandResultIsFailed()
     {
         HomeController controller = CreateController("trace-command-bad");
 
-        object result = Result<string>.Fail("failed", "CMD_FAIL");
+        object result = Result<string>.Fail("failed", "NOT_FOUND");
         IActionResult actionResult = controller.ToCommandActionResult<string>(result, "default fail");
 
-        BadRequestObjectResult bad = actionResult.Should().BeOfType<BadRequestObjectResult>().Subject;
-        ApiResponse response = bad.Value.Should().BeOfType<ApiResponse>().Subject;
+        ObjectResult objectResult = actionResult.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(404);
+        ApiResponse response = objectResult.Value.Should().BeOfType<ApiResponse>().Subject;
         response.Success.Should().BeFalse();
-        response.Code.Should().Be("CMD_FAIL");
+        response.Code.Should().Be("NOT_FOUND");
         response.Message.Should().Be("failed");
         response.TraceId.Should().Be("trace-command-bad");
     }

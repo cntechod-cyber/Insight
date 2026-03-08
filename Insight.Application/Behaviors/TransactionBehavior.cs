@@ -1,3 +1,4 @@
+using Insight.Application.Commands;
 using Microsoft.Extensions.Logging;
 using Insight.Application.Interfaces;
 using Insight.Shared.UnitOfWork;
@@ -40,6 +41,11 @@ public class TransactionBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
     /// <returns>表示异步操作的响应结果</returns>
     public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
+        if (request is not BaseCommand)
+        {
+            return await next();
+        }
+
         _logger.LogDebug("TransactionBehavior starting transaction for {RequestType}", typeof(TRequest).Name);
 
         var executor = _transactionManager.CreateExecutor();

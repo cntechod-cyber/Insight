@@ -12,13 +12,23 @@ public static class ErrorStatusCodeMapper
     /// <returns>对应的 HTTP 状态码</returns>
     public static int Map(string? errorCode)
     {
+        if (string.IsNullOrWhiteSpace(errorCode))
+        {
+            return 400;
+        }
+
         return errorCode switch
         {
-            "UNAUTHORIZED" => 401,      // 未授权
-            "FORBIDDEN" => 403,         // 禁止访问
-            "TOO_MANY_REQUESTS" => 429, // 请求过多
-            "INTERNAL_ERROR" => 500,    // 服务器内部错误
-            _ => 400                     // 默认返回 400 错误请求
+            "UNAUTHORIZED" => 401,
+            "FORBIDDEN" => 403,
+            "NOT_FOUND" => 404,
+            "TOO_MANY_REQUESTS" => 429,
+            "VALIDATION_ERROR" => 400,
+            "VALIDATION_FAILED" => 400,
+            "BUSINESS_RULE_VIOLATION" => 409,
+            "IDEMPOTENCY_IN_PROGRESS" => 409,
+            "INTERNAL_ERROR" => 500,
+            _ => 400
         };
     }
 }
