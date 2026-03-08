@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Queries;
-using Insight.Web.Models;
+using Insight.Shared.Results.Models;
 
 namespace Insight.Web.Controllers;
 

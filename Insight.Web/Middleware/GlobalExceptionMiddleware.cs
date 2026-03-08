@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Insight.Application.Services;
-using Insight.Web.Models;
+using Insight.Shared.Results.Models;
 
 namespace Insight.Web.Middleware
 {

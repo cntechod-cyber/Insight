@@ -8,10 +8,10 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using FluentAssertions;
+using Insight.Shared.Results.Models;
 using Moq;
 using NUnit.Framework;
 using Insight.Web.Middleware;
-using Insight.Web.Models;
 using ApplicationException = Insight.Application.Exceptions.ApplicationException;
 using ValidationException = Insight.Application.Exceptions.ValidationException;
 

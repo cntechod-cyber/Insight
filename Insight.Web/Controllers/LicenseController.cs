@@ -3,7 +3,9 @@ using Insight.Application.Commands;
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Queries;
+using Insight.Shared.Results.Models;
 using Insight.Shared.Results.Interfaces;
+using Insight.Web.Extensions;
 using Insight.Web.Models;
 
 namespace Insight.Web.Controllers;
@@ -46,12 +48,7 @@ public class LicenseController : ControllerBase
     [HttpPost("activate")]
     public async Task<IActionResult> ActivateAsync([FromBody] ActivateLicenseRequest request, CancellationToken cancellationToken)
     {
-        ActivateLicenseCommand command = new()
-        {
-            LicenseKey = request.LicenseKey,
-            HardwareFingerprint = request.HardwareFingerprint,
-            IdempotencyKey = request.IdempotencyKey
-        };
+        ActivateLicenseCommand command = request.ToCommand();
 
         dynamic result = await _commandBus.SendAsync<ActivateLicenseCommand, LicenseActivationResult>(command, cancellationToken);
         if (result is IResult<LicenseActivationResult> typedResult && typedResult.IsSuccess)

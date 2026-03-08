@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Insight.Web.Models;
+namespace Insight.Shared.Results.Models;
 
 /// <summary>
 /// 统一 API 响应模型。

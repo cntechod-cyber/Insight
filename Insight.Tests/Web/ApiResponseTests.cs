@@ -1,5 +1,5 @@
 using FluentAssertions;
-using Insight.Web.Models;
+using Insight.Shared.Results.Models;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;

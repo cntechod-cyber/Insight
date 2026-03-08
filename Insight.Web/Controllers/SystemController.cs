@@ -3,7 +3,9 @@ using Insight.Application.Commands;
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Queries;
+using Insight.Shared.Results.Models;
 using Insight.Shared.Results.Interfaces;
+using Insight.Web.Extensions;
 using Insight.Web.Models;
 
 namespace Insight.Web.Controllers;
@@ -46,13 +48,7 @@ public class SystemController : ControllerBase
     [HttpPost("recover")]
     public async Task<IActionResult> RecoverAsync([FromBody] RecoverSystemRequest request, CancellationToken cancellationToken)
     {
-        RecoverSystemCommand command = new()
-        {
-            AdminKey = request.AdminKey,
-            RecoveryToken = request.RecoveryToken,
-            IdempotencyKey = request.IdempotencyKey,
-            HardwareFingerprint = request.HardwareFingerprint
-        };
+        RecoverSystemCommand command = request.ToCommand();
 
         dynamic result = await _commandBus.SendAsync<RecoverSystemCommand, SystemRecoverResult>(command, cancellationToken);
         if (result is IResult<SystemRecoverResult> typedResult && typedResult.IsSuccess)

@@ -1,4 +1,4 @@
-namespace Insight.Web.Models;
+namespace Insight.Shared.Results.Models;
 
 /// <summary>
 /// 统一错误对象。
