@@ -1,5 +1,6 @@
 using FluentAssertions;
-using Insight.Web.Services;
+using Insight.Web.Services.Options;
+using Insight.Web.Services.Security;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;

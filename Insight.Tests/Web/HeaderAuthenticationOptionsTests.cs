@@ -1,5 +1,5 @@
 using FluentAssertions;
-using Insight.Web.Services;
+using Insight.Web.Services.Options;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;

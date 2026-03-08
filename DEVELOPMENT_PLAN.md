@@ -53,6 +53,7 @@
 - Outbox 队列发布器：`Insight.Web/Services/SwitchableAuditOutboxMessagePublisher.cs`
 - Outbox 队列消费者：`Insight.Web/Services/AuditOutboxMessageDispatchWorker.cs`
 - Outbox 队列说明：`docs/operations/audit-message-queue.md`
+- 核心流程基线：`docs/operations/core-flow-baseline.md`
 - CI 门禁：`.github/workflows/ci.yml`（build/test/脱敏扫描/健康探针冒烟/迁移更新/迁移回滚）
 - API 版本路由：`Insight.Web/Controllers/*Controller.cs`（`api/v1/*` + 兼容路由）
 - API 版本测试：`Insight.Tests/Controllers/ApiVersionRouteTests.cs`

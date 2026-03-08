@@ -1,6 +1,7 @@
+using Insight.Web.Services.Options;
 using Microsoft.Extensions.Options;
 
-namespace Insight.Web.Services;
+namespace Insight.Web.Services.Security;
 
 /// <summary>
 /// 启动安全配置校验器。

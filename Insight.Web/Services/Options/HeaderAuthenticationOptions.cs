@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
 
-namespace Insight.Web.Services;
+namespace Insight.Web.Services.Options;
 
 /// <summary>
 /// 请求头认证配置项。

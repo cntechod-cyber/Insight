@@ -15,6 +15,8 @@ using Insight.Infrastructure.Options;
 using Insight.Shared.UnitOfWork;
 using Insight.Web.Extensions;
 using Insight.Web.Services;
+using Insight.Web.Services.Security;
+using Insight.Web.Services.Options;
 
 /// <summary>
 /// 应用程序入口点

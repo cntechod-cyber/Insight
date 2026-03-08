@@ -1,4 +1,4 @@
-namespace Insight.Web.Services;
+namespace Insight.Web.Services.Options;
 
 /// <summary>
 /// 启动安全配置项。
