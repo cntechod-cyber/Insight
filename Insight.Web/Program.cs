@@ -55,6 +55,9 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AddHealthChecks()
     .AddCheck<StartupReadinessHealthCheck>("startup_readiness", tags: new[] { "ready" })
     .AddCheck<RabbitMqPublisherHealthCheck>("rabbitmq_publisher", tags: new[] { "ready" });
+ApiVersioningOptions apiVersioningOptions = new();
+builder.Configuration.GetSection(ApiVersioningOptions.SectionName).Bind(apiVersioningOptions);
+builder.Services.AddSingleton(apiVersioningOptions);
 GatewayRateLimitingOptions gatewayRateLimitingOptions = new();
 builder.Configuration.GetSection(GatewayRateLimitingOptions.SectionName).Bind(gatewayRateLimitingOptions);
 builder.Services.AddSingleton(gatewayRateLimitingOptions);
@@ -174,6 +177,7 @@ if (app.Environment.IsDevelopment())
 }
 // 添加路由中间件
 app.UseRouting();
+app.UseApiVersioningMiddleware();
 app.UseRateLimiter();
 // 添加 HTTP 头认证中间件
 app.UseAuthentication();

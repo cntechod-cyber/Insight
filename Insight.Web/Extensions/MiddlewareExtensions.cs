@@ -13,5 +13,12 @@ namespace Insight.Web.Extensions
         /// <param name="app">应用程序构建器</param>
         /// <returns>应用程序构建器实例</returns>
         public static IApplicationBuilder UseGlobalExceptionMiddleware(this IApplicationBuilder app) => app.UseMiddleware<GlobalExceptionMiddleware>();
+
+        /// <summary>
+        /// 使用 API 版本治理中间件。
+        /// </summary>
+        /// <param name="app">应用程序构建器。</param>
+        /// <returns>应用程序构建器实例。</returns>
+        public static IApplicationBuilder UseApiVersioningMiddleware(this IApplicationBuilder app) => app.UseMiddleware<ApiVersioningMiddleware>();
     }
 }

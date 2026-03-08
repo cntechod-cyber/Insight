@@ -29,4 +29,19 @@ public class MiddlewareExtensionsTests
 
         result.Should().BeSameAs(builder);
     }
+
+    /// <summary>
+    /// 测试 API 版本治理中间件扩展方法返回同一构建器实例。
+    /// </summary>
+    [Test]
+    public void Should_ReturnSameBuilder_When_UseApiVersioningMiddlewareCalled()
+    {
+        var services = new ServiceCollection();
+        var provider = services.BuildServiceProvider();
+        var builder = new ApplicationBuilder(provider);
+
+        var result = builder.UseApiVersioningMiddleware();
+
+        result.Should().BeSameAs(builder);
+    }
 }
