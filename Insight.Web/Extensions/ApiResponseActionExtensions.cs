@@ -43,7 +43,7 @@ public static class ApiResponseActionExtensions
     /// <returns>成功动作结果。</returns>
     public static IActionResult OkApiResponse(this ControllerBase controller, object? data = null, string message = "ok")
     {
-        return controller.Ok(ApiResponse.Ok(controller.HttpContext.TraceIdentifier, data, message));
+        return controller.Ok(ApiResponseFactory.Success(controller.HttpContext.TraceIdentifier, data, message));
     }
 
     /// <summary>
@@ -56,7 +56,7 @@ public static class ApiResponseActionExtensions
     /// <returns>错误请求动作结果。</returns>
     public static IActionResult BadRequestApiResponse(this ControllerBase controller, string message, string? code = null, IReadOnlyList<string>? errors = null)
     {
-        return controller.BadRequest(ApiResponse.Fail(controller.HttpContext.TraceIdentifier, message, code, errors));
+        return controller.BadRequest(ApiResponseFactory.Failure(controller.HttpContext.TraceIdentifier, message, code, errors));
     }
 
     /// <summary>
@@ -68,6 +68,6 @@ public static class ApiResponseActionExtensions
     /// <returns>未找到动作结果。</returns>
     public static IActionResult NotFoundApiResponse(this ControllerBase controller, string message, string? code = null)
     {
-        return controller.NotFound(ApiResponse.Fail(controller.HttpContext.TraceIdentifier, message, code));
+        return controller.NotFound(ApiResponseFactory.Failure(controller.HttpContext.TraceIdentifier, message, code));
     }
 }
