@@ -1,9 +1,14 @@
 using FluentAssertions;
 using Insight.Application.Queries;
 using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Options;
+using Insight.Infrastructure.Services;
 using Insight.Infrastructure.Services.Handlers;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
+using Moq;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
 
@@ -28,7 +33,7 @@ public class GetLicenseQueryHandlerTests
             HardwareFingerprint = "hw-001"
         });
         await dbContext.SaveChangesAsync();
-        var handler = new GetLicenseQueryHandler(dbContext);
+        var handler = new GetLicenseQueryHandler(dbContext, CreateLicenseQueryCache());
 
         var result = await handler.HandleAsync(new GetLicenseQuery { LicenseKey = "LIC-001" }, CancellationToken.None);
 
@@ -44,7 +49,7 @@ public class GetLicenseQueryHandlerTests
             .UseInMemoryDatabase("get-license-query-missing")
             .Options;
         await using var dbContext = new AppDbContext(options);
-        var handler = new GetLicenseQueryHandler(dbContext);
+        var handler = new GetLicenseQueryHandler(dbContext, CreateLicenseQueryCache());
 
         var result = await handler.HandleAsync(new GetLicenseQuery { LicenseKey = "LIC-404" }, CancellationToken.None);
 
@@ -59,11 +64,19 @@ public class GetLicenseQueryHandlerTests
             .UseInMemoryDatabase("get-license-query-invalid")
             .Options;
         await using var dbContext = new AppDbContext(options);
-        var handler = new GetLicenseQueryHandler(dbContext);
+        var handler = new GetLicenseQueryHandler(dbContext, CreateLicenseQueryCache());
 
         var result = await handler.HandleAsync(new GetLicenseQuery { LicenseKey = string.Empty }, CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
         result.ErrorCode.Should().Be("LICENSE_KEY_REQUIRED");
+    }
+
+    private static LicenseQueryCacheService CreateLicenseQueryCache()
+    {
+        return new LicenseQueryCacheService(
+            new MemoryCache(new MemoryCacheOptions()),
+            new CachingProviderSettings(),
+            new Mock<ILogger<LicenseQueryCacheService>>().Object);
     }
 }

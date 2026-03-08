@@ -48,6 +48,7 @@ public static class ServiceCollectionExtensions
         // 注册缓存相关服务
         services.AddSingleton<MemoryCacheService>();
         services.AddSingleton<ICacheService, SwitchableCacheService>();
+        services.AddSingleton<ILicenseQueryCache, LicenseQueryCacheService>();
         services.AddSingleton<InMemoryFeatureFlagService>();
         services.AddSingleton<IFeatureFlagService, SwitchableFeatureFlagService>();
 
@@ -78,6 +79,7 @@ public static class ServiceCollectionExtensions
         {
             services.AddSingleton<IConnectionMultiplexer>(_ =>
                 ConnectionMultiplexer.Connect(cachingProviderSettings.RedisConnectionString));
+            services.AddSingleton<IRedisCacheService, RedisCacheService>();
             services.AddSingleton<IRedisDistributedLock, RedisDistributedLock>();
         }
         services.AddSingleton<IDistributedLock, SwitchableDistributedLock>();

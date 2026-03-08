@@ -1,3 +1,12 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Microsoft.OpenApi.Models;
+using OpenTelemetry.Exporter;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 using Insight.Application.Behaviors;
 using Insight.Application.Extensions;
 using Insight.Application.Interfaces;
@@ -11,14 +20,6 @@ using Insight.Web.Services.Filters;
 using Insight.Web.Services.HealthChecks;
 using Insight.Web.Services.Options;
 using Insight.Web.Services.Security;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
-using Microsoft.OpenApi.Models;
-using OpenTelemetry.Metrics;
-using OpenTelemetry.Resources;
-using OpenTelemetry.Trace;
-using System.Threading.RateLimiting;
 
 /// <summary>
 /// 应用程序入口点
@@ -84,10 +85,34 @@ if (openTelemetryOptions.Enabled)
         {
             tracerProviderBuilder
                 .AddAspNetCoreInstrumentation()
-                .AddHttpClientInstrumentation();
+                .AddHttpClientInstrumentation()
+                .SetSampler(new ParentBasedSampler(new TraceIdRatioBasedSampler(
+                    openTelemetryOptions.TraceSamplingRatio >= 0d && openTelemetryOptions.TraceSamplingRatio <= 1d
+                        ? openTelemetryOptions.TraceSamplingRatio
+                        : 1d)));
             if (openTelemetryOptions.UseConsoleExporter)
             {
                 tracerProviderBuilder.AddConsoleExporter();
+            }
+
+            if (openTelemetryOptions.UseOtlpExporter)
+            {
+                tracerProviderBuilder.AddOtlpExporter(options =>
+                {
+                    options.Endpoint = new Uri(openTelemetryOptions.OtlpEndpoint);
+                    options.Protocol = string.Equals(openTelemetryOptions.OtlpProtocol, "http/protobuf", StringComparison.OrdinalIgnoreCase)
+                        ? OtlpExportProtocol.HttpProtobuf
+                        : OtlpExportProtocol.Grpc;
+                });
+            }
+
+            if (openTelemetryOptions.UseJaegerExporter)
+            {
+                tracerProviderBuilder.AddJaegerExporter(options =>
+                {
+                    options.AgentHost = openTelemetryOptions.JaegerHost;
+                    options.AgentPort = openTelemetryOptions.JaegerPort;
+                });
             }
         });
     }
@@ -100,10 +125,22 @@ if (openTelemetryOptions.Enabled)
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
                 .AddRuntimeInstrumentation()
-                .AddMeter("Insight.RabbitMqPublisher");
+                .AddMeter("Insight.RabbitMqPublisher")
+                .AddMeter("Insight.Cache");
             if (openTelemetryOptions.UseConsoleExporter)
             {
                 meterProviderBuilder.AddConsoleExporter();
+            }
+
+            if (openTelemetryOptions.UseOtlpExporter)
+            {
+                meterProviderBuilder.AddOtlpExporter(options =>
+                {
+                    options.Endpoint = new Uri(openTelemetryOptions.OtlpEndpoint);
+                    options.Protocol = string.Equals(openTelemetryOptions.OtlpProtocol, "http/protobuf", StringComparison.OrdinalIgnoreCase)
+                        ? OtlpExportProtocol.HttpProtobuf
+                        : OtlpExportProtocol.Grpc;
+                });
             }
         });
     }

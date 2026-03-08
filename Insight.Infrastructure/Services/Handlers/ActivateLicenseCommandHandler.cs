@@ -1,7 +1,9 @@
 using Insight.Application.Commands;
 using Insight.Application.Interfaces;
+using Insight.Application.Models;
 using Insight.Application.Validation;
 using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Interfaces;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Insight.Shared.Repositories.Interfaces;
@@ -21,16 +23,28 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
     /// 应用数据库上下文。
     /// </summary>
     private readonly AppDbContext _dbContext;
+
+    /// <summary>
+    /// 授权仓储。
+    /// </summary>
     private readonly IRepository<License, int> _licenseRepository;
+
+    /// <summary>
+    /// 授权查询缓存服务。
+    /// </summary>
+    private readonly ILicenseQueryCache? _licenseQueryCache;
 
     /// <summary>
     /// 初始化授权激活命令处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
-    public ActivateLicenseCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
+    /// <param name="unitOfWork">工作单元。</param>
+    /// <param name="licenseQueryCache">授权查询缓存服务。</param>
+    public ActivateLicenseCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, ILicenseQueryCache? licenseQueryCache = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _licenseRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<License, int>();
+        _licenseQueryCache = licenseQueryCache;
     }
 
     /// <summary>
@@ -105,6 +119,17 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
             license.LicenseKey,
             license.Status.ToString(),
             license.ActivatedAt ?? utcNow);
+        if (_licenseQueryCache != null)
+        {
+            LicenseSummary summary = new(
+                license.Id,
+                license.LicenseKey,
+                license.Status.ToString(),
+                license.ActivatedAt,
+                license.ExpiresAt,
+                license.HardwareFingerprint);
+            await _licenseQueryCache.MarkExistingAsync(summary, cancellationToken);
+        }
 
         return Result<LicenseActivationResult>.Success(result);
     }

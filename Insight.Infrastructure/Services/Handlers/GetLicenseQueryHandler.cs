@@ -2,6 +2,7 @@ using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Queries;
 using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
 using Microsoft.EntityFrameworkCore;
@@ -13,18 +14,17 @@ namespace Insight.Infrastructure.Services.Handlers;
 /// </summary>
 public sealed class GetLicenseQueryHandler : IQueryHandler<GetLicenseQuery, LicenseSummary>
 {
-    /// <summary>
-    /// 应用数据库上下文。
-    /// </summary>
     private readonly AppDbContext _dbContext;
+    private readonly ILicenseQueryCache _licenseQueryCache;
 
     /// <summary>
     /// 初始化授权查询处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
-    public GetLicenseQueryHandler(AppDbContext dbContext)
+    public GetLicenseQueryHandler(AppDbContext dbContext, ILicenseQueryCache licenseQueryCache)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+        _licenseQueryCache = licenseQueryCache ?? throw new ArgumentNullException(nameof(licenseQueryCache));
     }
 
     /// <summary>
@@ -41,21 +41,32 @@ public sealed class GetLicenseQueryHandler : IQueryHandler<GetLicenseQuery, Lice
         }
 
         string normalizedKey = query.LicenseKey.Trim();
-        var license = await _dbContext.Licenses
-            .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.LicenseKey == normalizedKey, cancellationToken);
-        if (license == null)
+        LicenseSummary? summary = await _licenseQueryCache.GetOrLoadAsync(
+            normalizedKey,
+            async ct =>
+            {
+                var license = await _dbContext.Licenses
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.LicenseKey == normalizedKey, ct);
+                if (license == null)
+                {
+                    return null;
+                }
+
+                return new LicenseSummary(
+                    license.Id,
+                    license.LicenseKey,
+                    license.Status.ToString(),
+                    license.ActivatedAt,
+                    license.ExpiresAt,
+                    license.HardwareFingerprint);
+            },
+            cancellationToken);
+        if (summary == null)
         {
             return Result<LicenseSummary>.Success(null);
         }
 
-        LicenseSummary summary = new(
-            license.Id,
-            license.LicenseKey,
-            license.Status.ToString(),
-            license.ActivatedAt,
-            license.ExpiresAt,
-            license.HardwareFingerprint);
         return Result<LicenseSummary>.Success(summary);
     }
 }
