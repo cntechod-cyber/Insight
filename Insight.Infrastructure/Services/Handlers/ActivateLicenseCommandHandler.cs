@@ -45,6 +45,11 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
             return Result<LicenseActivationResult>.Fail("授权码不能为空。", "LICENSE_KEY_REQUIRED");
         }
 
+        if (string.IsNullOrWhiteSpace(command.HardwareFingerprint))
+        {
+            return Result<LicenseActivationResult>.Fail("硬件指纹不能为空。", "HARDWARE_FINGERPRINT_REQUIRED");
+        }
+
         string normalizedLicenseKey = command.LicenseKey.Trim();
         string fingerprint = command.HardwareFingerprint.Trim();
         DateTime utcNow = DateTime.UtcNow;

@@ -1,6 +1,6 @@
 using Insight.Application.Interfaces;
 
-namespace Insight.Web.Services;
+namespace Insight.Web.Services.Context;
 
 /// <summary>
 /// 基于 HTTP 请求上下文读取客户端 IP 的访问器。

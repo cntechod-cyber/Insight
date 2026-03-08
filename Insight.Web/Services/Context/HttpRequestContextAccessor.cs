@@ -1,6 +1,6 @@
 using Insight.Application.Interfaces;
 
-namespace Insight.Web.Services;
+namespace Insight.Web.Services.Context;
 
 /// <summary>
 /// HTTP 请求上下文访问器实现。

@@ -1,5 +1,5 @@
 using FluentAssertions;
-using Insight.Web.Services;
+using Insight.Web.Services.Filters;
 using Microsoft.OpenApi.Models;
 using NUnit.Framework;
 

@@ -3,7 +3,7 @@ using Insight.Application.Interfaces;
 using Insight.Application.Models.Integrity;
 using Insight.Infrastructure.Data;
 using Insight.Shared.Cache.Interfaces;
-using Insight.Web.Services;
+using Insight.Web.Services.HealthChecks;
 using Insight.Web.Services.Options;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;

@@ -1,4 +1,4 @@
-namespace Insight.Web.Services;
+namespace Insight.Web.Services.Context;
 
 /// <summary>
 /// 客户端 IP 解析器。

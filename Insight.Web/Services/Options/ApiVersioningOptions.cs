@@ -1,4 +1,4 @@
-namespace Insight.Web.Services;
+namespace Insight.Web.Services.Options;
 
 /// <summary>
 /// API 版本治理配置项。

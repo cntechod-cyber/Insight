@@ -1,4 +1,4 @@
-namespace Insight.Web.Services;
+namespace Insight.Web.Services.Options;
 
 /// <summary>
 /// 网关层限流配置项。

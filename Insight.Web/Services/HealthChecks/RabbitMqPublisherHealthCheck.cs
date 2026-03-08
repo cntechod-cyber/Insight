@@ -3,7 +3,7 @@ using Insight.Infrastructure.Options;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 
-namespace Insight.Web.Services;
+namespace Insight.Web.Services.HealthChecks;
 
 /// <summary>
 /// RabbitMQ 发布器健康检查实现。

@@ -1,5 +1,5 @@
 using Insight.Shared.Results.Models;
-using Insight.Web.Services;
+using Insight.Web.Services.Options;
 using System.Text.RegularExpressions;
 
 namespace Insight.Web.Middleware;

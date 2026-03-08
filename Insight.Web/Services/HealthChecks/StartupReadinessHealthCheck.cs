@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 
-namespace Insight.Web.Services;
+namespace Insight.Web.Services.HealthChecks;
 
 /// <summary>
 /// 启动就绪健康检查，验证关键依赖是否满足服务就绪条件。

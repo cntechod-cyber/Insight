@@ -1,7 +1,7 @@
 using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.SwaggerGen;
 
-namespace Insight.Web.Services;
+namespace Insight.Web.Services.Filters;
 
 public sealed class SwaggerHeaderOperationFilter : IOperationFilter
 {

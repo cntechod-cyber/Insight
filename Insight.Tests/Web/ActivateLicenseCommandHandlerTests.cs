@@ -77,6 +77,30 @@ public class ActivateLicenseCommandHandlerTests
         result.ErrorCode.Should().Be("LICENSE_HARDWARE_MISMATCH");
     }
 
+    [Test]
+    public async Task Should_ReturnFailedResult_When_HardwareFingerprintIsEmpty()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        var handler = new ActivateLicenseCommandHandler(context, new global::Insight.Infrastructure.UnitOfWork.UnitOfWork(context));
+        var command = new ActivateLicenseCommand
+        {
+            LicenseKey = "LIC-003",
+            HardwareFingerprint = " ",
+            IdempotencyKey = "lic-3"
+        };
+
+        var result = await ExecuteWithTransactionAsync(context, handler, command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("HARDWARE_FINGERPRINT_REQUIRED");
+    }
+
     private static async Task<IResult<LicenseActivationResult>> ExecuteWithTransactionAsync(AppDbContext context, ActivateLicenseCommandHandler handler, ActivateLicenseCommand command, CancellationToken cancellationToken)
     {
         var logger = new Mock<ILogger<TransactionBehavior<ActivateLicenseCommand, IResult<LicenseActivationResult>>>>();

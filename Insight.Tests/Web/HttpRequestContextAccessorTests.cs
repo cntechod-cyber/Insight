@@ -1,5 +1,5 @@
 using FluentAssertions;
-using Insight.Web.Services;
+using Insight.Web.Services.Context;
 using Microsoft.AspNetCore.Http;
 using NUnit.Framework;
 using System.Security.Claims;
