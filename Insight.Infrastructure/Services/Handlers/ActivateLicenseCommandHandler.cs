@@ -7,7 +7,7 @@ using Insight.Models.Enums;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
 
-namespace Insight.Web.Services;
+namespace Insight.Infrastructure.Services.Handlers;
 
 /// <summary>
 /// 授权激活命令处理器。
@@ -29,11 +29,11 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
     }
 
     /// <summary>
-    /// 执行授权激活命令。
+    /// 处理授权激活命令并返回激活结果。
     /// </summary>
-    /// <param name="command">激活命令。</param>
+    /// <param name="command">授权激活命令。</param>
     /// <param name="cancellationToken">取消令牌。</param>
-    /// <returns>激活处理结果。</returns>
+    /// <returns>授权激活处理结果。</returns>
     public async Task<IResult<LicenseActivationResult>> HandleAsync(ActivateLicenseCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.LicenseKey))

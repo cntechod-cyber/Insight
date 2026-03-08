@@ -4,7 +4,7 @@ using Insight.Application.Queries;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
 
-namespace Insight.Web.Services;
+namespace Insight.Infrastructure.Services.Handlers;
 
 /// <summary>
 /// 功能开关查询处理器。
@@ -26,11 +26,11 @@ public class GetFeatureFlagQueryHandler : IQueryHandler<GetFeatureFlagQuery, Fea
     }
 
     /// <summary>
-    /// 处理功能开关查询请求。
+    /// 处理功能开关查询并返回开关值。
     /// </summary>
-    /// <param name="query">查询参数。</param>
+    /// <param name="query">功能开关查询参数。</param>
     /// <param name="cancellationToken">取消令牌。</param>
-    /// <returns>查询结果。</returns>
+    /// <returns>功能开关查询结果。</returns>
     public async Task<IResult<FeatureFlagValue>> HandleAsync(GetFeatureFlagQuery query, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(query.FlagName))

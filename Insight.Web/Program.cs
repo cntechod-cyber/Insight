@@ -8,21 +8,13 @@ using System.Threading.RateLimiting;
 using Insight.Application.Behaviors;
 using Insight.Application.Extensions;
 using Insight.Application.Interfaces;
+using Insight.Application.Models.Integrity;
 using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Extensions;
 using Insight.Infrastructure.Options;
-using Insight.Infrastructure.Services;
-using Insight.Infrastructure.Transaction;
-using Insight.Shared.Cache.Implementations;
-using Insight.Shared.Cache.Interfaces;
 using Insight.Shared.UnitOfWork;
 using Insight.Web.Extensions;
 using Insight.Web.Services;
-using Insight.Infrastructure.Services.Messaging;
-using Insight.Infrastructure.Services.BackgroundJobs;
-using Insight.Infrastructure.Interfaces;
-using Insight.Infrastructure.Services.Security;
-using Insight.Infrastructure.Services.Integrity;
-using Insight.Application.Models.Integrity;
 
 /// <summary>
 /// 应用程序入口点
@@ -96,33 +88,11 @@ builder.Services.AddRateLimiter(options =>
 });
 // 添加 HTTP 上下文访问器服务
 builder.Services.AddHttpContextAccessor();
-// 添加内存缓存服务
-builder.Services.AddMemoryCache();
-// 绑定缓存提供程序设置
-CachingProviderSettings cachingProviderSettings = new();
-builder.Configuration.GetSection("Caching").Bind(cachingProviderSettings);
-builder.Services.AddSingleton(cachingProviderSettings);
-// 绑定功能开关设置
-FeatureFlagSettings featureFlagSettings = new();
-// 绑定功能开关设置
-builder.Configuration.GetSection("FeatureFlags").Bind(featureFlagSettings);
-// 添加功能开关服务
-builder.Services.AddSingleton(featureFlagSettings);
-// 添加缓存服务
-builder.Services.AddSingleton<MemoryCacheService>();
-// 添加可切换缓存服务
-builder.Services.AddSingleton<ICacheService, SwitchableCacheService>();
-// 添加功能开关服务
-builder.Services.AddSingleton<InMemoryFeatureFlagService>();
-// 添加功能开关服务
-builder.Services.AddSingleton<IFeatureFlagService, SwitchableFeatureFlagService>();
 // 添加请求上下文访问器服务
 builder.Services.AddScoped<IRequestContextAccessor, HttpRequestContextAccessor>();
 builder.Services.AddScoped<IClientIpAccessor, HttpClientIpAccessor>();
 // 绑定 HTTP 头认证选项
 builder.Services.Configure<HeaderAuthenticationOptions>(builder.Configuration.GetSection(HeaderAuthenticationOptions.SectionName));
-builder.Services.Configure<FileIntegrityBaselineOptions>(builder.Configuration.GetSection(FileIntegrityBaselineOptions.SectionName));
-builder.Services.AddSingleton<IFileIntegrityChecker, FileIntegrityChecker>();
 // 添加 HTTP 头认证服务
 builder.Services
     .AddAuthentication(options =>
@@ -133,38 +103,8 @@ builder.Services
     .AddScheme<HeaderAuthenticationOptions, HeaderAuthenticationHandler>(HeaderAuthenticationOptions.SchemeName, _ => { });
 builder.Services.AddAuthorization();
 // 添加应用服务
-builder.Services.AddApplicationServices(typeof(Program).Assembly, typeof(ServiceCollectionExtensions).Assembly);
-// 添加数据库上下文服务
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=insight.db";
-// 添加审计 Outbox 选项
-builder.Services.Configure<AuditOutboxOptions>(builder.Configuration.GetSection("AuditOutbox"));
-builder.Services.Configure<AuditMessageQueueOptions>(builder.Configuration.GetSection(AuditMessageQueueOptions.SectionName));
-// 添加数据库上下文服务
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(connectionString));
-// 添加事务管理器服务
-builder.Services.AddScoped<ITransactionManager, TransactionManager>();
-// 添加管理员密钥校验服务
-builder.Services.AddScoped<IAdminKeyService, AdminKeyService>();
-// 添加失败计数器服务（默认内存实现）
-builder.Services.AddSingleton<IFailureCounter, InMemoryFailureCounter>();
-// 添加分布式锁服务（默认内存实现）
-builder.Services.AddSingleton<InMemoryDistributedLock>();
-builder.Services.AddSingleton<IDistributedLock, SwitchableDistributedLock>();
-// 添加审计 Outbox 写入器服务
-builder.Services.AddScoped<IAuditOutboxWriter, EfAuditOutboxWriter>();
-builder.Services.AddSingleton<InMemoryAuditOutboxMessageQueue>();
-builder.Services.AddSingleton<IAuditOutboxMessageConsumer>(serviceProvider =>
-    serviceProvider.GetRequiredService<InMemoryAuditOutboxMessageQueue>());
-builder.Services.AddSingleton<IRabbitMqPublisherTelemetry, RabbitMqPublisherTelemetry>();
-builder.Services.AddSingleton<IRabbitMqPublishExecutor, RabbitMqPublishExecutor>();
-builder.Services.AddSingleton<IRabbitMqAuditOutboxMessagePublisher, RabbitMqAuditOutboxMessagePublisher>();
-builder.Services.AddSingleton<IAuditOutboxMessagePublisher, SwitchableAuditOutboxMessagePublisher>();
-// 添加审计 Outbox 处理器服务
-builder.Services.AddScoped<AuditOutboxProcessor>();
-// 添加审计 Outbox 工作服务
-builder.Services.AddHostedService<AuditOutboxWorker>();
-builder.Services.AddHostedService<AuditOutboxMessageDispatchWorker>();
+builder.Services.AddApplicationServices(typeof(ICommandBus).Assembly, typeof(AppDbContext).Assembly);
+builder.Services.AddInfrastructureServices(builder.Configuration);
 // 添加管道行为服务
 // 认证行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthenticationBehavior<,>));

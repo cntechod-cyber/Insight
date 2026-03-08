@@ -4,7 +4,7 @@ using Insight.Application.Queries;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
-using Insight.Web.Services;
+using Insight.Infrastructure.Services.Handlers;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
 

@@ -6,7 +6,7 @@ using Insight.Models.Entities;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
 
-namespace Insight.Web.Services;
+namespace Insight.Infrastructure.Services.Handlers;
 
 /// <summary>
 /// 系统恢复命令处理器。
@@ -22,12 +22,10 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
     /// 恢复流程锁租约时长。
     /// </summary>
     private static readonly TimeSpan RecoverFlowLockExpiry = TimeSpan.FromSeconds(15);
-
     /// <summary>
     /// 恢复流程锁最大等待时长。
     /// </summary>
     private static readonly TimeSpan RecoverFlowLockWaitTime = TimeSpan.FromSeconds(2);
-
     /// <summary>
     /// 恢复流程锁重试间隔。
     /// </summary>
@@ -37,17 +35,14 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
     /// 应用数据库上下文。
     /// </summary>
     private readonly AppDbContext _dbContext;
-
     /// <summary>
     /// 管理员密钥校验服务。
     /// </summary>
     private readonly IAdminKeyService _adminKeyService;
-
     /// <summary>
     /// 失败计数器。
     /// </summary>
     private readonly IFailureCounter _failureCounter;
-
     /// <summary>
     /// 分布式锁服务。
     /// </summary>
@@ -59,7 +54,7 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="adminKeyService">管理员密钥校验服务。</param>
     /// <param name="failureCounter">失败计数器。</param>
-    /// <param name="distributedLock">分布式锁。</param>
+    /// <param name="distributedLock">分布式锁服务。</param>
     public RecoverSystemCommandHandler(AppDbContext dbContext, IAdminKeyService adminKeyService, IFailureCounter failureCounter, IDistributedLock distributedLock)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
@@ -69,11 +64,11 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
     }
 
     /// <summary>
-    /// 执行系统恢复命令。
+    /// 处理系统恢复命令并返回恢复结果。
     /// </summary>
-    /// <param name="command">恢复命令。</param>
+    /// <param name="command">系统恢复命令。</param>
     /// <param name="cancellationToken">取消令牌。</param>
-    /// <returns>恢复处理结果。</returns>
+    /// <returns>系统恢复处理结果。</returns>
     public async Task<IResult<SystemRecoverResult>> HandleAsync(RecoverSystemCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.AdminKey))
@@ -161,6 +156,13 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
         return Result<SystemRecoverResult>.Success(result);
     }
 
+    /// <summary>
+    /// 消耗恢复令牌，确保同一令牌只能被使用一次。
+    /// </summary>
+    /// <param name="normalizedToken">标准化后的恢复令牌。</param>
+    /// <param name="utcNow">当前 UTC 时间。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>令牌是否成功被消耗。</returns>
     private async Task<bool> ConsumeRecoveryTokenAsync(string normalizedToken, DateTime utcNow, CancellationToken cancellationToken)
     {
         if (!string.Equals(_dbContext.Database.ProviderName, "Microsoft.EntityFrameworkCore.InMemory", StringComparison.Ordinal))

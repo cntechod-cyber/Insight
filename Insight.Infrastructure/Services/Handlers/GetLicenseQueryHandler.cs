@@ -6,7 +6,7 @@ using Insight.Infrastructure.Data;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
 
-namespace Insight.Web.Services;
+namespace Insight.Infrastructure.Services.Handlers;
 
 /// <summary>
 /// 授权查询处理器。
@@ -14,25 +14,25 @@ namespace Insight.Web.Services;
 public sealed class GetLicenseQueryHandler : IQueryHandler<GetLicenseQuery, LicenseSummary>
 {
     /// <summary>
-    /// 数据库上下文。
+    /// 应用数据库上下文。
     /// </summary>
     private readonly AppDbContext _dbContext;
 
     /// <summary>
     /// 初始化授权查询处理器实例。
     /// </summary>
-    /// <param name="dbContext">数据库上下文</param>
+    /// <param name="dbContext">应用数据库上下文。</param>
     public GetLicenseQueryHandler(AppDbContext dbContext)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
     }
 
     /// <summary>
-    /// 处理授权查询请求。
+    /// 处理授权查询并返回授权摘要。
     /// </summary>
-    /// <param name="query">查询参数</param>
-    /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>查询结果</returns>
+    /// <param name="query">授权查询参数。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>授权查询结果。</returns>
     public async Task<IResult<LicenseSummary>> HandleAsync(GetLicenseQuery query, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(query.LicenseKey))

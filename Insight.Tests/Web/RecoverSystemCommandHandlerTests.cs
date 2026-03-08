@@ -7,7 +7,7 @@ using Insight.Infrastructure.Services;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
 using Insight.Shared.Results.Interfaces;
-using Insight.Web.Services;
+using Insight.Infrastructure.Services.Handlers;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;

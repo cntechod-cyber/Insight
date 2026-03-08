@@ -1,7 +1,7 @@
 using FluentAssertions;
 using Insight.Application.Interfaces;
 using Insight.Application.Queries;
-using Insight.Web.Services;
+using Insight.Infrastructure.Services.Handlers;
 using Moq;
 using NUnit.Framework;
 

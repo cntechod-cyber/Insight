@@ -56,7 +56,8 @@ public class HealthEndpointIntegrationTests
                 {
                     Dictionary<string, string?> values = new()
                     {
-                        ["Authentication:ApiKey"] = "integration-test-api-key"
+                        ["Authentication:ApiKey"] = "integration-test-api-key",
+                        ["FileIntegrityBaseline:Enabled"] = "false"
                     };
                     configurationBuilder.AddInMemoryCollection(values);
                 });

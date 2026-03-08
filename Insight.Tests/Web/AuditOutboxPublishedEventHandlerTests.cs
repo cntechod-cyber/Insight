@@ -1,5 +1,5 @@
 using FluentAssertions;
-using Insight.Web.Services;
+using Insight.Infrastructure.Services.EventHandlers;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;

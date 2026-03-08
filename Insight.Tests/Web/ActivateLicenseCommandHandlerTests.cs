@@ -6,7 +6,7 @@ using Insight.Infrastructure.Transaction;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Insight.Shared.Results.Interfaces;
-using Insight.Web.Services;
+using Insight.Infrastructure.Services.Handlers;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
