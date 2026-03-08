@@ -1,14 +1,12 @@
 // @file authorization-behavior-tests.cs
 // @description 授权行为单元测试。
 
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.Extensions.Logging;
 using FluentAssertions;
-using Moq;
-using NUnit.Framework;
 using Insight.Application.Behaviors;
 using Insight.Application.Interfaces;
+using Microsoft.Extensions.Logging;
+using Moq;
+using NUnit.Framework;
 
 namespace Insight.Tests.Behaviors;
 

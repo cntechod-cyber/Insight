@@ -1,10 +1,9 @@
 using FluentAssertions;
-using Insight.Application.Models;
 using Insight.Application.Queries;
 using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Services.Handlers;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
-using Insight.Infrastructure.Services.Handlers;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
 

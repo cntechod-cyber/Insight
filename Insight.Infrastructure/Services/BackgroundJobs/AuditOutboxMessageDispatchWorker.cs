@@ -1,7 +1,7 @@
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using Insight.Application.Interfaces;
 using Insight.Application.Models.Outbox;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Insight.Infrastructure.Services.BackgroundJobs;
 

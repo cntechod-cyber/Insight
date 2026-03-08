@@ -1,9 +1,9 @@
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Insight.Application.Interfaces;
 using Insight.Application.Models.Outbox;
 using Insight.Infrastructure.Interfaces;
 using Insight.Infrastructure.Options;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Insight.Infrastructure.Services.Messaging;
 

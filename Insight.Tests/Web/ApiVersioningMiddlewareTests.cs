@@ -1,9 +1,6 @@
 // @file api-versioning-middleware-tests.cs
 // @description API 版本治理中间件单元测试。
 
-using System.IO;
-using System.Text;
-using System.Text.Json;
 using FluentAssertions;
 using Insight.Shared.Results.Models;
 using Insight.Web.Middleware;
@@ -12,6 +9,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
+using System.Text;
+using System.Text.Json;
 
 namespace Insight.Tests.Web;
 

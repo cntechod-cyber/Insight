@@ -1,18 +1,14 @@
 // @file data-validation-behavior-tests.cs
 // @description 数据验证行为单元测试。
 
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.Extensions.Logging;
 using FluentAssertions;
-using Moq;
-using NUnit.Framework;
 using Insight.Application.Behaviors;
 using Insight.Application.Interfaces;
-using Insight.Application.Validation;
 using Insight.Application.Validation.Interfaces;
-using Insight.Application.Validation.Models;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Moq;
+using NUnit.Framework;
 
 namespace Insight.Tests.Behaviors;
 

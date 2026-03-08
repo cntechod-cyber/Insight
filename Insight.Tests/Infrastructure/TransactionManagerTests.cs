@@ -1,15 +1,12 @@
 // @file transaction-manager-tests.cs
 // @description 事务管理器单元测试。
 
-using System;
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
 using FluentAssertions;
-using NUnit.Framework;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Transaction;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using NUnit.Framework;
 
 namespace Insight.Tests.Infrastructure;
 

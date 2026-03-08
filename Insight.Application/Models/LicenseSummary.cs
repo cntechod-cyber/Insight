@@ -9,4 +9,4 @@ namespace Insight.Application.Models;
 /// <param name="ActivatedAtUtc">激活时间（UTC）</param>
 /// <param name="ExpiresAtUtc">过期时间（UTC）</param>
 /// <param name="HardwareFingerprint">绑定硬件指纹</param>
-public sealed record LicenseSummary(int LicenseId,string LicenseKey,string Status,DateTime? ActivatedAtUtc,DateTime ExpiresAtUtc,string? HardwareFingerprint);
+public sealed record LicenseSummary(int LicenseId, string LicenseKey, string Status, DateTime? ActivatedAtUtc, DateTime ExpiresAtUtc, string? HardwareFingerprint);

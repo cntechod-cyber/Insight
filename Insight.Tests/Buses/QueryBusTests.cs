@@ -1,16 +1,13 @@
 // @file query-bus-tests.cs
 // @description 查询总线单元测试。
 
-using System;
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.Extensions.DependencyInjection;
 using FluentAssertions;
-using Moq;
-using NUnit.Framework;
 using Insight.Application.Interfaces;
 using Insight.Application.Services;
 using Insight.Shared.Results.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using NUnit.Framework;
 
 namespace Insight.Tests.Buses;
 

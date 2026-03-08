@@ -1,12 +1,12 @@
 using FluentAssertions;
+using Insight.Infrastructure.Interfaces;
+using Insight.Infrastructure.Options;
+using Insight.Infrastructure.Services.Messaging;
 using Insight.Web.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 using NUnit.Framework;
-using Insight.Infrastructure.Options;
-using Insight.Infrastructure.Interfaces;
-using Insight.Infrastructure.Services.Messaging;
 
 namespace Insight.Tests.Web;
 

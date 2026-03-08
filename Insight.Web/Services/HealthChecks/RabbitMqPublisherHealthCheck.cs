@@ -1,7 +1,7 @@
+using Insight.Infrastructure.Interfaces;
+using Insight.Infrastructure.Options;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
-using Insight.Infrastructure.Options;
-using Insight.Infrastructure.Interfaces;
 
 namespace Insight.Web.Services;
 

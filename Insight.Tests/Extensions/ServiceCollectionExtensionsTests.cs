@@ -1,12 +1,12 @@
 // @file service-collection-extensions-tests.cs
 // @description 应用服务注册扩展测试。
 
-using Microsoft.Extensions.DependencyInjection;
 using FluentAssertions;
-using NUnit.Framework;
 using Insight.Application.Extensions;
 using Insight.Application.Interfaces;
 using Insight.Shared.Events.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
+using NUnit.Framework;
 
 namespace Insight.Tests.Extensions;
 

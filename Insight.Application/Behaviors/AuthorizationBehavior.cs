@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using Insight.Application.Interfaces;
+using Microsoft.Extensions.Logging;
 
 namespace Insight.Application.Behaviors;
 

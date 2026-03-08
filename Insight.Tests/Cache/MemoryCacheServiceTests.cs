@@ -13,7 +13,7 @@ namespace Insight.Tests.Cache;
 /// </summary>
 public class MemoryCacheServiceTests : Shared.TestBase
 {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    /// <summary>
+    /// <summary>
     /// 被测缓存服务实例。
     /// </summary>
     private ICacheService _cacheService = null!;

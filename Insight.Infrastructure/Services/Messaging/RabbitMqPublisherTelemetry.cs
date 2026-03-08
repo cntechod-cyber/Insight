@@ -1,5 +1,5 @@
-using System.Diagnostics.Metrics;
 using Insight.Infrastructure.Interfaces;
+using System.Diagnostics.Metrics;
 
 namespace Insight.Infrastructure.Services.Messaging;
 /// <summary>

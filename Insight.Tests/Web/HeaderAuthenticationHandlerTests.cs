@@ -1,5 +1,3 @@
-using System.Security.Claims;
-using System.Text.Encodings.Web;
 using FluentAssertions;
 using Insight.Web.Services;
 using Insight.Web.Services.Options;
@@ -9,6 +7,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
 
 namespace Insight.Tests.Web;
 

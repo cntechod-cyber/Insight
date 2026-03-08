@@ -1,6 +1,5 @@
 using Insight.Infrastructure.Data;
 using Insight.Shared.UnitOfWork;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Insight.Infrastructure.Transaction

@@ -1,8 +1,8 @@
-using System.Security.Claims;
 using FluentAssertions;
 using Insight.Web.Services;
 using Microsoft.AspNetCore.Http;
 using NUnit.Framework;
+using System.Security.Claims;
 
 namespace Insight.Tests.Web;
 

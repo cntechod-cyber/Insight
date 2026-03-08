@@ -1,15 +1,13 @@
-using System.Security.Cryptography;
-using System.Text.Json;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Options;
 using FluentAssertions;
-using Moq;
-using NUnit.Framework;
-using Insight.Web.Services;
-using Insight.Infrastructure.Services.Integrity;
 using Insight.Application.Models.Integrity;
 using Insight.Infrastructure.Options;
+using Insight.Infrastructure.Services.Integrity;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using Moq;
+using NUnit.Framework;
+using System.Security.Cryptography;
+using System.Text.Json;
 
 namespace Insight.Tests.Web;
 

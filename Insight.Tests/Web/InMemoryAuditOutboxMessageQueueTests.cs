@@ -1,8 +1,7 @@
 using FluentAssertions;
-using Insight.Web.Services;
-using NUnit.Framework;
-using Insight.Infrastructure.Services.Messaging;
 using Insight.Application.Models.Outbox;
+using Insight.Infrastructure.Services.Messaging;
+using NUnit.Framework;
 
 namespace Insight.Tests.Web;
 

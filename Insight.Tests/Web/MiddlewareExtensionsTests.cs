@@ -1,11 +1,11 @@
 // @file middleware-extensions-tests.cs
 // @description 中间件扩展方法单元测试。
 
+using FluentAssertions;
+using Insight.Web.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
-using FluentAssertions;
 using NUnit.Framework;
-using Insight.Web.Extensions;
 
 namespace Insight.Tests.Web;
 

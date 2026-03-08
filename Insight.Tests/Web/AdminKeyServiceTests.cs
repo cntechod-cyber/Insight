@@ -1,12 +1,11 @@
 using FluentAssertions;
 using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Services.Security;
 using Insight.Models.Entities;
-using Insight.Web.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
 using System.Security.Cryptography;
-using Insight.Infrastructure.Services.Security;
 
 namespace Insight.Tests.Web;
 

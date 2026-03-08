@@ -1,7 +1,7 @@
-using Microsoft.Extensions.Logging;
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Shared.Cache.Interfaces;
+using Microsoft.Extensions.Logging;
 
 namespace Insight.Application.Behaviors;
 

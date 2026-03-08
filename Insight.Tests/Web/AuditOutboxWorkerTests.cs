@@ -1,9 +1,11 @@
 using FluentAssertions;
+using Insight.Application.Models.Outbox;
 using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Options;
+using Insight.Infrastructure.Services.BackgroundJobs;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Insight.Shared.Events.Interfaces;
-using Insight.Web.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,9 +13,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
-using Insight.Infrastructure.Options;
-using Insight.Infrastructure.Services.BackgroundJobs;
-using Insight.Application.Models.Outbox;
 
 namespace Insight.Tests.Web;
 

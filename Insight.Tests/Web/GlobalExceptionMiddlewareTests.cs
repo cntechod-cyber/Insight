@@ -1,17 +1,15 @@
 // @file global-exception-middleware-tests.cs
 // @description 全局异常处理中间件单元测试。
 
-using System.IO;
-using System.Text;
-using System.Text.Json;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging;
 using FluentAssertions;
 using Insight.Shared.Results.Models;
+using Insight.Web.Middleware;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
-using Insight.Web.Middleware;
+using System.Text;
+using System.Text.Json;
 using ApplicationException = Insight.Application.Exceptions.ApplicationException;
 using ValidationException = Insight.Application.Exceptions.ValidationException;
 

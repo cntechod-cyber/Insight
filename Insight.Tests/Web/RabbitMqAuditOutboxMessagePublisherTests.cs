@@ -1,14 +1,13 @@
 using FluentAssertions;
-using Insight.Web.Services;
+using Insight.Application.Models.Outbox;
+using Insight.Infrastructure.Interfaces;
+using Insight.Infrastructure.Models;
+using Insight.Infrastructure.Options;
+using Insight.Infrastructure.Services.Messaging;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
-using Insight.Infrastructure.Options;
-using Insight.Infrastructure.Interfaces;
-using Insight.Infrastructure.Services.Messaging;
-using Insight.Application.Models.Outbox;
-using Insight.Infrastructure.Models;
 
 namespace Insight.Tests.Web;
 

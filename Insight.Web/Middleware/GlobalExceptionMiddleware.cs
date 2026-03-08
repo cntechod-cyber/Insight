@@ -1,7 +1,7 @@
-using System.Text.Json;
 using Insight.Application.Services;
-using Insight.Web.Extensions;
 using Insight.Shared.Results.Models;
+using Insight.Web.Extensions;
+using System.Text.Json;
 
 namespace Insight.Web.Middleware
 {

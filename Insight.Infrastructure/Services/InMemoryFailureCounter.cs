@@ -1,5 +1,5 @@
-using System.Collections.Concurrent;
 using Insight.Application.Interfaces;
+using System.Collections.Concurrent;
 
 namespace Insight.Infrastructure.Services;
 

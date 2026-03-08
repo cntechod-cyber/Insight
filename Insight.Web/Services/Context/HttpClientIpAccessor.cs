@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Http;
 using Insight.Application.Interfaces;
 
 namespace Insight.Web.Services;

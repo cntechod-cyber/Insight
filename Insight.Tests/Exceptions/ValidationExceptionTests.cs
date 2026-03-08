@@ -2,8 +2,8 @@
 // @description 验证异常单元测试。
 
 using FluentAssertions;
-using NUnit.Framework;
 using Insight.Application.Exceptions;
+using NUnit.Framework;
 
 namespace Insight.Tests.Exceptions;
 

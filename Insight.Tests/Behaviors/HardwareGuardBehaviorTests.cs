@@ -3,10 +3,10 @@
 
 using FluentAssertions;
 using Insight.Application.Behaviors;
-using NUnit.Framework;
 using Insight.Application.Interfaces;
 using Microsoft.Extensions.Logging;
 using Moq;
+using NUnit.Framework;
 
 namespace Insight.Tests.Behaviors;
 

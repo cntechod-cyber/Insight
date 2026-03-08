@@ -1,10 +1,10 @@
-using System.Diagnostics;
 using FluentAssertions;
 using Insight.Web.Controllers;
 using Insight.Web.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NUnit.Framework;
+using System.Diagnostics;
 
 namespace Insight.Tests.Controllers;
 

@@ -1,7 +1,7 @@
-using System.Runtime.CompilerServices;
-using System.Threading.Channels;
 using Insight.Application.Interfaces;
 using Insight.Application.Models.Outbox;
+using System.Runtime.CompilerServices;
+using System.Threading.Channels;
 
 namespace Insight.Infrastructure.Services.Messaging;
 

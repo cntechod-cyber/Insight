@@ -1,10 +1,10 @@
-using Microsoft.EntityFrameworkCore;
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Queries;
 using Insight.Infrastructure.Data;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Services.Handlers;
 

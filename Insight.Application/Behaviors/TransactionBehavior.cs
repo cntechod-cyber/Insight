@@ -1,7 +1,7 @@
 using Insight.Application.Commands;
-using Microsoft.Extensions.Logging;
 using Insight.Application.Interfaces;
 using Insight.Shared.UnitOfWork;
+using Microsoft.Extensions.Logging;
 
 namespace Insight.Application.Behaviors;
 

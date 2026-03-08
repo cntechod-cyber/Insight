@@ -3,7 +3,6 @@ using Insight.Tests.Repositories;
 using Insight.Tests.Shared;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
-using static Insight.Tests.Repositories.TestDbContext;
 
 namespace Insight.Tests.UnitOfWork;
 

@@ -1,20 +1,19 @@
 using FluentAssertions;
 using Insight.Application.Behaviors;
 using Insight.Application.Commands;
-using Insight.Application.Interfaces;
-using Insight.Infrastructure.Transaction;
-using Insight.Infrastructure.Services;
 using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Services;
+using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Services.Security;
+using Insight.Infrastructure.Transaction;
 using Insight.Models.Entities;
 using Insight.Shared.Results.Interfaces;
-using Insight.Infrastructure.Services.Handlers;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
 using System.Security.Cryptography;
-using Insight.Infrastructure.Services.Security;
 
 namespace Insight.Tests.Web;
 

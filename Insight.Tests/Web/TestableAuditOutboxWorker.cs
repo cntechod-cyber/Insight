@@ -1,9 +1,8 @@
-using Insight.Web.Services;
+using Insight.Infrastructure.Options;
+using Insight.Infrastructure.Services.BackgroundJobs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Insight.Infrastructure.Services.BackgroundJobs;
-using Insight.Infrastructure.Options;
 
 namespace Insight.Tests.Web;
 

@@ -2,8 +2,8 @@
 // @description 错误响应模型单元测试。
 
 using FluentAssertions;
-using NUnit.Framework;
 using Insight.Web.Models;
+using NUnit.Framework;
 
 namespace Insight.Tests.Web;
 

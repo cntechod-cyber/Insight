@@ -1,7 +1,7 @@
-using System.Text.Json;
-using Microsoft.Extensions.Logging;
 using Insight.Application.Interfaces;
 using Insight.Application.Services;
+using Microsoft.Extensions.Logging;
+using System.Text.Json;
 
 namespace Insight.Application.Behaviors;
 

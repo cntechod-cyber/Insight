@@ -4,23 +4,21 @@ using Insight.Application.Commands;
 using Insight.Application.Extensions;
 using Insight.Application.Interfaces;
 using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services;
-using Insight.Models.Entities;
 using Insight.Infrastructure.Repositories;
+using Insight.Infrastructure.Services;
+using Insight.Infrastructure.Services.Security;
 using Insight.Infrastructure.Transaction;
+using Insight.Models.Entities;
 using Insight.Shared.Cache.Implementations;
 using Insight.Shared.Cache.Interfaces;
 using Insight.Shared.Repositories;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.UnitOfWork;
-using Insight.Web.Services;
-using Insight.Web.Controllers;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using System.Security.Cryptography;
-using Insight.Infrastructure.Services.Security;
 
 namespace Insight.Tests.Web;
 

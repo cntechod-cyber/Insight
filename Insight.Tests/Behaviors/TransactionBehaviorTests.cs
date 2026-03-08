@@ -1,22 +1,19 @@
 // @file transaction-behavior-tests.cs
 // @description 事务行为单元测试。
 
-using System;
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using FluentAssertions;
-using Moq;
-using NUnit.Framework;
-using Insight.Application.Commands;
 using Insight.Application.Behaviors;
+using Insight.Application.Commands;
 using Insight.Application.Interfaces;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Transaction;
 using Insight.Models.Entities;
 using Insight.Shared.UnitOfWork;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Moq;
+using NUnit.Framework;
 
 namespace Insight.Tests.Behaviors;
 

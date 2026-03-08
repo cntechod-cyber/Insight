@@ -1,6 +1,6 @@
-using RabbitMQ.Client;
 using Insight.Infrastructure.Interfaces;
 using Insight.Infrastructure.Models;
+using RabbitMQ.Client;
 
 namespace Insight.Infrastructure.Services.Messaging;
 

@@ -1,6 +1,6 @@
-using System.Text.RegularExpressions;
 using FluentAssertions;
 using NUnit.Framework;
+using System.Text.RegularExpressions;
 
 namespace Insight.Tests.Web;
 

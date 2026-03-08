@@ -1,10 +1,10 @@
-using System.Security.Cryptography;
-using System.Text.Json;
 using Insight.Application.Interfaces;
 using Insight.Application.Models.Integrity;
 using Insight.Infrastructure.Options;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using System.Security.Cryptography;
+using System.Text.Json;
 
 namespace Insight.Infrastructure.Services.Integrity;
 

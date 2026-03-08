@@ -1,10 +1,10 @@
-using System.Text.Json;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Insight.Application.Models.Outbox;
 using Insight.Infrastructure.Interfaces;
 using Insight.Infrastructure.Models;
 using Insight.Infrastructure.Options;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using System.Text.Json;
 
 namespace Insight.Infrastructure.Services.Messaging;
 
