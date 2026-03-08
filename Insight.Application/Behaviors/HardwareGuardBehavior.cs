@@ -1,4 +1,5 @@
 using Insight.Application.Interfaces;
+using Insight.Application.Validation;
 using Microsoft.Extensions.Logging;
 
 namespace Insight.Application.Behaviors;
@@ -42,18 +43,7 @@ public class HardwareGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
                 throw new Exceptions.ApplicationException("硬件指纹不能为空。", "HARDWARE_FINGERPRINT_REQUIRED");
             }
 
-            if (fingerprint.Length < 8 || fingerprint.Length > 128)
-            {
-                throw new Exceptions.ApplicationException("硬件指纹格式无效。", "HARDWARE_FINGERPRINT_INVALID");
-            }
-
-            bool hasInvalidChar = fingerprint.Any(ch =>
-                !char.IsLetterOrDigit(ch) &&
-                ch != '-' &&
-                ch != '_' &&
-                ch != ':');
-
-            if (hasInvalidChar)
+            if (!InputFormatValidator.IsValidHardwareFingerprint(fingerprint))
             {
                 throw new Exceptions.ApplicationException("硬件指纹格式无效。", "HARDWARE_FINGERPRINT_INVALID");
             }

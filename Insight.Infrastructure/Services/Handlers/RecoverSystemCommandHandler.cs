@@ -1,5 +1,6 @@
 using Insight.Application.Commands;
 using Insight.Application.Interfaces;
+using Insight.Application.Validation;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
 using Insight.Shared.Repositories;
@@ -19,8 +20,6 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
     /// 管理员密钥最大失败次数。
     /// </summary>
     private const int MaxAdminKeyFailures = 5;
-    private const int MinRecoveryTokenLength = 12;
-    private const int MaxRecoveryTokenLength = 128;
 
     /// <summary>
     /// 恢复流程锁租约时长。
@@ -99,12 +98,12 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
         DateTime utcNow = DateTime.UtcNow;
         string normalizedToken = command.RecoveryToken.Trim();
         string fingerprint = command.HardwareFingerprint.Trim();
-        if (!IsValidRecoveryToken(normalizedToken))
+        if (!InputFormatValidator.IsValidRecoveryToken(normalizedToken))
         {
             return Result<SystemRecoverResult>.Fail("恢复令牌格式无效。", "RECOVERY_TOKEN_INVALID_FORMAT");
         }
 
-        if (!IsValidHardwareFingerprint(fingerprint))
+        if (!InputFormatValidator.IsValidHardwareFingerprint(fingerprint))
         {
             return Result<SystemRecoverResult>.Fail("硬件指纹格式无效。", "HARDWARE_FINGERPRINT_INVALID");
         }
@@ -228,23 +227,4 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
         return true;
     }
 
-    private static bool IsValidRecoveryToken(string token)
-    {
-        if (token.Length < MinRecoveryTokenLength || token.Length > MaxRecoveryTokenLength)
-        {
-            return false;
-        }
-
-        return token.All(ch => char.IsLetterOrDigit(ch) || ch == '-' || ch == '_');
-    }
-
-    private static bool IsValidHardwareFingerprint(string fingerprint)
-    {
-        if (fingerprint.Length < 8 || fingerprint.Length > 128)
-        {
-            return false;
-        }
-
-        return fingerprint.All(ch => char.IsLetterOrDigit(ch) || ch == '-' || ch == '_' || ch == ':');
-    }
 }

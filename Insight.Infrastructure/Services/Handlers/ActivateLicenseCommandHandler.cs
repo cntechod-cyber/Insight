@@ -1,5 +1,6 @@
 using Insight.Application.Commands;
 using Insight.Application.Interfaces;
+using Insight.Application.Validation;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
@@ -52,6 +53,11 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
 
         string normalizedLicenseKey = command.LicenseKey.Trim();
         string fingerprint = command.HardwareFingerprint.Trim();
+        if (!InputFormatValidator.IsValidHardwareFingerprint(fingerprint))
+        {
+            return Result<LicenseActivationResult>.Fail("硬件指纹格式无效。", "HARDWARE_FINGERPRINT_INVALID");
+        }
+
         DateTime utcNow = DateTime.UtcNow;
 
         License? license = await _dbContext.Licenses.FirstOrDefaultAsync(

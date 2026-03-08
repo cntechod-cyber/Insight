@@ -55,7 +55,7 @@ public class ActivateLicenseCommandHandlerTests
         await context.Licenses.AddAsync(new License
         {
             LicenseKey = "LIC-002",
-            HardwareFingerprint = "hw-old",
+            HardwareFingerprint = "hw-old-0001",
             ExpiresAt = DateTime.UtcNow.AddDays(10),
             Status = LicenseStatus.Active,
             CreatedAt = DateTime.UtcNow,
@@ -67,7 +67,7 @@ public class ActivateLicenseCommandHandlerTests
         var command = new ActivateLicenseCommand
         {
             LicenseKey = "LIC-002",
-            HardwareFingerprint = "hw-new",
+            HardwareFingerprint = "hw-new-0002",
             IdempotencyKey = "lic-2"
         };
 
@@ -99,6 +99,30 @@ public class ActivateLicenseCommandHandlerTests
 
         result.IsSuccess.Should().BeFalse();
         result.ErrorCode.Should().Be("HARDWARE_FINGERPRINT_REQUIRED");
+    }
+
+    [Test]
+    public async Task Should_ReturnFailedResult_When_HardwareFingerprintFormatInvalid()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        var handler = new ActivateLicenseCommandHandler(context, new global::Insight.Infrastructure.UnitOfWork.UnitOfWork(context));
+        var command = new ActivateLicenseCommand
+        {
+            LicenseKey = "LIC-004",
+            HardwareFingerprint = "fingerprint invalid",
+            IdempotencyKey = "lic-4"
+        };
+
+        var result = await ExecuteWithTransactionAsync(context, handler, command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("HARDWARE_FINGERPRINT_INVALID");
     }
 
     private static async Task<IResult<LicenseActivationResult>> ExecuteWithTransactionAsync(AppDbContext context, ActivateLicenseCommandHandler handler, ActivateLicenseCommand command, CancellationToken cancellationToken)
