@@ -62,6 +62,30 @@ public sealed class RabbitMqPublishExecutor : IRabbitMqPublishExecutor, IDisposa
     }
 
     /// <summary>
+    /// 探测 RabbitMQ 连接可用性。
+    /// </summary>
+    /// <param name="connectionString">RabbitMQ 连接字符串。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>表示异步操作的任务。</returns>
+    public Task ProbeAsync(string connectionString, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException("RabbitMQ connection string is missing.");
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_syncRoot)
+        {
+            ThrowIfDisposed();
+            EnsureChannel(connectionString);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
     /// 释放 RabbitMQ 连接与通道资源。
     /// </summary>
     public void Dispose()

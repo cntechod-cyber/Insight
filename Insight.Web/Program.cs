@@ -14,6 +14,7 @@ using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Extensions;
 using Insight.Infrastructure.Options;
 using Insight.Web.Extensions;
+using Insight.Web.Services.Alerting;
 using Insight.Web.Services.Authentication;
 using Insight.Web.Services.Context;
 using Insight.Web.Services.Filters;
@@ -72,6 +73,9 @@ builder.Services.AddSingleton(gatewayRateLimitingOptions);
 OpenTelemetryOptions openTelemetryOptions = new();
 builder.Configuration.GetSection(OpenTelemetryOptions.SectionName).Bind(openTelemetryOptions);
 builder.Services.AddSingleton(openTelemetryOptions);
+AlertingOptions alertingOptions = new();
+builder.Configuration.GetSection(AlertingOptions.SectionName).Bind(alertingOptions);
+builder.Services.AddSingleton(alertingOptions);
 if (openTelemetryOptions.Enabled)
 {
     var openTelemetryBuilder = builder.Services.AddOpenTelemetry();
@@ -193,6 +197,7 @@ builder.Services.AddAuthorization();
 // 添加应用服务
 builder.Services.AddApplicationServices(typeof(ICommandBus).Assembly, typeof(AppDbContext).Assembly);
 builder.Services.AddInfrastructureServices(builder.Configuration);
+builder.Services.AddHostedService<OperationalAlertingWorker>();
 // 添加管道行为服务
 // 认证行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthenticationBehavior<,>));

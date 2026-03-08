@@ -14,4 +14,12 @@ public interface IRabbitMqPublishExecutor
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>表示异步操作的任务。</returns>
     Task PublishAsync(RabbitMqPublishRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// 探测 RabbitMQ 连接可用性。
+    /// </summary>
+    /// <param name="connectionString">RabbitMQ 连接字符串。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>表示异步操作的任务。</returns>
+    Task ProbeAsync(string connectionString, CancellationToken cancellationToken = default);
 }

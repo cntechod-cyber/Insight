@@ -37,11 +37,11 @@ public sealed class RabbitMqPublisherHealthCheck : IHealthCheck
     /// <param name="context">健康检查上下文。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>健康检查结果。</returns>
-    public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
+    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {
         if (!string.Equals(_options.Provider, "RabbitMQ", StringComparison.OrdinalIgnoreCase))
         {
-            return Task.FromResult(HealthCheckResult.Healthy("rabbitmq provider disabled"));
+            return HealthCheckResult.Healthy("rabbitmq provider disabled");
         }
 
         if (string.IsNullOrWhiteSpace(_options.RabbitMqConnectionString)
@@ -49,15 +49,23 @@ public sealed class RabbitMqPublisherHealthCheck : IHealthCheck
             || string.IsNullOrWhiteSpace(_options.RabbitMqRoutingKey)
             || string.IsNullOrWhiteSpace(_options.RabbitMqQueue))
         {
-            return Task.FromResult(HealthCheckResult.Unhealthy("rabbitmq publisher config is invalid"));
+            return HealthCheckResult.Unhealthy("rabbitmq publisher config is invalid");
         }
 
         IRabbitMqPublishExecutor? publishExecutor = _serviceProvider.GetService<IRabbitMqPublishExecutor>();
         if (publishExecutor == null)
         {
-            return Task.FromResult(HealthCheckResult.Unhealthy("rabbitmq publish executor is not registered"));
+            return HealthCheckResult.Unhealthy("rabbitmq publish executor is not registered");
         }
 
-        return Task.FromResult(HealthCheckResult.Healthy("rabbitmq publisher ready"));
+        try
+        {
+            await publishExecutor.ProbeAsync(_options.RabbitMqConnectionString, cancellationToken);
+            return HealthCheckResult.Healthy("rabbitmq publisher ready");
+        }
+        catch (Exception ex)
+        {
+            return HealthCheckResult.Degraded("rabbitmq connectivity probe failed", ex);
+        }
     }
 }
