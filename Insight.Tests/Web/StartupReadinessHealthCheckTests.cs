@@ -162,6 +162,60 @@ public class StartupReadinessHealthCheckTests
         result.Description.Should().Contain("critical:secret:authentication api key is missing");
     }
 
+    [Test]
+    public async Task Should_ReturnUnhealthy_When_ApiVersionSupportedVersionsMissing()
+    {
+        var configuration = CreateConfiguration("DataSource=ready", "insight-dev-api-key");
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase("startup-missing-version-supported-db")
+            .Options;
+        await using var dbContext = new AppDbContext(options);
+        IServiceProvider serviceProvider = CreateServiceProvider();
+        ApiVersioningOptions apiVersioningOptions = new()
+        {
+            HeaderName = "X-API-Version",
+            QueryParameterName = "api-version",
+            DefaultVersion = "1.0",
+            SupportedVersions = new List<string>()
+        };
+        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
+        {
+            ApiKey = "insight-dev-api-key"
+        }), dbContext, null, serviceProvider, apiVersioningOptions);
+
+        var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
+
+        result.Status.Should().Be(HealthStatus.Unhealthy);
+        result.Description.Should().Contain("critical:config:supported api versions are missing");
+    }
+
+    [Test]
+    public async Task Should_ReturnUnhealthy_When_DefaultApiVersionNotSupported()
+    {
+        var configuration = CreateConfiguration("DataSource=ready", "insight-dev-api-key");
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase("startup-default-version-invalid-db")
+            .Options;
+        await using var dbContext = new AppDbContext(options);
+        IServiceProvider serviceProvider = CreateServiceProvider();
+        ApiVersioningOptions apiVersioningOptions = new()
+        {
+            HeaderName = "X-API-Version",
+            QueryParameterName = "api-version",
+            DefaultVersion = "2.0",
+            SupportedVersions = new List<string> { "1.0" }
+        };
+        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
+        {
+            ApiKey = "insight-dev-api-key"
+        }), dbContext, null, serviceProvider, apiVersioningOptions);
+
+        var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
+
+        result.Status.Should().Be(HealthStatus.Unhealthy);
+        result.Description.Should().Contain("critical:config:default api version is not in supported versions");
+    }
+
     private static IConfiguration CreateConfiguration(string connectionString, string apiKey)
     {
         Dictionary<string, string?> values = new()

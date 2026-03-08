@@ -22,6 +22,10 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
     /// </summary>
     private readonly HeaderAuthenticationOptions _authenticationOptions;
     /// <summary>
+    /// API 版本治理配置选项，用于校验版本策略配置有效性。
+    /// </summary>
+    private readonly ApiVersioningOptions _apiVersioningOptions;
+    /// <summary>
     /// 数据库上下文，用于验证数据库可用性。
     /// </summary>
     private readonly AppDbContext _dbContext;
@@ -53,10 +57,11 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
     /// <param name="dbContext">数据库上下文</param>
     /// <param name="fileIntegrityChecker">文件完整性检查器</param>
     /// <param name="serviceProvider">服务提供器</param>
-    public StartupReadinessHealthCheck(IConfiguration configuration, IOptions<HeaderAuthenticationOptions> authenticationOptions, AppDbContext dbContext, IFileIntegrityChecker? fileIntegrityChecker = null, IServiceProvider? serviceProvider = null)
+    public StartupReadinessHealthCheck(IConfiguration configuration, IOptions<HeaderAuthenticationOptions> authenticationOptions, AppDbContext dbContext, IFileIntegrityChecker? fileIntegrityChecker = null, IServiceProvider? serviceProvider = null, ApiVersioningOptions? apiVersioningOptions = null)
     {
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _authenticationOptions = authenticationOptions?.Value ?? throw new ArgumentNullException(nameof(authenticationOptions));
+        _apiVersioningOptions = apiVersioningOptions ?? new ApiVersioningOptions();
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _fileIntegrityChecker = fileIntegrityChecker;
         _serviceProvider = serviceProvider;
@@ -81,6 +86,11 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
         if (string.IsNullOrWhiteSpace(_authenticationOptions.ApiKey))
         {
             failures.Add(FormatFailure("secret", "authentication api key is missing"));
+        }
+
+        foreach (string failure in ValidateApiVersioningConfiguration(_apiVersioningOptions))
+        {
+            failures.Add(FormatFailure("config", failure));
         }
 
         if (!await CanConnectDatabaseAsync(cancellationToken))
@@ -136,6 +146,72 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
         }
 
         return failures;
+    }
+
+    private static IReadOnlyList<string> ValidateApiVersioningConfiguration(ApiVersioningOptions options)
+    {
+        List<string> failures = new();
+        if (string.IsNullOrWhiteSpace(options.HeaderName))
+        {
+            failures.Add("api version header name is missing");
+        }
+
+        if (string.IsNullOrWhiteSpace(options.QueryParameterName))
+        {
+            failures.Add("api version query parameter name is missing");
+        }
+
+        if (options.SupportedVersions == null || options.SupportedVersions.Count == 0)
+        {
+            failures.Add("supported api versions are missing");
+            return failures;
+        }
+
+        string[] supportedVersions = options.SupportedVersions
+            .Select(NormalizeVersion)
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (supportedVersions.Length == 0)
+        {
+            failures.Add("supported api versions are missing");
+            return failures;
+        }
+
+        string defaultVersion = NormalizeVersion(options.DefaultVersion);
+        if (string.IsNullOrWhiteSpace(defaultVersion))
+        {
+            failures.Add("default api version is missing");
+            return failures;
+        }
+
+        if (!supportedVersions.Contains(defaultVersion, StringComparer.OrdinalIgnoreCase))
+        {
+            failures.Add("default api version is not in supported versions");
+        }
+
+        return failures;
+    }
+
+    private static string NormalizeVersion(string? version)
+    {
+        if (string.IsNullOrWhiteSpace(version))
+        {
+            return string.Empty;
+        }
+
+        string candidate = version.Trim();
+        if (candidate.StartsWith("v", StringComparison.OrdinalIgnoreCase))
+        {
+            candidate = candidate[1..];
+        }
+
+        if (!candidate.Contains('.', StringComparison.Ordinal))
+        {
+            candidate = $"{candidate}.0";
+        }
+
+        return candidate;
     }
 
     private async Task<bool> CanConnectDatabaseAsync(CancellationToken cancellationToken)
