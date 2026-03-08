@@ -16,6 +16,7 @@ public class AlertingOptionsTests
         options.Enabled.Should().BeFalse();
         options.OnCall.Should().Be("platform-oncall");
         options.EvaluationIntervalSeconds.Should().Be(30);
+        options.SuppressionWindowSeconds.Should().Be(300);
         options.Rules.HealthReady5xxRateThreshold.Should().Be(0.05d);
         options.Rules.RabbitMqPublishFailureRateThreshold.Should().Be(0.01d);
         options.Rules.ApiP95LatencyMsThreshold.Should().Be(300);

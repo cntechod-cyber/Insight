@@ -26,6 +26,11 @@ public sealed class AlertingOptions
     public int EvaluationIntervalSeconds { get; set; } = 30;
 
     /// <summary>
+    /// 相同告警抑制窗口秒数。
+    /// </summary>
+    public int SuppressionWindowSeconds { get; set; } = 300;
+
+    /// <summary>
     /// 告警规则。
     /// </summary>
     public AlertingRuleOptions Rules { get; set; } = new();

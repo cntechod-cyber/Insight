@@ -5,6 +5,7 @@ using Insight.Web.Services.Options;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
+using System.Text.Json;
 
 namespace Insight.Web.Services.Alerting;
 
@@ -13,6 +14,8 @@ namespace Insight.Web.Services.Alerting;
 /// </summary>
 public sealed class OperationalAlertingWorker : BackgroundService
 {
+    private const string ReadinessFailureRateAlertId = "readiness.unhealthy_rate";
+    private const string RabbitMqFailureRateAlertId = "rabbitmq.publish_failure_rate";
     /// <summary>
     /// 告警配置选项。
     /// </summary>
@@ -47,6 +50,7 @@ public sealed class OperationalAlertingWorker : BackgroundService
     /// 就绪探针异常样本总数。
     /// </summary>
     private int _readinessUnhealthyCount;
+    private readonly Dictionary<string, DateTime> _lastAlertUtcById = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// 初始化运行时告警评估后台服务实例。
@@ -142,7 +146,17 @@ public sealed class OperationalAlertingWorker : BackgroundService
         double unhealthyRate = (double)_readinessUnhealthyCount / _readinessUnhealthyWindow.Count;
         if (unhealthyRate >= _alertingOptions.Rules.HealthReady5xxRateThreshold)
         {
-            _logger.LogWarning("alert triggered: readiness unhealthy rate threshold reached. oncall={OnCall}, rate={Rate:F4}, threshold={Threshold:F4}, samples={Samples}", _alertingOptions.OnCall, unhealthyRate, _alertingOptions.Rules.HealthReady5xxRateThreshold, _readinessUnhealthyWindow.Count);
+            TryLogAlert(
+                ReadinessFailureRateAlertId,
+                "readiness_unhealthy_rate",
+                unhealthyRate,
+                _alertingOptions.Rules.HealthReady5xxRateThreshold,
+                new Dictionary<string, object?>
+                {
+                    ["samples"] = _readinessUnhealthyWindow.Count,
+                    ["windowSize"] = _alertingOptions.Rules.SampleWindowSize > 0 ? _alertingOptions.Rules.SampleWindowSize : 20,
+                    ["minSampleCount"] = minSampleCount
+                });
         }
     }
 
@@ -174,7 +188,18 @@ public sealed class OperationalAlertingWorker : BackgroundService
         double failureRate = total <= 0 ? 0d : (double)failed / total;
         if (failureRate >= _alertingOptions.Rules.RabbitMqPublishFailureRateThreshold)
         {
-            _logger.LogWarning("alert triggered: rabbitmq publish failure rate threshold reached. oncall={OnCall}, rate={Rate:F4}, threshold={Threshold:F4}, total={Total}, failed={Failed}, lookbackMinutes={LookbackMinutes}", _alertingOptions.OnCall, failureRate, _alertingOptions.Rules.RabbitMqPublishFailureRateThreshold, total, failed, lookbackMinutes);
+            TryLogAlert(
+                RabbitMqFailureRateAlertId,
+                "rabbitmq_publish_failure_rate",
+                failureRate,
+                _alertingOptions.Rules.RabbitMqPublishFailureRateThreshold,
+                new Dictionary<string, object?>
+                {
+                    ["total"] = total,
+                    ["failed"] = failed,
+                    ["lookbackMinutes"] = lookbackMinutes,
+                    ["minSampleCount"] = minSampleCount
+                });
         }
     }
 
@@ -195,5 +220,48 @@ public sealed class OperationalAlertingWorker : BackgroundService
                 _readinessUnhealthyCount--;
             }
         }
+    }
+
+    private void TryLogAlert(string alertId, string ruleName, double currentValue, double threshold, IReadOnlyDictionary<string, object?> details)
+    {
+        DateTime utcNow = DateTime.UtcNow;
+        int suppressionWindowSeconds = _alertingOptions.SuppressionWindowSeconds > 0 ? _alertingOptions.SuppressionWindowSeconds : 300;
+        if (_lastAlertUtcById.TryGetValue(alertId, out DateTime lastAlertUtc))
+        {
+            TimeSpan elapsed = utcNow - lastAlertUtc;
+            if (elapsed < TimeSpan.FromSeconds(suppressionWindowSeconds))
+            {
+                string suppressedDetailsJson = SerializeDetails(new Dictionary<string, object?>
+                {
+                    ["elapsedSeconds"] = Math.Round(elapsed.TotalSeconds, 2),
+                    ["suppressionWindowSeconds"] = suppressionWindowSeconds
+                });
+                _logger.LogInformation(
+                    "alert event suppressed. alert_id={AlertId}, rule={RuleName}, details_json={DetailsJson}",
+                    alertId,
+                    ruleName,
+                    suppressedDetailsJson);
+                return;
+            }
+        }
+
+        string detailsJson = SerializeDetails(details);
+        _lastAlertUtcById[alertId] = utcNow;
+        _logger.LogWarning(
+            "alert event triggered. alert_id={AlertId}, rule={RuleName}, severity={Severity}, oncall={OnCall}, current_value={CurrentValue:F4}, threshold={Threshold:F4}, suppression_window_seconds={SuppressionWindowSeconds}, details_json={DetailsJson}, triggered_at_utc={TriggeredAtUtc:O}",
+            alertId,
+            ruleName,
+            "warning",
+            _alertingOptions.OnCall,
+            currentValue,
+            threshold,
+            suppressionWindowSeconds,
+            detailsJson,
+            utcNow);
+    }
+
+    private static string SerializeDetails(IReadOnlyDictionary<string, object?> details)
+    {
+        return JsonSerializer.Serialize(details);
     }
 }
