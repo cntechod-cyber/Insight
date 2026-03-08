@@ -1,7 +1,7 @@
 using Insight.Shared.Pagination.Interfaces;
 using Insight.Shared.Pagination.Models;
 
-namespace Insight.Shared.Repositories;
+namespace Insight.Shared.Repositories.Interfaces;
 
 /// <summary>
 /// 仓储接口，定义数据访问的标准方法。

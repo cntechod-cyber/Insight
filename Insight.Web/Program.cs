@@ -5,7 +5,7 @@ using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Extensions;
 using Insight.Infrastructure.Options;
 using Insight.Web.Extensions;
-using Insight.Web.Services;
+using Insight.Web.Services.Authentication;
 using Insight.Web.Services.Context;
 using Insight.Web.Services.Filters;
 using Insight.Web.Services.HealthChecks;

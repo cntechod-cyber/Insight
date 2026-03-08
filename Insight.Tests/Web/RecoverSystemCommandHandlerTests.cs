@@ -5,7 +5,7 @@ using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services;
 using Insight.Infrastructure.Services.Handlers;
 using Insight.Infrastructure.Services.Security;
-using Insight.Infrastructure.Transaction;
+using Insight.Infrastructure.Services.Transaction;
 using Insight.Models.Entities;
 using Insight.Shared.Results.Interfaces;
 using Microsoft.Data.Sqlite;
@@ -32,7 +32,7 @@ public class RecoverSystemCommandHandlerTests
         await context.Database.EnsureCreatedAsync();
         await SeedAdminKeyAsync(context, "admin-key-001");
         await SeedRecoveryTokenAsync(context, "recover-token-001");
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.UnitOfWork.UnitOfWork(context));
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
         var command = new RecoverSystemCommand
         {
             AdminKey = "admin-key-001",
@@ -60,7 +60,7 @@ public class RecoverSystemCommandHandlerTests
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
         await SeedAdminKeyAsync(context, "admin-key-001");
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.UnitOfWork.UnitOfWork(context));
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
         var command = new RecoverSystemCommand
         {
             AdminKey = "admin-key-001",
@@ -86,7 +86,7 @@ public class RecoverSystemCommandHandlerTests
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
         await SeedAdminKeyAsync(context, "admin-key-001");
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.UnitOfWork.UnitOfWork(context));
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
         var command = new RecoverSystemCommand
         {
             AdminKey = "admin-key-001",
@@ -113,7 +113,7 @@ public class RecoverSystemCommandHandlerTests
         await context.Database.EnsureCreatedAsync();
         await SeedAdminKeyAsync(context, "admin-key-001");
         await SeedRecoveryTokenAsync(context, "recover-token-format-001");
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.UnitOfWork.UnitOfWork(context));
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
         var command = new RecoverSystemCommand
         {
             AdminKey = "admin-key-001",
@@ -140,7 +140,7 @@ public class RecoverSystemCommandHandlerTests
         await context.Database.EnsureCreatedAsync();
         await SeedAdminKeyAsync(context, "admin-key-001");
         await SeedRecoveryTokenAsync(context, "recover-token-once");
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.UnitOfWork.UnitOfWork(context));
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
 
         var first = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
         {
@@ -179,7 +179,7 @@ public class RecoverSystemCommandHandlerTests
             await SeedRecoveryTokenAsync(context, $"recover-token-003-{index}");
         }
         var failureCounter = new InMemoryFailureCounter();
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), failureCounter, new InMemoryDistributedLock(), new global::Insight.Infrastructure.UnitOfWork.UnitOfWork(context));
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), failureCounter, new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
 
         for (int index = 0; index < 4; index++)
         {
@@ -219,7 +219,7 @@ public class RecoverSystemCommandHandlerTests
         await context.Database.EnsureCreatedAsync();
         await SeedAdminKeyAsync(context, "admin-key-001");
         await SeedRecoveryTokenAsync(context, "recover-token-not-consume");
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.UnitOfWork.UnitOfWork(context));
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
 
         var failed = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
         {
@@ -247,7 +247,7 @@ public class RecoverSystemCommandHandlerTests
         await context.Database.EnsureCreatedAsync();
         await SeedAdminKeyAsync(context, "admin-key-001");
         await SeedRecoveryTokenAsync(context, "recover-token-lock-fail");
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new AlwaysNotAcquiredDistributedLock(), new global::Insight.Infrastructure.UnitOfWork.UnitOfWork(context));
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new AlwaysNotAcquiredDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
 
         var failed = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
         {

@@ -1,7 +1,7 @@
-using Insight.Shared.UnitOfWork;
+using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
-namespace Insight.Infrastructure.Transaction
+namespace Insight.Infrastructure.Services.Transaction
 {
     /// <summary>
     /// 数据库上下文执行器实现。

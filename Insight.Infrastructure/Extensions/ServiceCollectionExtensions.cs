@@ -8,10 +8,10 @@ using Insight.Infrastructure.Services.BackgroundJobs;
 using Insight.Infrastructure.Services.Integrity;
 using Insight.Infrastructure.Services.Messaging;
 using Insight.Infrastructure.Services.Security;
-using Insight.Infrastructure.Transaction;
+using Insight.Infrastructure.Services.Transaction;
 using Insight.Shared.Cache.Implementations;
 using Insight.Shared.Cache.Interfaces;
-using Insight.Shared.UnitOfWork;
+using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -64,8 +64,8 @@ public static class ServiceCollectionExtensions
         services.Configure<AuditMessageQueueOptions>(configuration.GetSection(AuditMessageQueueOptions.SectionName));
         services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
         services.AddScoped<DbContext>(serviceProvider => serviceProvider.GetRequiredService<AppDbContext>());
-        services.AddScoped<IUnitOfWork, Insight.Infrastructure.UnitOfWork.UnitOfWork>();
-        services.AddScoped(typeof(Insight.Shared.Repositories.IRepository<,>), typeof(Repository<,>));
+        services.AddScoped<IUnitOfWork, Insight.Infrastructure.Services.UnitOfWork.UnitOfWork>();
+        services.AddScoped(typeof(Insight.Shared.Repositories.Interfaces.IRepository<,>), typeof(Repository<,>));
 
         // 注册事务、密钥及分布式锁相关服务
         services.AddScoped<ITransactionManager, TransactionManager>();

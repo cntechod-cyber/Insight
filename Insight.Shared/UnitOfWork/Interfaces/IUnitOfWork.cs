@@ -1,6 +1,6 @@
-using Insight.Shared.Repositories;
+using Insight.Shared.Repositories.Interfaces;
 
-namespace Insight.Shared.UnitOfWork;
+namespace Insight.Shared.UnitOfWork.Interfaces;
 
 /// <summary>
 /// 工作单元接口，定义事务管理的标准方法。

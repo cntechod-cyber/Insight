@@ -1,5 +1,5 @@
 using FluentAssertions;
-using Insight.Web.Services;
+using Insight.Web.Services.Authentication;
 using Insight.Web.Services.Options;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;

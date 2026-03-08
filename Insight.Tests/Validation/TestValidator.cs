@@ -1,4 +1,4 @@
-using Insight.Application.Validation;
+using Insight.Application.Validation.Abstracts;
 
 namespace Insight.Tests.Validation;
 

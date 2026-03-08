@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
 
-namespace Insight.Web.Services;
+namespace Insight.Web.Services.Authentication;
 
 /// <summary>
 /// 基于请求头的认证处理器。

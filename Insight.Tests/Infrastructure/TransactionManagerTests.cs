@@ -3,7 +3,7 @@
 
 using FluentAssertions;
 using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Transaction;
+using Insight.Infrastructure.Services.Transaction;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;

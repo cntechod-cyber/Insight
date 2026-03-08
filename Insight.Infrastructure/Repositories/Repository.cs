@@ -1,6 +1,6 @@
 using Insight.Shared.Pagination.Interfaces;
 using Insight.Shared.Pagination.Models;
-using Insight.Shared.Repositories;
+using Insight.Shared.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Repositories;

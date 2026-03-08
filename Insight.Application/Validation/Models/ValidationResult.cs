@@ -1,7 +1,6 @@
 using Insight.Application.Validation.Interfaces;
-using Insight.Application.Validation.Models;
 
-namespace Insight.Application.Validation;
+namespace Insight.Application.Validation.Models;
 
 /// <summary>
 /// 验证结果实现，用于存储验证过程中产生的错误。

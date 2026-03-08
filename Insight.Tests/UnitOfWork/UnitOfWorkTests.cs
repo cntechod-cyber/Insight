@@ -20,7 +20,7 @@ public class UnitOfWorkTests : TestBase
     /// <summary>
     /// 工作单元实例。
     /// </summary>
-    private global::Insight.Infrastructure.UnitOfWork.UnitOfWork _unitOfWork = null!;
+    private global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork _unitOfWork = null!;
 
     [SetUp]
     public void Setup()
@@ -30,7 +30,7 @@ public class UnitOfWorkTests : TestBase
             .Options;
 
         _dbContext = new TestDbContext(options);
-        _unitOfWork = new global::Insight.Infrastructure.UnitOfWork.UnitOfWork(_dbContext);
+        _unitOfWork = new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(_dbContext);
     }
 
     [TearDown]

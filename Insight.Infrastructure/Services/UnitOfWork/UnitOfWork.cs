@@ -1,8 +1,8 @@
-using Insight.Shared.Repositories;
-using Insight.Shared.UnitOfWork;
+using Insight.Shared.Repositories.Interfaces;
+using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
-namespace Insight.Infrastructure.UnitOfWork;
+namespace Insight.Infrastructure.Services.UnitOfWork;
 
 /// <summary>
 /// 工作单元实现，管理数据库上下文和事务。

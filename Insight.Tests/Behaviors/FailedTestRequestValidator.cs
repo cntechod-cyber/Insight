@@ -1,4 +1,3 @@
-using Insight.Application.Validation;
 using Insight.Application.Validation.Interfaces;
 using Insight.Application.Validation.Models;
 

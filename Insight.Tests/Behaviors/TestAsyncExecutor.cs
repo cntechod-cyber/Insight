@@ -1,7 +1,7 @@
 // @file test-async-executor.cs
 // @description 测试用异步执行器实现。
 
-using Insight.Shared.UnitOfWork;
+using Insight.Shared.UnitOfWork.Interfaces;
 
 namespace Insight.Tests.Behaviors;
 
