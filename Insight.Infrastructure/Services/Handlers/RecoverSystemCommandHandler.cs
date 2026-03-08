@@ -19,6 +19,8 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
     /// 管理员密钥最大失败次数。
     /// </summary>
     private const int MaxAdminKeyFailures = 5;
+    private const int MinRecoveryTokenLength = 12;
+    private const int MaxRecoveryTokenLength = 128;
 
     /// <summary>
     /// 恢复流程锁租约时长。
@@ -93,9 +95,20 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
             return Result<SystemRecoverResult>.Fail("硬件指纹不能为空。", "HARDWARE_FINGERPRINT_REQUIRED");
         }
 
+        string normalizedAdminKey = command.AdminKey.Trim();
         DateTime utcNow = DateTime.UtcNow;
         string normalizedToken = command.RecoveryToken.Trim();
         string fingerprint = command.HardwareFingerprint.Trim();
+        if (!IsValidRecoveryToken(normalizedToken))
+        {
+            return Result<SystemRecoverResult>.Fail("恢复令牌格式无效。", "RECOVERY_TOKEN_INVALID_FORMAT");
+        }
+
+        if (!IsValidHardwareFingerprint(fingerprint))
+        {
+            return Result<SystemRecoverResult>.Fail("硬件指纹格式无效。", "HARDWARE_FINGERPRINT_INVALID");
+        }
+
         string failureKey = $"recover-admin:{fingerprint}";
         string recoverFlowLockResource = $"recover-flow:{fingerprint}";
 
@@ -116,7 +129,7 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
             return Result<SystemRecoverResult>.Fail("管理员密钥尝试次数过多，请稍后再试。", "ADMIN_KEY_LOCKED");
         }
 
-        bool adminKeyValid = await _adminKeyService.ValidateAsync(command.AdminKey, cancellationToken);
+        bool adminKeyValid = await _adminKeyService.ValidateAsync(normalizedAdminKey, cancellationToken);
         if (!adminKeyValid)
         {
             long failures = await _failureCounter.IncrementAsync(failureKey, cancellationToken);
@@ -213,5 +226,25 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
         token.UpdatedBy = "system";
         await _recoveryTokenRepository.UpdateAsync(token, cancellationToken);
         return true;
+    }
+
+    private static bool IsValidRecoveryToken(string token)
+    {
+        if (token.Length < MinRecoveryTokenLength || token.Length > MaxRecoveryTokenLength)
+        {
+            return false;
+        }
+
+        return token.All(ch => char.IsLetterOrDigit(ch) || ch == '-' || ch == '_');
+    }
+
+    private static bool IsValidHardwareFingerprint(string fingerprint)
+    {
+        if (fingerprint.Length < 8 || fingerprint.Length > 128)
+        {
+            return false;
+        }
+
+        return fingerprint.All(ch => char.IsLetterOrDigit(ch) || ch == '-' || ch == '_' || ch == ':');
     }
 }

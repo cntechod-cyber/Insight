@@ -76,6 +76,59 @@ public class RecoverSystemCommandHandlerTests
     }
 
     [Test]
+    public async Task Should_ReturnFailedResult_When_TokenFormatIsInvalid()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await SeedAdminKeyAsync(context, "admin-key-001");
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.UnitOfWork.UnitOfWork(context));
+        var command = new RecoverSystemCommand
+        {
+            AdminKey = "admin-key-001",
+            RecoveryToken = "bad token",
+            IdempotencyKey = "recover-token-format",
+            HardwareFingerprint = "hw-test-002"
+        };
+
+        var result = await ExecuteWithTransactionAsync(context, handler, command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("RECOVERY_TOKEN_INVALID_FORMAT");
+    }
+
+    [Test]
+    public async Task Should_ReturnFailedResult_When_HardwareFingerprintFormatIsInvalid()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await SeedAdminKeyAsync(context, "admin-key-001");
+        await SeedRecoveryTokenAsync(context, "recover-token-format-001");
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.UnitOfWork.UnitOfWork(context));
+        var command = new RecoverSystemCommand
+        {
+            AdminKey = "admin-key-001",
+            RecoveryToken = "recover-token-format-001",
+            IdempotencyKey = "recover-fingerprint-format",
+            HardwareFingerprint = "bad fingerprint"
+        };
+
+        var result = await ExecuteWithTransactionAsync(context, handler, command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("HARDWARE_FINGERPRINT_INVALID");
+    }
+
+    [Test]
     public async Task Should_ConsumeTokenOnlyOnce_When_RepeatedRecoveryRequested()
     {
         using var connection = new SqliteConnection("DataSource=:memory:");
