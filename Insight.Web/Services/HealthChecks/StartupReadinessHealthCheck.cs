@@ -14,6 +14,7 @@ namespace Insight.Web.Services.HealthChecks;
 /// </summary>
 public sealed class StartupReadinessHealthCheck : IHealthCheck
 {
+    private const string CriticalSeverity = "critical";
     /// <summary>
     /// 配置提供器，用于读取连接字符串等配置。
     /// </summary>
@@ -76,34 +77,34 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
     /// <returns>健康检查结果</returns>
     public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {
-        List<string> failures = new();
+        List<ReadinessFailure> failures = new();
 
         string? connectionString = _configuration.GetConnectionString("DefaultConnection");
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            failures.Add(FormatFailure("config", "connection string is missing"));
+            failures.Add(new ReadinessFailure(CriticalSeverity, "config", "connection string is missing"));
         }
 
         if (string.IsNullOrWhiteSpace(_authenticationOptions.ApiKey))
         {
-            failures.Add(FormatFailure("secret", "authentication api key is missing"));
+            failures.Add(new ReadinessFailure(CriticalSeverity, "secret", "authentication api key is missing"));
         }
 
         foreach (string failure in ValidateApiVersioningConfiguration(_apiVersioningOptions))
         {
-            failures.Add(FormatFailure("config", failure));
+            failures.Add(new ReadinessFailure(CriticalSeverity, "config", failure));
         }
 
         if (!await CanConnectDatabaseAsync(cancellationToken))
         {
-            failures.Add(FormatFailure("database", "database is not reachable"));
+            failures.Add(new ReadinessFailure(CriticalSeverity, "database", "database is not reachable"));
         }
 
         if (_serviceProvider != null)
         {
             foreach (string dependencyFailure in CheckRequiredDependencies(_serviceProvider))
             {
-                failures.Add(FormatFailure("dependency", dependencyFailure));
+                failures.Add(new ReadinessFailure(CriticalSeverity, "dependency", dependencyFailure));
             }
         }
 
@@ -112,10 +113,10 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
             FileIntegrityCheckResult integrityResult = await _fileIntegrityChecker.CheckAsync(cancellationToken);
             if (!integrityResult.IsValid)
             {
-                failures.Add(FormatFailure("integrity", "file integrity baseline check failed"));
+                failures.Add(new ReadinessFailure(CriticalSeverity, "integrity", "file integrity baseline check failed"));
                 foreach (FileIntegrityIssue issue in integrityResult.Issues.Take(3))
                 {
-                    failures.Add(FormatFailure("integrity", $"integrity issue: {issue.FilePath} ({issue.Reason})"));
+                    failures.Add(new ReadinessFailure(CriticalSeverity, "integrity", $"integrity issue: {issue.FilePath} ({issue.Reason})"));
                 }
             }
         }
@@ -125,12 +126,22 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
             return HealthCheckResult.Healthy("ready");
         }
 
-        return HealthCheckResult.Unhealthy($"readiness check failed; {string.Join("; ", failures)}");
+        string[] failureMessages = failures
+            .Select(FormatFailure)
+            .ToArray();
+        Dictionary<string, object> details = new()
+        {
+            ["failure_count"] = failureMessages.Length,
+            ["critical_count"] = failures.Count(x => string.Equals(x.Severity, CriticalSeverity, StringComparison.OrdinalIgnoreCase)),
+            ["categories"] = failures.Select(x => x.Category).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray(),
+            ["failures"] = failureMessages
+        };
+        return HealthCheckResult.Unhealthy($"readiness check failed; {string.Join("; ", failureMessages)}", data: details);
     }
 
-    private static string FormatFailure(string category, string message)
+    private static string FormatFailure(ReadinessFailure failure)
     {
-        return $"critical:{category}:{message}";
+        return $"{failure.Severity}:{failure.Category}:{failure.Message}";
     }
 
     private static IReadOnlyList<string> CheckRequiredDependencies(IServiceProvider serviceProvider)
@@ -231,4 +242,6 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
             return false;
         }
     }
+
+    private readonly record struct ReadinessFailure(string Severity, string Category, string Message);
 }

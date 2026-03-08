@@ -161,6 +161,10 @@ public class StartupReadinessHealthCheckTests
         result.Description.Should().StartWith("readiness check failed;");
         result.Description.Should().Contain("critical:config:connection string is missing");
         result.Description.Should().Contain("critical:secret:authentication api key is missing");
+        result.Data.Should().ContainKey("failure_count");
+        result.Data.Should().ContainKey("critical_count");
+        result.Data.Should().ContainKey("categories");
+        result.Data.Should().ContainKey("failures");
     }
 
     [Test]

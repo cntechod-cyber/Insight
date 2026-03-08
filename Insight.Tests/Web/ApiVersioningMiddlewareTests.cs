@@ -61,6 +61,7 @@ public class ApiVersioningMiddlewareTests
 
         called.Should().BeTrue();
         context.Items["api-version"].Should().Be("1.0");
+        context.Response.Headers["api-selected-version"].ToString().Should().Be("1.0");
         context.Response.Headers["api-supported-versions"].ToString().Should().Contain("1.0");
     }
 
@@ -142,6 +143,27 @@ public class ApiVersioningMiddlewareTests
         context.Response.Headers["Deprecation"].ToString().Should().Be("true");
         context.Response.Headers["Sunset"].ToString().Should().Be("Wed, 31 Dec 2026 23:59:59 GMT");
         context.Response.Headers["api-deprecated-versions"].ToString().Should().Contain("1.0");
+    }
+
+    [Test]
+    public async Task Should_ReturnBadRequest_When_HeaderAndQueryVersionConflict()
+    {
+        RequestDelegate next = _ => Task.CompletedTask;
+        ApiVersioningMiddleware middleware = CreateMiddleware(next);
+        DefaultHttpContext context = new();
+        context.Request.Path = "/api/licenses";
+        context.Request.QueryString = new QueryString("?api-version=1.0");
+        context.Request.Headers["X-API-Version"] = "2.0";
+        MemoryStream stream = new();
+        context.Response.Body = stream;
+
+        await middleware.InvokeAsync(context);
+
+        context.Response.StatusCode.Should().Be(400);
+        ApiResponse response = await DeserializeResponseAsync(stream);
+        response.Success.Should().BeFalse();
+        response.Error.Should().NotBeNull();
+        response.Error!.Code.Should().Be("API_VERSION_CONFLICT");
     }
 
     /// <summary>

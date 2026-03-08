@@ -57,7 +57,20 @@ public sealed class ApiVersioningMiddleware
 
         SetVersionHeaders(context.Response);
 
-        string? requestedVersionRaw = ResolveRequestedVersion(context);
+        string? queryVersionRaw = ResolveVersionFromQuery(context);
+        string? headerVersionRaw = ResolveVersionFromHeader(context);
+        string queryVersion = NormalizeVersion(queryVersionRaw);
+        string headerVersion = NormalizeVersion(headerVersionRaw);
+        if (!string.IsNullOrWhiteSpace(queryVersion) &&
+            !string.IsNullOrWhiteSpace(headerVersion) &&
+            !string.Equals(queryVersion, headerVersion, StringComparison.OrdinalIgnoreCase))
+        {
+            _logger.LogWarning("API version conflict. QueryVersion={QueryVersion}, HeaderVersion={HeaderVersion}", queryVersion, headerVersion);
+            await WriteVersionErrorAsync(context, "API_VERSION_CONFLICT", "请求头版本与查询参数版本不一致。");
+            return;
+        }
+
+        string? requestedVersionRaw = ResolveRequestedVersion(queryVersionRaw, headerVersionRaw, context);
         string requestedVersion = NormalizeVersion(requestedVersionRaw);
         if (string.IsNullOrWhiteSpace(requestedVersion))
         {
@@ -87,6 +100,7 @@ public sealed class ApiVersioningMiddleware
         }
 
         context.Items["api-version"] = requestedVersion;
+        context.Response.Headers["api-selected-version"] = requestedVersion;
 
         string[] deprecatedVersions = _options.DeprecatedVersions
             .Select(NormalizeVersion)
@@ -136,28 +150,44 @@ public sealed class ApiVersioningMiddleware
     /// </summary>
     /// <param name="context">HTTP 上下文。</param>
     /// <returns>原始版本值。</returns>
-    private string? ResolveRequestedVersion(HttpContext context)
+    private string? ResolveRequestedVersion(string? queryVersionRaw, string? headerVersionRaw, HttpContext context)
     {
-        if (context.Request.Query.TryGetValue(_options.QueryParameterName, out var queryValue))
+        string normalizedQueryVersion = NormalizeVersion(queryVersionRaw);
+        if (!string.IsNullOrWhiteSpace(normalizedQueryVersion))
         {
-            string candidate = queryValue.ToString().Trim();
-            if (!string.IsNullOrWhiteSpace(candidate))
-            {
-                return candidate;
-            }
+            return normalizedQueryVersion;
         }
 
-        if (context.Request.Headers.TryGetValue(_options.HeaderName, out var headerValue))
+        string normalizedHeaderVersion = NormalizeVersion(headerVersionRaw);
+        if (!string.IsNullOrWhiteSpace(normalizedHeaderVersion))
         {
-            string candidate = headerValue.ToString().Trim();
-            if (!string.IsNullOrWhiteSpace(candidate))
-            {
-                return candidate;
-            }
+            return normalizedHeaderVersion;
         }
 
         string? routeVersion = ResolveRouteVersion(context.Request.Path.Value);
         return routeVersion;
+    }
+
+    private string? ResolveVersionFromQuery(HttpContext context)
+    {
+        if (!context.Request.Query.TryGetValue(_options.QueryParameterName, out var queryValue))
+        {
+            return null;
+        }
+
+        string candidate = queryValue.ToString().Trim();
+        return string.IsNullOrWhiteSpace(candidate) ? null : candidate;
+    }
+
+    private string? ResolveVersionFromHeader(HttpContext context)
+    {
+        if (!context.Request.Headers.TryGetValue(_options.HeaderName, out var headerValue))
+        {
+            return null;
+        }
+
+        string candidate = headerValue.ToString().Trim();
+        return string.IsNullOrWhiteSpace(candidate) ? null : candidate;
     }
 
     /// <summary>
