@@ -15,6 +15,7 @@ using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using StackExchange.Redis;
 
 namespace Insight.Infrastructure.Extensions;
 
@@ -72,6 +73,13 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAdminKeyService, AdminKeyService>();
         services.AddSingleton<IFailureCounter, InMemoryFailureCounter>();
         services.AddSingleton<InMemoryDistributedLock>();
+        if (string.Equals(cachingProviderSettings.Provider, "Redis", StringComparison.OrdinalIgnoreCase) &&
+            !string.IsNullOrWhiteSpace(cachingProviderSettings.RedisConnectionString))
+        {
+            services.AddSingleton<IConnectionMultiplexer>(_ =>
+                ConnectionMultiplexer.Connect(cachingProviderSettings.RedisConnectionString));
+            services.AddSingleton<IRedisDistributedLock, RedisDistributedLock>();
+        }
         services.AddSingleton<IDistributedLock, SwitchableDistributedLock>();
 
         // 注册审计消息队列相关服务

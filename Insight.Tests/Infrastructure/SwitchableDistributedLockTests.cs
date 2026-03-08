@@ -64,4 +64,29 @@ public class SwitchableDistributedLockTests
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Test]
+    public async Task Should_FallbackToMemoryLock_When_ProviderIsRedisButRedisMissing()
+    {
+        var service = new SwitchableDistributedLock(
+            new InMemoryDistributedLock(),
+            new CachingProviderSettings { Provider = "Redis" },
+            new Mock<ILogger<SwitchableDistributedLock>>().Object);
+
+        await using var firstHandle = await service.AcquireAsync(
+            "lock-fallback",
+            TimeSpan.FromSeconds(5),
+            TimeSpan.FromMilliseconds(100),
+            TimeSpan.FromMilliseconds(10),
+            CancellationToken.None);
+        await using var secondHandle = await service.AcquireAsync(
+            "lock-fallback",
+            TimeSpan.FromSeconds(5),
+            TimeSpan.Zero,
+            TimeSpan.FromMilliseconds(10),
+            CancellationToken.None);
+
+        firstHandle.IsAcquired.Should().BeTrue();
+        secondHandle.IsAcquired.Should().BeFalse();
+    }
+
 }
