@@ -46,30 +46,40 @@ public sealed class StartupSecurityConfigurationValidator
     /// <exception cref="InvalidOperationException">当非开发环境下配置不满足安全要求时抛出。</exception>
     public void Validate()
     {
-        if (!_startupSecurityOptions.EnforceStrictApiKeyInNonDevelopment || _hostEnvironment.IsDevelopment())
+        bool isDevelopment = _hostEnvironment.IsDevelopment();
+        bool enforceStrict = _startupSecurityOptions.EnforceStrictApiKeyInNonDevelopment && !isDevelopment;
+        string[] failures = ValidateApiKey().ToArray();
+        if (failures.Length == 0)
         {
-            if (string.IsNullOrWhiteSpace(_authenticationOptions.ApiKey))
-            {
-                _logger.LogWarning("Authentication api key is empty in development mode.");
-            }
-
             return;
         }
 
+        string message = $"startup security validation failed: {string.Join("; ", failures)}";
+        if (enforceStrict)
+        {
+            throw new InvalidOperationException(message);
+        }
+
+        _logger.LogWarning("{Message}", message);
+    }
+
+    private IEnumerable<string> ValidateApiKey()
+    {
         if (string.IsNullOrWhiteSpace(_authenticationOptions.ApiKey))
         {
-            throw new InvalidOperationException("startup security validation failed: authentication api key is missing");
+            yield return "authentication api key is missing";
+            yield break;
         }
 
         string apiKey = _authenticationOptions.ApiKey.Trim();
         if (apiKey.Length < _startupSecurityOptions.MinimumApiKeyLength)
         {
-            throw new InvalidOperationException($"startup security validation failed: authentication api key length must be at least {_startupSecurityOptions.MinimumApiKeyLength}");
+            yield return $"authentication api key length must be at least {_startupSecurityOptions.MinimumApiKeyLength}";
         }
 
         if (_startupSecurityOptions.DisallowedApiKeys.Any(x => string.Equals(x, apiKey, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new InvalidOperationException("startup security validation failed: authentication api key uses a disallowed value");
+            yield return "authentication api key uses a disallowed value";
         }
     }
 }

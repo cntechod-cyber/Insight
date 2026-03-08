@@ -1,6 +1,6 @@
 # Insight 后续功能实现计划书（结合设计文档与当前实现）
 
-更新时间：2026-03-07  
+更新时间：2026-03-08  
 依据文档：`Insight/design/Insight_MVC架构设计_修订版.md`
 
 ## 1. 目标与范围
@@ -12,7 +12,7 @@
 ## 2. 当前实现状态总览（含测试结论）
 
 > 本次验证命令执行结果：  
-> `dotnet build` 成功，`dotnet test` 成功（总计 397，失败 0，成功 397，跳过 0）。
+> `dotnet build` 成功，`dotnet test` 成功（总计 454，失败 0，成功 454，跳过 0）。
 
 | 模块 | 设计文档对应 | 实现状态 | 是否测试 | 测试结果 |
 |---|---|---|---|---|
@@ -29,7 +29,7 @@
 | IP 全局限流 | 第 P2-11 | 已实现（网关层 + 应用层） | 是 | `RateLimitBehaviorTests`、`HttpClientIpAccessorTests`、`GatewayRateLimitingIntegrationTests` 通过 |
 | 迁移策略与正式迁移脚本 | 第 20 章 | 已实现（InitialSchema + 更新/回滚脚本 + 执行说明） | 是 | 本地与 CI 均执行迁移更新和回滚校验 |
 | OpenTelemetry 可观测性 | 第 17 章 | 未实现 | 否 | 无相关代码与测试 |
-| API 版本管理 | 第 14 章 | 部分实现（`/api/v1/*` + 兼容旧路由） | 是 | `ApiVersionRouteTests` 覆盖路由与分组；版本协商与弃用策略待补 |
+| API 版本管理 | 第 14 章 | 已实现（路由版本 + Header/Query 协商 + 冲突检测 + 弃用/下线响应头） | 是 | `ApiVersionRouteTests`、`ApiVersioningMiddlewareTests` 覆盖 |
 | RabbitMQ 消息队列集成 | 第 18 章 | 部分实现（发布器抽象 + Memory 闭环 + RabbitMQ 连接复用/确认发布/自动声明/重试死信 + 指标与健康检查） | 是 | `AuditOutboxProcessorTests`、`InMemoryAuditOutboxMessageQueueTests`、`RabbitMqAuditOutboxMessagePublisherTests`、`RabbitMqPublisherHealthCheckTests` 通过 |
 | 多租户、GraphQL/WebSocket、SDK 生成、性能基准 | 第 23~26 章 | 未实现 | 否 | 无相关代码与测试 |
 
@@ -56,12 +56,13 @@
 - 核心流程基线：`docs/operations/core-flow-baseline.md`
 - CI 门禁：`.github/workflows/ci.yml`（build/test/脱敏扫描/健康探针冒烟/迁移更新/迁移回滚）
 - API 版本路由：`Insight.Web/Controllers/*Controller.cs`（`api/v1/*` + 兼容路由）
-- API 版本测试：`Insight.Tests/Controllers/ApiVersionRouteTests.cs`
+- API 版本治理中间件：`Insight.Web/Middleware/ApiVersioningMiddleware.cs`
+- API 版本测试：`Insight.Tests/Controllers/ApiVersionRouteTests.cs`、`Insight.Tests/Web/ApiVersioningMiddlewareTests.cs`
 - 核心端到端验证：`Insight.Tests/Web/CoreFlowIntegrationTests.cs`
 
 ## 4. 测试计划与门禁
 
-- 现状：NUnit 自动化测试已通过，基线为 397/397。
+- 现状：NUnit 自动化测试已通过，基线为 454/454。
 - 迭代门禁：
   - 编译门禁：`dotnet build` 必须通过
   - 回归门禁：`dotnet test` 必须全绿
@@ -79,10 +80,10 @@
 
 ## 6. 本周建议立即执行项
 
-1. 完成 API 版本协商与弃用策略，补齐版本治理基线  
-2. 引入 OpenTelemetry 最小可用埋点，打通排障链路  
-3. 完成 Redis 分布式锁真实实现的技术 Spike，评估替换成本  
-4. 补齐 RabbitMQ 持久连接健康检查与发布指标监控
+1. 引入 OpenTelemetry 最小可用埋点，打通排障链路  
+2. 完成 Redis 分布式锁真实实现的技术 Spike，评估替换成本  
+3. 补齐 RabbitMQ 持久连接健康检查与发布指标监控  
+4. 固化 P1 文档与运维手册，确保 readiness 与启动安全策略一致
 
 ## 7. 后续能力分步骤激活计划
 
@@ -103,6 +104,11 @@
    - 现状：已完成
    - 实施步骤：补齐探针脚本与运行说明，纳入 CI 冒烟
    - 验收：探针脚本验证通过，liveness 与 readiness 语义一致
+4. API 版本治理（第 14 章）
+   - 交付：路由版本、协商策略、冲突检测、弃用提示统一落地
+   - 现状：已完成
+   - 实施步骤：统一 Header/Query/Route 版本协商优先级，冲突返回标准错误码，输出 `api-selected-version`
+   - 验收：版本协商、冲突与弃用头回归测试全部通过
 
 ### Phase B（P2 稳定性与扩展）
 

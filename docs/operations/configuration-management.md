@@ -38,5 +38,36 @@ dotnet test
 
 ## 校验策略
 
-- 启动就绪检查会校验连接串、认证密钥、数据库可达性、关键依赖注册与文件完整性
-- 缺少关键配置时，`/health/ready` 返回不可用
+- 启动就绪检查会校验连接串、认证密钥、数据库可达性、关键依赖注册、API 版本策略与文件完整性
+- 缺少关键配置时，`/health/ready` 返回不可用，错误描述使用 `critical:<category>:<message>` 统一格式
+- 就绪检查返回结构化数据字段：`failure_count`、`critical_count`、`categories`、`failures`
+
+## 启动安全分级策略
+
+- 开发环境：启动安全校验仅告警不阻断，便于本地调试
+- 非开发环境：
+  - `StartupSecurity:EnforceStrictApiKeyInNonDevelopment=true` 时，发现弱配置会阻断启动
+  - `StartupSecurity:EnforceStrictApiKeyInNonDevelopment=false` 时，仅输出告警
+- API Key 校验项：
+  - 必填校验
+  - 最小长度校验（`StartupSecurity:MinimumApiKeyLength`）
+  - 弱口令黑名单校验（`StartupSecurity:DisallowedApiKeys`）
+
+## 生产建议
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Production"
+$env:Authentication__ApiKey = "<strong-random-key>"
+$env:StartupSecurity__EnforceStrictApiKeyInNonDevelopment = "true"
+$env:StartupSecurity__MinimumApiKeyLength = "24"
+dotnet run --project Insight.Web/Insight.Web.csproj
+```
+
+## 故障排查
+
+- 启动失败并出现 `startup security validation failed`：
+  - 检查 `Authentication__ApiKey` 是否为空、过短或命中黑名单
+  - 检查 `StartupSecurity` 相关环境变量是否按预期生效
+- `/health/ready` 返回 503：
+  - 查看响应中的 `failures` 与 `categories` 字段定位具体失败项
+  - 优先处理 `critical:config`、`critical:secret`、`critical:database` 类别
