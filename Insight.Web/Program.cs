@@ -20,6 +20,9 @@ using Insight.Web.Services;
 using Insight.Infrastructure.Services.Messaging;
 using Insight.Infrastructure.Services.BackgroundJobs;
 using Insight.Infrastructure.Interfaces;
+using Insight.Infrastructure.Services.Security;
+using Insight.Infrastructure.Services.Integrity;
+using Insight.Application.Models.Integrity;
 
 /// <summary>
 /// 应用程序入口点

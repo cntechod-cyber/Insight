@@ -4,6 +4,7 @@ using Insight.Shared.Cache.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
+using Insight.Application.Models.Integrity;
 
 namespace Insight.Web.Services;
 

@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
 using System.Security.Cryptography;
+using Insight.Infrastructure.Services.Security;
 
 namespace Insight.Tests.Web;
 

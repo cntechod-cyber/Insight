@@ -1,9 +1,9 @@
-using System.Security.Cryptography;
 using Insight.Application.Interfaces;
 using Insight.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
 
-namespace Insight.Web.Services;
+namespace Insight.Infrastructure.Services.Security;
 
 /// <summary>
 /// 管理员密钥校验服务。
@@ -47,11 +47,13 @@ public class AdminKeyService : IAdminKeyService
             return false;
         }
 
-        DateTime now = DateTime.UtcNow;
+        // 仅查询活跃且未过期的密钥
+        var now = DateTime.UtcNow;
         var activeKeys = await _dbContext.AdminKeys
             .Where(x => !x.IsRevoked && x.ExpiresAt > now)
             .ToListAsync(cancellationToken);
 
+        // 在内存中验证哈希，避免数据库层可能的盲注攻击
         foreach (var item in activeKeys)
         {
             if (Verify(adminKey, item.Salt, item.KeyHash))
@@ -63,28 +65,28 @@ public class AdminKeyService : IAdminKeyService
         return false;
     }
 
+    /// <summary>
+    /// 使用 PBKDF2 验证哈希。
+    /// </summary>
     private static bool Verify(string plainText, string saltBase64, string hashBase64)
     {
-        byte[] saltBytes;
-        byte[] expectedHash;
-
         try
         {
-            saltBytes = Convert.FromBase64String(saltBase64);
-            expectedHash = Convert.FromBase64String(hashBase64);
+            byte[] saltBytes = Convert.FromBase64String(saltBase64);
+            byte[] expectedHash = Convert.FromBase64String(hashBase64);
+
+            byte[] actualHash = Rfc2898DeriveBytes.Pbkdf2(
+                plainText,
+                saltBytes,
+                IterationCount,
+                HashAlgorithmName.SHA256,
+                HashByteLength);
+
+            return CryptographicOperations.FixedTimeEquals(actualHash, expectedHash);
         }
         catch (FormatException)
         {
             return false;
         }
-
-        byte[] actualHash = Rfc2898DeriveBytes.Pbkdf2(
-            plainText,
-            saltBytes,
-            IterationCount,
-            HashAlgorithmName.SHA256,
-            HashByteLength);
-
-        return CryptographicOperations.FixedTimeEquals(actualHash, expectedHash);
     }
 }

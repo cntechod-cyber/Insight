@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
+using Insight.Application.Models.Integrity;
 
 namespace Insight.Tests.Web;
 

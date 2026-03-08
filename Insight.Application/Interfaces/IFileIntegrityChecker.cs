@@ -1,4 +1,6 @@
-namespace Insight.Web.Services;
+using Insight.Application.Models.Integrity;
+
+namespace Insight.Application.Interfaces;
 
 /// <summary>
 /// 文件完整性检查器接口。

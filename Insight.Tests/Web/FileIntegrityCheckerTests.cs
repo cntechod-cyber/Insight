@@ -6,6 +6,10 @@ using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using Insight.Web.Services;
+using Insight.Infrastructure.Services.Integrity;
+using Insight.Application.Models.Integrity;
+using Insight.Infrastructure.Options;
+using Microsoft.Extensions.Hosting;
 
 namespace Insight.Tests.Web;
 
@@ -103,7 +107,7 @@ public class FileIntegrityCheckerTests
 
     private static FileIntegrityChecker CreateChecker(string root)
     {
-        var env = new Mock<IWebHostEnvironment>();
+        var env = new Mock<IHostEnvironment>();
         env.SetupGet(x => x.ContentRootPath).Returns(root);
         var options = Options.Create(new FileIntegrityBaselineOptions
         {

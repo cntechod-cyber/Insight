@@ -1,4 +1,4 @@
-namespace Insight.Web.Services;
+namespace Insight.Application.Models.Integrity;
 
 /// <summary>
 /// 文件完整性基线文档。

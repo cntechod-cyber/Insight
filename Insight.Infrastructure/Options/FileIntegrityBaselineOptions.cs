@@ -1,4 +1,4 @@
-namespace Insight.Web.Services;
+namespace Insight.Infrastructure.Options;
 
 /// <summary>
 /// 文件完整性基线检查配置项。

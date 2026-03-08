@@ -1,8 +1,12 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using Insight.Application.Interfaces;
+using Insight.Application.Models.Integrity;
+using Insight.Infrastructure.Options;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
-namespace Insight.Web.Services;
+namespace Insight.Infrastructure.Services.Integrity;
 
 /// <summary>
 /// 文件完整性基线检查器实现。
@@ -12,7 +16,7 @@ public sealed class FileIntegrityChecker : IFileIntegrityChecker
     /// <summary>
     /// 宿主环境信息。
     /// </summary>
-    private readonly IWebHostEnvironment _environment;
+    private readonly IHostEnvironment _environment;
     /// <summary>
     /// 完整性检查配置。
     /// </summary>
@@ -23,7 +27,7 @@ public sealed class FileIntegrityChecker : IFileIntegrityChecker
     /// </summary>
     /// <param name="environment">宿主环境</param>
     /// <param name="options">完整性检查配置</param>
-    public FileIntegrityChecker(IWebHostEnvironment environment, IOptions<FileIntegrityBaselineOptions> options)
+    public FileIntegrityChecker(IHostEnvironment environment, IOptions<FileIntegrityBaselineOptions> options)
     {
         _environment = environment ?? throw new ArgumentNullException(nameof(environment));
         _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
