@@ -54,7 +54,11 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IFileIntegrityChecker, FileIntegrityChecker>();
 
         // 获取数据库连接字符串并注册数据库上下文
-        string connectionString = configuration.GetConnectionString("DefaultConnection") ?? "Data Source=insight.db";
+        string? connectionString = configuration.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException("缺少必需配置：ConnectionStrings:DefaultConnection。");
+        }
         services.Configure<AuditOutboxOptions>(configuration.GetSection("AuditOutbox"));
         services.Configure<AuditMessageQueueOptions>(configuration.GetSection(AuditMessageQueueOptions.SectionName));
         services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));

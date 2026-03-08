@@ -46,6 +46,22 @@ public class HeaderAuthenticationHandlerTests
     }
 
     [Test]
+    public async Task Should_ReturnNoResult_When_ApiKeyHeaderCaseDifferent()
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Headers["X-Auth-Key"] = "EXPECTED-KEY";
+        HeaderAuthenticationHandler handler = CreateHandler(new HeaderAuthenticationOptions
+        {
+            ApiKey = "expected-key"
+        }, context);
+
+        AuthenticateResult result = await handler.AuthenticateAsync();
+
+        result.Succeeded.Should().BeFalse();
+        result.None.Should().BeTrue();
+    }
+
+    [Test]
     public async Task Should_Fail_When_UserIdHeaderMissing()
     {
         var context = new DefaultHttpContext();

@@ -130,7 +130,21 @@ app.UseGlobalExceptionMiddleware();
 await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    dbContext.Database.Migrate();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    bool applyMigrationsOnStartup = builder.Configuration.GetValue<bool>("Startup:ApplyMigrationsOnStartup");
+    if (applyMigrationsOnStartup)
+    {
+        dbContext.Database.Migrate();
+    }
+    else
+    {
+        var pendingMigrations = await dbContext.Database.GetPendingMigrationsAsync();
+        if (pendingMigrations.Any())
+        {
+            logger.LogWarning("Pending database migrations detected: {Migrations}", string.Join(", ", pendingMigrations));
+        }
+    }
+
     var fileIntegrityOptions = scope.ServiceProvider.GetRequiredService<IOptions<FileIntegrityBaselineOptions>>().Value;
     var fileIntegrityChecker = scope.ServiceProvider.GetRequiredService<IFileIntegrityChecker>();
     var integrityResult = await fileIntegrityChecker.CheckAsync();
@@ -144,7 +158,6 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
             throw new InvalidOperationException($"file integrity check failed: {details}");
         }
 
-        var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
         logger.LogWarning("file integrity check failed: {Details}", details);
     }
 }

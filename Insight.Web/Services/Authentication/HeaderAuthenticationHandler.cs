@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
@@ -32,8 +34,13 @@ public sealed class HeaderAuthenticationHandler : AuthenticationHandler<HeaderAu
             return Task.FromResult(AuthenticateResult.Fail("authentication api key is not configured"));
         }
 
-        if (!Request.Headers.TryGetValue(Options.ApiKeyHeaderName, out var incomingApiKey)
-            || !string.Equals(incomingApiKey.ToString(), Options.ApiKey, StringComparison.Ordinal))
+        if (!Request.Headers.TryGetValue(Options.ApiKeyHeaderName, out var incomingApiKey))
+        {
+            return Task.FromResult(AuthenticateResult.NoResult());
+        }
+
+        string incomingApiKeyValue = incomingApiKey.ToString();
+        if (!IsApiKeyMatch(incomingApiKeyValue, Options.ApiKey))
         {
             return Task.FromResult(AuthenticateResult.NoResult());
         }
@@ -65,5 +72,12 @@ public sealed class HeaderAuthenticationHandler : AuthenticationHandler<HeaderAu
         var principal = new ClaimsPrincipal(identity);
         var ticket = new AuthenticationTicket(principal, HeaderAuthenticationOptions.SchemeName);
         return Task.FromResult(AuthenticateResult.Success(ticket));
+    }
+
+    private static bool IsApiKeyMatch(string incomingApiKey, string expectedApiKey)
+    {
+        byte[] incomingBytes = Encoding.UTF8.GetBytes(incomingApiKey);
+        byte[] expectedBytes = Encoding.UTF8.GetBytes(expectedApiKey);
+        return CryptographicOperations.FixedTimeEquals(incomingBytes, expectedBytes);
     }
 }
