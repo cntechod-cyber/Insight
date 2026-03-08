@@ -3,8 +3,10 @@ using Insight.Application.Commands;
 using Insight.Application.Interfaces;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
+using Insight.Shared.Repositories;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.UnitOfWork;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
@@ -47,6 +49,8 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
     /// 分布式锁服务。
     /// </summary>
     private readonly IDistributedLock _distributedLock;
+    private readonly IRepository<HardwareProfile, int> _hardwareProfileRepository;
+    private readonly IRepository<RecoveryToken, int> _recoveryTokenRepository;
 
     /// <summary>
     /// 初始化系统恢复命令处理器实例。
@@ -55,12 +59,15 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
     /// <param name="adminKeyService">管理员密钥校验服务。</param>
     /// <param name="failureCounter">失败计数器。</param>
     /// <param name="distributedLock">分布式锁服务。</param>
-    public RecoverSystemCommandHandler(AppDbContext dbContext, IAdminKeyService adminKeyService, IFailureCounter failureCounter, IDistributedLock distributedLock)
+    public RecoverSystemCommandHandler(AppDbContext dbContext, IAdminKeyService adminKeyService, IFailureCounter failureCounter, IDistributedLock distributedLock, IUnitOfWork unitOfWork)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _adminKeyService = adminKeyService ?? throw new ArgumentNullException(nameof(adminKeyService));
         _failureCounter = failureCounter ?? throw new ArgumentNullException(nameof(failureCounter));
         _distributedLock = distributedLock ?? throw new ArgumentNullException(nameof(distributedLock));
+        IUnitOfWork nonNullUnitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
+        _hardwareProfileRepository = nonNullUnitOfWork.GetRepository<HardwareProfile, int>();
+        _recoveryTokenRepository = nonNullUnitOfWork.GetRepository<RecoveryToken, int>();
     }
 
     /// <summary>
@@ -143,13 +150,14 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
                 CreatedAt = utcNow,
                 CreatedBy = "system"
             };
-            await _dbContext.HardwareProfiles.AddAsync(profile, cancellationToken);
+            await _hardwareProfileRepository.AddAsync(profile, cancellationToken);
         }
         else
         {
             profile.LastSeenAtUtc = utcNow;
             profile.UpdatedAt = utcNow;
             profile.UpdatedBy = "system";
+            await _hardwareProfileRepository.UpdateAsync(profile, cancellationToken);
         }
 
         SystemRecoverResult result = new(Guid.NewGuid().ToString("N"), "系统恢复检查已完成。", utcNow);
@@ -203,6 +211,7 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
         token.ConsumedBy = "system";
         token.UpdatedAt = utcNow;
         token.UpdatedBy = "system";
+        await _recoveryTokenRepository.UpdateAsync(token, cancellationToken);
         return true;
     }
 }

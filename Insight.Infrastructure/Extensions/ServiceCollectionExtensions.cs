@@ -5,6 +5,7 @@ using Insight.Application.Interfaces;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Interfaces;
 using Insight.Infrastructure.Options;
+using Insight.Infrastructure.Repositories;
 using Insight.Infrastructure.Services;
 using Insight.Infrastructure.Services.BackgroundJobs;
 using Insight.Infrastructure.Services.Integrity;
@@ -62,6 +63,9 @@ public static class ServiceCollectionExtensions
         services.Configure<AuditOutboxOptions>(configuration.GetSection("AuditOutbox"));
         services.Configure<AuditMessageQueueOptions>(configuration.GetSection(AuditMessageQueueOptions.SectionName));
         services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
+        services.AddScoped<DbContext>(serviceProvider => serviceProvider.GetRequiredService<AppDbContext>());
+        services.AddScoped<IUnitOfWork, Insight.Infrastructure.UnitOfWork.UnitOfWork>();
+        services.AddScoped(typeof(Insight.Shared.Repositories.IRepository<,>), typeof(Repository<,>));
 
         // 注册事务、密钥及分布式锁相关服务
         services.AddScoped<ITransactionManager, TransactionManager>();

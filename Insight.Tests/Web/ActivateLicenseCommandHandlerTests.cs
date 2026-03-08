@@ -28,7 +28,7 @@ public class ActivateLicenseCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
-        var handler = new ActivateLicenseCommandHandler(context);
+        var handler = new ActivateLicenseCommandHandler(context, new global::Insight.Infrastructure.UnitOfWork.UnitOfWork(context));
         var command = new ActivateLicenseCommand
         {
             LicenseKey = "LIC-001",
@@ -63,7 +63,7 @@ public class ActivateLicenseCommandHandlerTests
         });
         await context.SaveChangesAsync();
 
-        var handler = new ActivateLicenseCommandHandler(context);
+        var handler = new ActivateLicenseCommandHandler(context, new global::Insight.Infrastructure.UnitOfWork.UnitOfWork(context));
         var command = new ActivateLicenseCommand
         {
             LicenseKey = "LIC-002",

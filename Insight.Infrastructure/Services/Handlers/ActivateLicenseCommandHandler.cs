@@ -4,8 +4,10 @@ using Insight.Application.Interfaces;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
+using Insight.Shared.Repositories;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.UnitOfWork;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
@@ -18,14 +20,16 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
     /// 应用数据库上下文。
     /// </summary>
     private readonly AppDbContext _dbContext;
+    private readonly IRepository<License, int> _licenseRepository;
 
     /// <summary>
     /// 初始化授权激活命令处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
-    public ActivateLicenseCommandHandler(AppDbContext dbContext)
+    public ActivateLicenseCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+        _licenseRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<License, int>();
     }
 
     /// <summary>
@@ -61,7 +65,7 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
                 CreatedAt = utcNow,
                 CreatedBy = "system"
             };
-            await _dbContext.Licenses.AddAsync(license, cancellationToken);
+            await _licenseRepository.AddAsync(license, cancellationToken);
         }
         else
         {
@@ -82,6 +86,7 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
             license.Status = LicenseStatus.Active;
             license.UpdatedAt = utcNow;
             license.UpdatedBy = "system";
+            await _licenseRepository.UpdateAsync(license, cancellationToken);
         }
 
         LicenseActivationResult result = new(
