@@ -58,6 +58,9 @@ builder.Services.AddHealthChecks()
 ApiVersioningOptions apiVersioningOptions = new();
 builder.Configuration.GetSection(ApiVersioningOptions.SectionName).Bind(apiVersioningOptions);
 builder.Services.AddSingleton(apiVersioningOptions);
+StartupSecurityOptions startupSecurityOptions = new();
+builder.Configuration.GetSection(StartupSecurityOptions.SectionName).Bind(startupSecurityOptions);
+builder.Services.AddSingleton(startupSecurityOptions);
 GatewayRateLimitingOptions gatewayRateLimitingOptions = new();
 builder.Configuration.GetSection(GatewayRateLimitingOptions.SectionName).Bind(gatewayRateLimitingOptions);
 builder.Services.AddSingleton(gatewayRateLimitingOptions);
@@ -96,6 +99,7 @@ builder.Services.AddScoped<IRequestContextAccessor, HttpRequestContextAccessor>(
 builder.Services.AddScoped<IClientIpAccessor, HttpClientIpAccessor>();
 // 绑定 HTTP 头认证选项
 builder.Services.Configure<HeaderAuthenticationOptions>(builder.Configuration.GetSection(HeaderAuthenticationOptions.SectionName));
+builder.Services.AddSingleton<StartupSecurityConfigurationValidator>();
 // 添加 HTTP 头认证服务
 builder.Services
     .AddAuthentication(options =>
@@ -134,6 +138,8 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    var startupSecurityConfigurationValidator = scope.ServiceProvider.GetRequiredService<StartupSecurityConfigurationValidator>();
+    startupSecurityConfigurationValidator.Validate();
     bool applyMigrationsOnStartup = builder.Configuration.GetValue<bool>("Startup:ApplyMigrationsOnStartup");
     if (applyMigrationsOnStartup)
     {
