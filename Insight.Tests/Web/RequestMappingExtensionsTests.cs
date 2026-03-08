@@ -43,4 +43,24 @@ public class RequestMappingExtensionsTests
         command.IdempotencyKey.Should().Be("idp-002");
         command.HardwareFingerprint.Should().Be("hw-002");
     }
+
+    [Test]
+    public void Should_MapGetLicenseQuery_When_LicenseKeyConverted()
+    {
+        string licenseKey = "LIC-QUERY-001";
+
+        var query = licenseKey.ToGetLicenseQuery();
+
+        query.LicenseKey.Should().Be("LIC-QUERY-001");
+    }
+
+    [Test]
+    public void Should_MapGetFeatureFlagQuery_When_FlagNameConverted()
+    {
+        string flagName = "StrictHardwareGuard";
+
+        var query = flagName.ToGetFeatureFlagQuery();
+
+        query.FlagName.Should().Be("StrictHardwareGuard");
+    }
 }

@@ -3,6 +3,7 @@ using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Queries;
 using Insight.Shared.Results.Models;
+using Insight.Web.Extensions;
 
 namespace Insight.Web.Controllers;
 
@@ -38,10 +39,7 @@ public class FeatureFlagController : ControllerBase
     [HttpGet("{flagName}")]
     public async Task<IActionResult> GetAsync([FromRoute] string flagName, CancellationToken cancellationToken)
     {
-        GetFeatureFlagQuery query = new()
-        {
-            FlagName = flagName
-        };
+        GetFeatureFlagQuery query = flagName.ToGetFeatureFlagQuery();
 
         FeatureFlagValue? value = await _queryBus.SendAsync<GetFeatureFlagQuery, FeatureFlagValue>(query, cancellationToken);
         if (value == null)

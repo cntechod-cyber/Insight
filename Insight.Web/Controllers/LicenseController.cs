@@ -75,10 +75,7 @@ public class LicenseController : ControllerBase
     [HttpGet("{licenseKey}")]
     public async Task<IActionResult> GetByKeyAsync([FromRoute] string licenseKey, CancellationToken cancellationToken)
     {
-        GetLicenseQuery query = new()
-        {
-            LicenseKey = licenseKey
-        };
+        GetLicenseQuery query = licenseKey.ToGetLicenseQuery();
 
         LicenseSummary? summary = await _queryBus.SendAsync<GetLicenseQuery, LicenseSummary>(query, cancellationToken);
         if (summary == null)

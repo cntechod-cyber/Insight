@@ -1,4 +1,5 @@
 using Insight.Application.Commands;
+using Insight.Application.Queries;
 using Insight.Web.Models;
 
 namespace Insight.Web.Extensions;
@@ -36,6 +37,32 @@ public static class RequestMappingExtensions
             RecoveryToken = request.RecoveryToken,
             IdempotencyKey = request.IdempotencyKey,
             HardwareFingerprint = request.HardwareFingerprint
+        };
+    }
+
+    /// <summary>
+    /// 将授权密钥转换为授权查询模型。
+    /// </summary>
+    /// <param name="licenseKey">授权密钥。</param>
+    /// <returns>授权查询模型。</returns>
+    public static GetLicenseQuery ToGetLicenseQuery(this string licenseKey)
+    {
+        return new GetLicenseQuery
+        {
+            LicenseKey = licenseKey
+        };
+    }
+
+    /// <summary>
+    /// 将功能开关名称转换为功能开关查询模型。
+    /// </summary>
+    /// <param name="flagName">功能开关名称。</param>
+    /// <returns>功能开关查询模型。</returns>
+    public static GetFeatureFlagQuery ToGetFeatureFlagQuery(this string flagName)
+    {
+        return new GetFeatureFlagQuery
+        {
+            FlagName = flagName
         };
     }
 }
