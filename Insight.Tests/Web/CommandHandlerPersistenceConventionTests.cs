@@ -38,6 +38,46 @@ public class CommandHandlerPersistenceConventionTests
         violations.Should().BeEmpty();
     }
 
+    [Test]
+    public void Should_UseUnitOfWorkDependency_InCommandHandlers()
+    {
+        string handlersPath = GetHandlersPath();
+        string[] files = Directory.GetFiles(handlersPath, "*CommandHandler.cs", SearchOption.TopDirectoryOnly);
+
+        List<string> violations = new();
+        foreach (string file in files)
+        {
+            string content = File.ReadAllText(file);
+            if (!content.Contains("IUnitOfWork", StringComparison.Ordinal))
+            {
+                violations.Add($"{Path.GetFileName(file)} => missing IUnitOfWork dependency");
+            }
+        }
+
+        violations.Should().BeEmpty();
+    }
+
+    [Test]
+    public void Should_NotUse_ExecuteUpdateAsync_OutsideWhitelistedHandler()
+    {
+        string handlersPath = GetHandlersPath();
+        string[] files = Directory.GetFiles(handlersPath, "*CommandHandler.cs", SearchOption.TopDirectoryOnly);
+
+        List<string> violations = new();
+        foreach (string file in files)
+        {
+            string fileName = Path.GetFileName(file);
+            string content = File.ReadAllText(file);
+            bool containsExecuteUpdate = content.Contains(".ExecuteUpdateAsync(", StringComparison.Ordinal);
+            if (containsExecuteUpdate && !string.Equals(fileName, "RecoverSystemCommandHandler.cs", StringComparison.Ordinal))
+            {
+                violations.Add($"{fileName} => ExecuteUpdateAsync is not allowed");
+            }
+        }
+
+        violations.Should().BeEmpty();
+    }
+
     private static string GetHandlersPath()
     {
         return Path.GetFullPath(Path.Combine(
