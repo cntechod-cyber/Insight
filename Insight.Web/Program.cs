@@ -15,6 +15,9 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi.Models;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 using System.Threading.RateLimiting;
 
 /// <summary>
@@ -65,6 +68,46 @@ builder.Services.AddSingleton(startupSecurityOptions);
 GatewayRateLimitingOptions gatewayRateLimitingOptions = new();
 builder.Configuration.GetSection(GatewayRateLimitingOptions.SectionName).Bind(gatewayRateLimitingOptions);
 builder.Services.AddSingleton(gatewayRateLimitingOptions);
+OpenTelemetryOptions openTelemetryOptions = new();
+builder.Configuration.GetSection(OpenTelemetryOptions.SectionName).Bind(openTelemetryOptions);
+builder.Services.AddSingleton(openTelemetryOptions);
+if (openTelemetryOptions.Enabled)
+{
+    var openTelemetryBuilder = builder.Services.AddOpenTelemetry();
+    openTelemetryBuilder.ConfigureResource(resourceBuilder =>
+    {
+        resourceBuilder.AddService(openTelemetryOptions.ServiceName, serviceVersion: openTelemetryOptions.ServiceVersion);
+    });
+    if (openTelemetryOptions.EnableTracing)
+    {
+        openTelemetryBuilder.WithTracing(tracerProviderBuilder =>
+        {
+            tracerProviderBuilder
+                .AddAspNetCoreInstrumentation()
+                .AddHttpClientInstrumentation();
+            if (openTelemetryOptions.UseConsoleExporter)
+            {
+                tracerProviderBuilder.AddConsoleExporter();
+            }
+        });
+    }
+
+    if (openTelemetryOptions.EnableMetrics)
+    {
+        openTelemetryBuilder.WithMetrics(meterProviderBuilder =>
+        {
+            meterProviderBuilder
+                .AddAspNetCoreInstrumentation()
+                .AddHttpClientInstrumentation()
+                .AddRuntimeInstrumentation()
+                .AddMeter("Insight.RabbitMqPublisher");
+            if (openTelemetryOptions.UseConsoleExporter)
+            {
+                meterProviderBuilder.AddConsoleExporter();
+            }
+        });
+    }
+}
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;

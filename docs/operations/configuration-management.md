@@ -17,6 +17,7 @@
 - `Caching__RedisConnectionString`
 - `ConnectionStrings__DefaultConnection`
 - `AuditMessageQueue__RabbitMqConnectionString`
+- `OpenTelemetry__UseConsoleExporter`（建议仅开发环境开启）
 
 ## 环境示例
 
@@ -71,3 +72,6 @@ dotnet run --project Insight.Web/Insight.Web.csproj
 - `/health/ready` 返回 503：
   - 查看响应中的 `failures` 与 `categories` 字段定位具体失败项
   - 优先处理 `critical:config`、`critical:secret`、`critical:database` 类别
+- 本地未看到 Trace/Span 输出：
+  - 检查 `OpenTelemetry__Enabled`、`OpenTelemetry__EnableTracing` 与 `OpenTelemetry__UseConsoleExporter` 是否开启
+  - 开发环境建议将 `OpenTelemetry__UseConsoleExporter=true` 后重新启动服务

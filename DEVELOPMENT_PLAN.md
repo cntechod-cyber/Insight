@@ -12,7 +12,7 @@
 ## 2. 当前实现状态总览（含测试结论）
 
 > 本次验证命令执行结果：  
-> `dotnet build` 成功，`dotnet test` 成功（总计 454，失败 0，成功 454，跳过 0）。
+> `dotnet build` 成功，`dotnet test` 成功（总计 455，失败 0，成功 455，跳过 0）。
 
 | 模块 | 设计文档对应 | 实现状态 | 是否测试 | 测试结果 |
 |---|---|---|---|---|
@@ -28,7 +28,7 @@
 | 配置管理方案 | 第 P1-9 | 已实现（分层覆盖 + 敏感配置外置） | 是 | `ConfigurationLayeringTests` 通过 |
 | IP 全局限流 | 第 P2-11 | 已实现（网关层 + 应用层） | 是 | `RateLimitBehaviorTests`、`HttpClientIpAccessorTests`、`GatewayRateLimitingIntegrationTests` 通过 |
 | 迁移策略与正式迁移脚本 | 第 20 章 | 已实现（InitialSchema + 更新/回滚脚本 + 执行说明） | 是 | 本地与 CI 均执行迁移更新和回滚校验 |
-| OpenTelemetry 可观测性 | 第 17 章 | 未实现 | 否 | 无相关代码与测试 |
+| OpenTelemetry 可观测性 | 第 17 章 | 部分实现（Tracing/Metrics 最小闭环 + 配置化开关 + Console 导出） | 是 | `OpenTelemetryOptionsTests` 通过，开发环境可观测到指标输出 |
 | API 版本管理 | 第 14 章 | 已实现（路由版本 + Header/Query 协商 + 冲突检测 + 弃用/下线响应头） | 是 | `ApiVersionRouteTests`、`ApiVersioningMiddlewareTests` 覆盖 |
 | RabbitMQ 消息队列集成 | 第 18 章 | 部分实现（发布器抽象 + Memory 闭环 + RabbitMQ 连接复用/确认发布/自动声明/重试死信 + 指标与健康检查） | 是 | `AuditOutboxProcessorTests`、`InMemoryAuditOutboxMessageQueueTests`、`RabbitMqAuditOutboxMessagePublisherTests`、`RabbitMqPublisherHealthCheckTests` 通过 |
 | 多租户、GraphQL/WebSocket、SDK 生成、性能基准 | 第 23~26 章 | 未实现 | 否 | 无相关代码与测试 |
@@ -58,11 +58,13 @@
 - API 版本路由：`Insight.Web/Controllers/*Controller.cs`（`api/v1/*` + 兼容路由）
 - API 版本治理中间件：`Insight.Web/Middleware/ApiVersioningMiddleware.cs`
 - API 版本测试：`Insight.Tests/Controllers/ApiVersionRouteTests.cs`、`Insight.Tests/Web/ApiVersioningMiddlewareTests.cs`
+- OTel 配置与接入：`Insight.Web/Services/Options/OpenTelemetryOptions.cs`、`Insight.Web/Program.cs`
+- OTel 配置测试：`Insight.Tests/Web/OpenTelemetryOptionsTests.cs`
 - 核心端到端验证：`Insight.Tests/Web/CoreFlowIntegrationTests.cs`
 
 ## 4. 测试计划与门禁
 
-- 现状：NUnit 自动化测试已通过，基线为 454/454。
+- 现状：NUnit 自动化测试已通过，基线为 455/455。
 - 迭代门禁：
   - 编译门禁：`dotnet build` 必须通过
   - 回归门禁：`dotnet test` 必须全绿
@@ -80,9 +82,9 @@
 
 ## 6. 本周建议立即执行项
 
-1. 引入 OpenTelemetry 最小可用埋点，打通排障链路  
-2. 完成 Redis 分布式锁真实实现的技术 Spike，评估替换成本  
-3. 补齐 RabbitMQ 持久连接健康检查与发布指标监控  
+1. 完成 Redis 分布式锁真实实现的技术 Spike，评估替换成本  
+2. 补齐 RabbitMQ 持久连接健康检查与发布指标监控  
+3. 扩展 OTel 导出链路（OTLP/Jaeger）与采样策略  
 4. 固化 P1 文档与运维手册，确保 readiness 与启动安全策略一致
 
 ## 7. 后续能力分步骤激活计划
@@ -133,3 +135,61 @@
    - 交付：技术评估文档 + POC 范围界定
    - 实施步骤：明确候选方案、约束条件、实施成本与风险矩阵
    - 验收：输出下一阶段排期输入与技术选型建议
+
+## 8. 最新完成率基线（2026-03-08）
+
+| 级别 | 完成率 | 说明 |
+|---|---:|---|
+| P0（正确性/安全） | 88% | 核心链路、异常治理、事务边界、输入校验与持久化约束已形成稳定基线 |
+| P1（稳定性/性能） | 84% | 健康探针、启动检查、版本治理、配置分级策略与可观测输出已落地 |
+| P2（扩展性） | 50% | 限流、迁移、RabbitMQ 基础链路已具备，OTel 最小闭环已落地，RedLock 与缓存分层待实现 |
+
+### P0 证据锚点
+
+- Pipeline 与中间件注册：[Program.cs](Insight.Web/Program.cs)
+- 全局异常处理：[GlobalExceptionMiddleware.cs](Insight.Web/Middleware/GlobalExceptionMiddleware.cs)
+- 命令处理器持久化约束：[CommandHandlerPersistenceConventionTests.cs](Insight.Tests/Web/CommandHandlerPersistenceConventionTests.cs)
+- 输入格式统一校验：[InputFormatValidator.cs](Insight.Application/Validation/InputFormatValidator.cs)
+
+### P1 证据锚点
+
+- 启动就绪检查与结构化失败数据：[StartupReadinessHealthCheck.cs](Insight.Web/Services/HealthChecks/StartupReadinessHealthCheck.cs)
+- API 版本协商、冲突检测、弃用头：[ApiVersioningMiddleware.cs](Insight.Web/Middleware/ApiVersioningMiddleware.cs)
+- 版本治理测试覆盖：[ApiVersioningMiddlewareTests.cs](Insight.Tests/Web/ApiVersioningMiddlewareTests.cs)
+- 启动安全分级校验（开发告警/非开发阻断）：[StartupSecurityConfigurationValidator.cs](Insight.Web/Services/Security/StartupSecurityConfigurationValidator.cs)
+
+### P2 证据锚点
+
+- 迁移脚本与回滚脚本：[update-database.ps1](scripts/database/update-database.ps1)、[rollback-database.ps1](scripts/database/rollback-database.ps1)
+- IP 限流链路：[Program.cs](Insight.Web/Program.cs)、[run-rate-limit-load.ps1](scripts/performance/run-rate-limit-load.ps1)
+- RabbitMQ 发布链路：[RabbitMqAuditOutboxMessagePublisher.cs](Insight.Infrastructure/Services/Messaging/RabbitMqAuditOutboxMessagePublisher.cs)
+- OTel 最小接入：[Program.cs](Insight.Web/Program.cs)、[OpenTelemetryOptions.cs](Insight.Web/Services/Options/OpenTelemetryOptions.cs)
+- OTel 配置回归测试：[OpenTelemetryOptionsTests.cs](Insight.Tests/Web/OpenTelemetryOptionsTests.cs)
+
+### 下一阶段优先级建议
+
+1. P2-Redis RedLock：将分布式锁从内存实现切到真实 Redis 方案  
+2. P2-OTel 增强：补齐 OTLP/Jaeger 导出、采样策略与告警阈值  
+3. P2-缓存分层：设计并落地 L1 + L2 + Bloom，先覆盖高频读路径  
+
+## 9. 下一阶段执行任务拆分（两周滚动）
+
+| 周次 | 任务 | 目标 | 验收标准 | 预估工作量 |
+|---|---|---|---|---:|
+| Week 1 | OTel 最小闭环接入 | 打通请求链路追踪与关键指标 | 已完成：本地可见指标输出，配置化开关已生效，回归测试通过 | 3~4 人日 |
+| Week 1 | Redis RedLock 技术替换 | 让分布式锁具备多实例一致性基础 | 保留现有接口，新增 Redis 实现并可切换；并发冲突场景测试通过 | 3~5 人日 |
+| Week 2 | L1+L2+Bloom 缓存分层设计与首批落地 | 降低高频读路径延迟与穿透 | 完成缓存分层抽象；至少 1 条高频查询链路接入；命中率与回源指标可观测 | 4~6 人日 |
+| Week 2 | 回归与运维文档收口 | 确保改造可运行可排障 | 更新运行说明、排障手册、配置模板；CI 全绿 | 1~2 人日 |
+
+### 任务依赖
+
+1. RedLock 接入先于缓存分层上线，避免缓存回源写锁不一致  
+2. OTel 最小闭环建议先行，为 Week 2 性能与命中率对比提供观测数据  
+3. 文档收口在每周末执行，避免实现与说明脱节  
+
+### 每周交付清单
+
+- 代码：功能实现 + 回归测试  
+- 配置：可运行的环境变量模板  
+- 文档：运行步骤、故障定位、回滚说明  
+- 验证：`dotnet build`、`dotnet test`、关键链路手工冒烟
