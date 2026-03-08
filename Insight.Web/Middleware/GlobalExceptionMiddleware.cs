@@ -64,24 +64,18 @@ namespace Insight.Web.Middleware
             {
                 string message = SensitiveDataMasker.MaskText(validationException.Message) ?? string.Empty;
                 IReadOnlyList<string>? errors = SensitiveDataMasker.MaskTextList(validationException.Errors);
-                return (400, ApiResponseFactory.Failure(traceId, message, "VALIDATION_FAILED", errors));
+                return (ErrorStatusCodeMapper.Map("VALIDATION_FAILED"), ApiResponseFactory.Failure(traceId, message, "VALIDATION_FAILED", errors));
             }
 
             if (exception is Insight.Application.Exceptions.ApplicationException applicationException)
             {
-                int statusCode = applicationException.ErrorCode switch
-                {
-                    "UNAUTHORIZED" => 401,
-                    "FORBIDDEN" => 403,
-                    "TOO_MANY_REQUESTS" => 429,
-                    _ => 400
-                };
+                int statusCode = ErrorStatusCodeMapper.Map(applicationException.ErrorCode);
 
                 string message = SensitiveDataMasker.MaskText(applicationException.Message) ?? string.Empty;
                 return (statusCode, ApiResponseFactory.Failure(traceId, message, applicationException.ErrorCode));
             }
 
-            return (500, ApiResponseFactory.Failure(traceId, "服务器内部错误，请联系管理员。", "INTERNAL_ERROR"));
+            return (ErrorStatusCodeMapper.Map("INTERNAL_ERROR"), ApiResponseFactory.Failure(traceId, "服务器内部错误，请联系管理员。", "INTERNAL_ERROR"));
         }
     }
 }

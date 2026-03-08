@@ -115,6 +115,7 @@ public class GlobalExceptionMiddlewareTests
     [TestCase("UNAUTHORIZED", 401)]
     [TestCase("FORBIDDEN", 403)]
     [TestCase("TOO_MANY_REQUESTS", 429)]
+    [TestCase("ANY_OTHER", 400)]
     public async Task Should_MapApplicationExceptionStatusCodes(string errorCode, int statusCode)
     {
         RequestDelegate next = _ => throw new ApplicationException("m", errorCode);
