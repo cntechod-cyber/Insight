@@ -231,6 +231,113 @@ public class StartupReadinessHealthCheckTests
         result.Description.Should().Contain("critical:config:default api version is not in supported versions");
     }
 
+    [Test]
+    public async Task Should_ReturnHealthyWithoutData_When_ServiceProviderIsNull()
+    {
+        var configuration = CreateConfiguration("DataSource=ready", "insight-dev-api-key");
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase("startup-service-provider-null-db")
+            .Options;
+        await using var dbContext = new AppDbContext(options);
+        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
+        {
+            ApiKey = "insight-dev-api-key"
+        }), dbContext);
+
+        var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
+
+        result.Status.Should().Be(HealthStatus.Healthy);
+        result.Data.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Should_ReturnUnhealthy_When_ApiVersionHeaderAndQueryMissing()
+    {
+        var configuration = CreateConfiguration("DataSource=ready", "insight-dev-api-key");
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase("startup-api-version-header-query-missing-db")
+            .Options;
+        await using var dbContext = new AppDbContext(options);
+        IServiceProvider serviceProvider = CreateServiceProvider();
+        ApiVersioningOptions apiVersioningOptions = new()
+        {
+            HeaderName = string.Empty,
+            QueryParameterName = string.Empty,
+            DefaultVersion = "1.0",
+            SupportedVersions = new List<string> { "1.0" }
+        };
+        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
+        {
+            ApiKey = "insight-dev-api-key"
+        }), dbContext, null, serviceProvider, apiVersioningOptions);
+
+        var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
+
+        result.Status.Should().Be(HealthStatus.Unhealthy);
+        result.Description.Should().Contain("critical:config:api version header name is missing");
+        result.Description.Should().Contain("critical:config:api version query parameter name is missing");
+    }
+
+    [Test]
+    public async Task Should_ReturnUnhealthy_When_DefaultApiVersionMissing()
+    {
+        var configuration = CreateConfiguration("DataSource=ready", "insight-dev-api-key");
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase("startup-default-version-missing-db")
+            .Options;
+        await using var dbContext = new AppDbContext(options);
+        IServiceProvider serviceProvider = CreateServiceProvider();
+        ApiVersioningOptions apiVersioningOptions = new()
+        {
+            HeaderName = "X-API-Version",
+            QueryParameterName = "api-version",
+            DefaultVersion = " ",
+            SupportedVersions = new List<string> { "1.0" }
+        };
+        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
+        {
+            ApiKey = "insight-dev-api-key"
+        }), dbContext, null, serviceProvider, apiVersioningOptions);
+
+        var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
+
+        result.Status.Should().Be(HealthStatus.Unhealthy);
+        result.Description.Should().Contain("critical:config:default api version is missing");
+    }
+
+    [Test]
+    public async Task Should_ReturnUnhealthy_WithOnlyThreeIntegrityIssues_When_MoreThanThreeIssuesDetected()
+    {
+        var configuration = CreateConfiguration("DataSource=ready", "insight-dev-api-key");
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase("startup-integrity-many-issues-db")
+            .Options;
+        await using var dbContext = new AppDbContext(options);
+        var checker = new Mock<IFileIntegrityChecker>();
+        checker
+            .Setup(x => x.CheckAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(FileIntegrityCheckResult.Invalid(new[]
+            {
+                new FileIntegrityIssue("A.cs", "hash mismatch"),
+                new FileIntegrityIssue("B.cs", "hash mismatch"),
+                new FileIntegrityIssue("C.cs", "hash mismatch"),
+                new FileIntegrityIssue("D.cs", "hash mismatch")
+            }));
+        IServiceProvider serviceProvider = CreateServiceProvider();
+        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
+        {
+            ApiKey = "insight-dev-api-key"
+        }), dbContext, checker.Object, serviceProvider);
+
+        var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
+
+        result.Status.Should().Be(HealthStatus.Unhealthy);
+        result.Description.Should().Contain("A.cs");
+        result.Description.Should().Contain("B.cs");
+        result.Description.Should().Contain("C.cs");
+        result.Description.Should().NotContain("D.cs");
+    }
+
     private static IConfiguration CreateConfiguration(string connectionString, string apiKey)
     {
         Dictionary<string, string?> values = new()

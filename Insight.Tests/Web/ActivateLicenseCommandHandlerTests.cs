@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Insight.Application.Behaviors;
 using Insight.Application.Commands;
+using Insight.Infrastructure.Interfaces;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services.Handlers;
 using Insight.Infrastructure.Services.Transaction;
@@ -123,6 +124,86 @@ public class ActivateLicenseCommandHandlerTests
 
         result.IsSuccess.Should().BeFalse();
         result.ErrorCode.Should().Be("HARDWARE_FINGERPRINT_INVALID");
+    }
+
+    [Test]
+    public async Task Should_ReturnFailedResult_When_LicenseIsRevoked()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await context.Licenses.AddAsync(new License
+        {
+            LicenseKey = "LIC-005",
+            HardwareFingerprint = "hw-revoked-001",
+            ExpiresAt = DateTime.UtcNow.AddDays(10),
+            Status = LicenseStatus.Revoked,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        });
+        await context.SaveChangesAsync();
+        var handler = new ActivateLicenseCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new ActivateLicenseCommand
+        {
+            LicenseKey = "LIC-005",
+            HardwareFingerprint = "hw-revoked-001",
+            IdempotencyKey = "lic-revoked"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("LICENSE_REVOKED");
+    }
+
+    [Test]
+    public async Task Should_ReturnFailedResult_When_LicenseKeyIsEmpty()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        var handler = new ActivateLicenseCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new ActivateLicenseCommand
+        {
+            LicenseKey = " ",
+            HardwareFingerprint = "hw-lic-required",
+            IdempotencyKey = "lic-required"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("LICENSE_KEY_REQUIRED");
+    }
+
+    [Test]
+    public async Task Should_MarkCache_When_ActivationSucceededWithCacheService()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        Mock<ILicenseQueryCache> licenseQueryCache = new();
+        var handler = new ActivateLicenseCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context), licenseQueryCache.Object);
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new ActivateLicenseCommand
+        {
+            LicenseKey = "LIC-CACHE-001",
+            HardwareFingerprint = "hw-lic-cache",
+            IdempotencyKey = "lic-cache"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        licenseQueryCache.Verify(x => x.MarkExistingAsync(It.IsAny<global::Insight.Application.Models.LicenseSummary>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     private static async Task<IResult<LicenseActivationResult>> ExecuteWithTransactionAsync(AppDbContext context, ActivateLicenseCommandHandler handler, ActivateLicenseCommand command, CancellationToken cancellationToken)

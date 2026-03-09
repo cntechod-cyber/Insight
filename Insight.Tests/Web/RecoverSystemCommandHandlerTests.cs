@@ -261,6 +261,94 @@ public class RecoverSystemCommandHandlerTests
         failed.ErrorCode.Should().Be("RECOVERY_IN_PROGRESS");
     }
 
+    [Test]
+    public async Task Should_ReturnRequiredError_When_AdminKeyMissing()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
+        {
+            AdminKey = " ",
+            RecoveryToken = "recover-token-required",
+            IdempotencyKey = "recover-required-admin",
+            HardwareFingerprint = "hw-test-required-admin"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("ADMIN_KEY_REQUIRED");
+    }
+
+    [Test]
+    public async Task Should_ReturnRequiredError_When_RecoveryTokenMissing()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await SeedAdminKeyAsync(context, "admin-key-required");
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
+        {
+            AdminKey = "admin-key-required",
+            RecoveryToken = " ",
+            IdempotencyKey = "recover-required-token",
+            HardwareFingerprint = "hw-test-required-token"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("RECOVERY_TOKEN_REQUIRED");
+    }
+
+    [Test]
+    public async Task Should_UpdateExistingHardwareProfile_When_RecoverySucceeded()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        DateTime originSeenTime = DateTime.UtcNow.AddDays(-1);
+        await context.HardwareProfiles.AddAsync(new HardwareProfile
+        {
+            Fingerprint = "hw-test-update",
+            MachineName = "machine-old",
+            LastSeenAtUtc = originSeenTime,
+            CreatedAt = originSeenTime,
+            CreatedBy = "seed"
+        });
+        await context.SaveChangesAsync();
+        await SeedAdminKeyAsync(context, "admin-key-update");
+        await SeedRecoveryTokenAsync(context, "recover-token-update");
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
+        {
+            AdminKey = "admin-key-update",
+            RecoveryToken = "recover-token-update",
+            IdempotencyKey = "recover-update-profile",
+            HardwareFingerprint = "hw-test-update"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        context.ChangeTracker.Clear();
+        HardwareProfile profile = await context.HardwareProfiles.SingleAsync(x => x.Fingerprint == "hw-test-update");
+        profile.UpdatedBy.Should().Be("system");
+        profile.LastSeenAtUtc.Should().BeAfter(originSeenTime);
+    }
+
     private static async Task SeedAdminKeyAsync(AppDbContext context, string plainText)
     {
         byte[] saltBytes = RandomNumberGenerator.GetBytes(16);
