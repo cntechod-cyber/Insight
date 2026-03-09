@@ -46,21 +46,35 @@ public sealed class PermissionController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>授予结果。</returns>
     [HttpPost("grant")]
-    public async Task<IActionResult> GrantAsync([FromBody] GrantRolePermissionRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> GrantAsync(
+        [FromBody] GrantRolePermissionRequest request,
+        CancellationToken cancellationToken)
     {
         object result = await _commandBus.SendAsync<GrantRolePermissionCommand, RolePermissionSummary>(
             request.ToCommand(),
             cancellationToken);
-        return this.ToCommandActionResult<RolePermissionSummary>(result, "grant permission failed");
+        return this.ToCommandActionResult<RolePermissionSummary>(
+            result,
+            "grant permission failed");
     }
 
+    /// <summary>
+    /// 撤销角色权限。
+    /// </summary>
+    /// <param name="request">撤销角色权限请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>撤销结果。</returns>
     [HttpPost("revoke")]
-    public async Task<IActionResult> RevokeAsync([FromBody] RevokeRolePermissionRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> RevokeAsync(
+        [FromBody] RevokeRolePermissionRequest request,
+        CancellationToken cancellationToken)
     {
         object result = await _commandBus.SendAsync<RevokeRolePermissionCommand, RolePermissionSummary>(
             request.ToCommand(),
             cancellationToken);
-        return this.ToCommandActionResult<RolePermissionSummary>(result, "revoke permission failed");
+        return this.ToCommandActionResult<RolePermissionSummary>(
+            result,
+            "revoke permission failed");
     }
 
     /// <summary>
@@ -71,7 +85,9 @@ public sealed class PermissionController : ControllerBase
     [HttpGet("catalog")]
     public async Task<IActionResult> GetCatalogAsync(CancellationToken cancellationToken)
     {
-        IReadOnlyList<PermissionDefinition>? catalog = await _queryBus.SendAsync<GetPermissionCatalogQuery, IReadOnlyList<PermissionDefinition>>(
+        IReadOnlyList<PermissionDefinition>? catalog = await _queryBus.SendAsync<
+            GetPermissionCatalogQuery,
+            IReadOnlyList<PermissionDefinition>>(
             new GetPermissionCatalogQuery(),
             cancellationToken);
         return this.OkApiResponse(catalog);
@@ -84,11 +100,39 @@ public sealed class PermissionController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>角色权限摘要。</returns>
     [HttpGet("roles/{roleName}")]
-    public async Task<IActionResult> GetRolePermissionsAsync([FromRoute] string roleName, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetRolePermissionsAsync(
+        [FromRoute] string roleName,
+        CancellationToken cancellationToken)
     {
-        RolePermissionSummary? summary = await _queryBus.SendAsync<GetRolePermissionsQuery, RolePermissionSummary>(
+        RolePermissionSummary? summary = await _queryBus.SendAsync<
+            GetRolePermissionsQuery,
+            RolePermissionSummary>(
             roleName.ToGetRolePermissionsQuery(),
             cancellationToken);
+        return this.OkApiResponse(summary);
+    }
+
+    /// <summary>
+    /// 查询用户最终权限集合。
+    /// </summary>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>用户最终权限摘要。</returns>
+    [HttpGet("users/{userId}/effective")]
+    public async Task<IActionResult> GetUserEffectivePermissionsAsync(
+        [FromRoute] string userId,
+        CancellationToken cancellationToken)
+    {
+        UserEffectivePermissionSummary? summary = await _queryBus.SendAsync<
+            GetUserEffectivePermissionsQuery,
+            UserEffectivePermissionSummary>(
+            userId.ToGetUserEffectivePermissionsQuery(),
+            cancellationToken);
+        if (summary == null)
+        {
+            return this.NotFoundApiResponse("user not found", "USER_NOT_FOUND");
+        }
+
         return this.OkApiResponse(summary);
     }
 }

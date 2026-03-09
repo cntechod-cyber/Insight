@@ -88,6 +88,12 @@ public static class RequestMappingExtensions
         };
     }
 
+    /// <summary>
+    /// 将更新用户请求模型转换为更新用户命令。
+    /// </summary>
+    /// <param name="request">更新用户请求模型。</param>
+    /// <param name="userId">目标用户标识。</param>
+    /// <returns>更新用户命令。</returns>
     public static UpdateUserCommand ToCommand(this UpdateUserRequest request, string userId)
     {
         return new UpdateUserCommand
@@ -139,6 +145,11 @@ public static class RequestMappingExtensions
         };
     }
 
+    /// <summary>
+    /// 将撤销角色权限请求模型转换为撤销角色权限命令。
+    /// </summary>
+    /// <param name="request">撤销角色权限请求模型。</param>
+    /// <returns>撤销角色权限命令。</returns>
     public static RevokeRolePermissionCommand ToCommand(this RevokeRolePermissionRequest request)
     {
         return new RevokeRolePermissionCommand
@@ -161,6 +172,11 @@ public static class RequestMappingExtensions
         };
     }
 
+    /// <summary>
+    /// 将启用状态筛选参数转换为角色列表查询模型。
+    /// </summary>
+    /// <param name="activeOnly">是否仅返回启用角色。</param>
+    /// <returns>角色列表查询模型。</returns>
     public static GetRoleListQuery ToGetRoleListQuery(this bool activeOnly)
     {
         return new GetRoleListQuery
@@ -169,6 +185,76 @@ public static class RequestMappingExtensions
         };
     }
 
+    /// <summary>
+    /// 将角色列表筛选参数转换为角色列表查询模型。
+    /// </summary>
+    /// <param name="activeOnly">是否仅返回启用角色。</param>
+    /// <param name="name">角色名称筛选。</param>
+    /// <param name="status">角色状态筛选。</param>
+    /// <param name="createdFrom">创建时间起始筛选。</param>
+    /// <param name="createdTo">创建时间结束筛选。</param>
+    /// <param name="page">页码，从 1 开始。</param>
+    /// <param name="pageSize">每页大小。</param>
+    /// <param name="keyword">关键字搜索。</param>
+    /// <returns>角色列表查询模型。</returns>
+    public static GetRoleListQuery ToGetRoleListQuery(
+        this bool activeOnly,
+        string? name,
+        string? status,
+        DateTime? createdFrom,
+        DateTime? createdTo,
+        int page,
+        int pageSize,
+        string? keyword)
+    {
+        return new GetRoleListQuery
+        {
+            ActiveOnly = activeOnly,
+            Name = name,
+            Status = status,
+            CreatedFrom = createdFrom,
+            CreatedTo = createdTo,
+            Page = page,
+            PageSize = pageSize,
+            Keyword = keyword
+        };
+    }
+
+    /// <summary>
+    /// 将用户标识转换为用户最终权限查询模型。
+    /// </summary>
+    /// <param name="userId">用户标识。</param>
+    /// <returns>用户最终权限查询模型。</returns>
+    public static GetUserEffectivePermissionsQuery ToGetUserEffectivePermissionsQuery(this string userId)
+    {
+        return new GetUserEffectivePermissionsQuery
+        {
+            UserId = userId
+        };
+    }
+
+    /// <summary>
+    /// 将角色与分页参数转换为角色用户查询模型。
+    /// </summary>
+    /// <param name="roleName">角色名称。</param>
+    /// <param name="page">页码，从 1 开始。</param>
+    /// <param name="pageSize">每页大小。</param>
+    /// <returns>角色用户查询模型。</returns>
+    public static GetRoleUsersQuery ToGetRoleUsersQuery(this string roleName, int page, int pageSize)
+    {
+        return new GetRoleUsersQuery
+        {
+            RoleName = roleName,
+            Page = page,
+            PageSize = pageSize
+        };
+    }
+
+    /// <summary>
+    /// 将创建角色请求模型转换为创建角色命令。
+    /// </summary>
+    /// <param name="request">创建角色请求模型。</param>
+    /// <returns>创建角色命令。</returns>
     public static CreateRoleCommand ToCommand(this CreateRoleRequest request)
     {
         return new CreateRoleCommand
@@ -178,6 +264,12 @@ public static class RequestMappingExtensions
         };
     }
 
+    /// <summary>
+    /// 将更新角色请求模型转换为更新角色命令。
+    /// </summary>
+    /// <param name="request">更新角色请求模型。</param>
+    /// <param name="roleName">目标角色名称。</param>
+    /// <returns>更新角色命令。</returns>
     public static UpdateRoleCommand ToCommand(this UpdateRoleRequest request, string roleName)
     {
         return new UpdateRoleCommand

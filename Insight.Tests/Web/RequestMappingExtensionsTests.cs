@@ -166,6 +166,41 @@ public class RequestMappingExtensionsTests
     }
 
     [Test]
+    public void Should_MapGetRoleListQuery_When_AdvancedFiltersProvided()
+    {
+        DateTime createdFrom = new(2026, 3, 1);
+        DateTime createdTo = new(2026, 3, 9);
+        var query = true.ToGetRoleListQuery("admin", "Active", createdFrom, createdTo, 2, 15, "core");
+
+        query.ActiveOnly.Should().BeTrue();
+        query.Name.Should().Be("admin");
+        query.Status.Should().Be("Active");
+        query.CreatedFrom.Should().Be(createdFrom);
+        query.CreatedTo.Should().Be(createdTo);
+        query.Page.Should().Be(2);
+        query.PageSize.Should().Be(15);
+        query.Keyword.Should().Be("core");
+    }
+
+    [Test]
+    public void Should_MapGetUserEffectivePermissionsQuery_When_UserIdConverted()
+    {
+        var query = "u-effective".ToGetUserEffectivePermissionsQuery();
+
+        query.UserId.Should().Be("u-effective");
+    }
+
+    [Test]
+    public void Should_MapGetRoleUsersQuery_When_RoleNameAndPagingConverted()
+    {
+        var query = "operator".ToGetRoleUsersQuery(3, 25);
+
+        query.RoleName.Should().Be("operator");
+        query.Page.Should().Be(3);
+        query.PageSize.Should().Be(25);
+    }
+
+    [Test]
     public void Should_MapCreateRoleCommand_When_CreateRoleRequestConverted()
     {
         CreateRoleRequest request = new()

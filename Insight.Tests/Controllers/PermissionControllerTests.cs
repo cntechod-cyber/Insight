@@ -122,7 +122,10 @@ public class PermissionControllerTests
         queryBus.Setup(x => x.SendAsync<GetRolePermissionsQuery, RolePermissionSummary>(
                 It.IsAny<GetRolePermissionsQuery>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new RolePermissionSummary("operator", new[] { "users.read", "licenses.read" }, DateTime.UtcNow));
+            .ReturnsAsync(new RolePermissionSummary(
+                "operator",
+                new[] { "users.read", "licenses.read" },
+                DateTime.UtcNow));
         var controller = new PermissionController(commandBus.Object, queryBus.Object)
         {
             ControllerContext = new ControllerContext
@@ -137,5 +140,59 @@ public class PermissionControllerTests
         var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-role-permissions");
+    }
+
+    [Test]
+    public async Task Should_ReturnNotFound_When_UserEffectivePermissionsMissing()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetUserEffectivePermissionsQuery, UserEffectivePermissionSummary>(
+                It.IsAny<GetUserEffectivePermissionsQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserEffectivePermissionSummary?)null);
+        var controller = new PermissionController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-user-effective-404" }
+            }
+        };
+
+        var result = await controller.GetUserEffectivePermissionsAsync("u-none", CancellationToken.None);
+
+        var notFound = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        var response = notFound.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeFalse();
+        response.TraceId.Should().Be("trace-user-effective-404");
+    }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_UserEffectivePermissionsQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetUserEffectivePermissionsQuery, UserEffectivePermissionSummary>(
+                It.IsAny<GetUserEffectivePermissionsQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new UserEffectivePermissionSummary(
+                "u-1",
+                new[] { "admin" },
+                new[] { "users.read", "roles.read" },
+                DateTime.UtcNow));
+        var controller = new PermissionController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-user-effective-ok" }
+            }
+        };
+
+        var result = await controller.GetUserEffectivePermissionsAsync("u-1", CancellationToken.None);
+
+        var ok = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = ok.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-user-effective-ok");
     }
 }

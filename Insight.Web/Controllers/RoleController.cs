@@ -2,6 +2,7 @@ using Insight.Application.Interfaces;
 using Insight.Application.Modules.RoleManagement.Commands;
 using Insight.Application.Modules.RoleManagement.Models;
 using Insight.Application.Modules.RoleManagement.Queries;
+using Insight.Shared.Pagination.Interfaces;
 using Insight.Web.Extensions;
 using Insight.Web.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -44,10 +45,14 @@ public sealed class RoleController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>创建结果。</returns>
     [HttpPost]
-    public async Task<IActionResult> CreateAsync([FromBody] CreateRoleRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateAsync(
+        [FromBody] CreateRoleRequest request,
+        CancellationToken cancellationToken)
     {
         CreateRoleCommand command = request.ToCommand();
-        object result = await _commandBus.SendAsync<CreateRoleCommand, RoleSummary>(command, cancellationToken);
+        object result = await _commandBus.SendAsync<CreateRoleCommand, RoleSummary>(
+            command,
+            cancellationToken);
         return this.ToCommandActionResult<RoleSummary>(result, "create role failed");
     }
 
@@ -59,10 +64,15 @@ public sealed class RoleController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>更新结果。</returns>
     [HttpPut("{roleName}")]
-    public async Task<IActionResult> UpdateAsync([FromRoute] string roleName, [FromBody] UpdateRoleRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateAsync(
+        [FromRoute] string roleName,
+        [FromBody] UpdateRoleRequest request,
+        CancellationToken cancellationToken)
     {
         UpdateRoleCommand command = request.ToCommand(roleName);
-        object result = await _commandBus.SendAsync<UpdateRoleCommand, RoleSummary>(command, cancellationToken);
+        object result = await _commandBus.SendAsync<UpdateRoleCommand, RoleSummary>(
+            command,
+            cancellationToken);
         return this.ToCommandActionResult<RoleSummary>(result, "update role failed");
     }
 
@@ -70,15 +80,56 @@ public sealed class RoleController : ControllerBase
     /// 获取角色列表。
     /// </summary>
     /// <param name="activeOnly">是否仅返回启用角色。</param>
+    /// <param name="name">角色名称筛选。</param>
+    /// <param name="status">角色状态筛选。</param>
+    /// <param name="createdFrom">创建时间起始筛选。</param>
+    /// <param name="createdTo">创建时间结束筛选。</param>
+    /// <param name="page">页码，从 1 开始。</param>
+    /// <param name="pageSize">每页大小。</param>
+    /// <param name="keyword">关键字搜索（名称/描述）。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>角色列表。</returns>
     [HttpGet]
-    public async Task<IActionResult> GetListAsync([FromQuery] bool activeOnly, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetListAsync(
+        [FromQuery] bool activeOnly,
+        [FromQuery] string? name,
+        [FromQuery] string? status,
+        [FromQuery] DateTime? createdFrom,
+        [FromQuery] DateTime? createdTo,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? keyword = null,
+        CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<RoleSummary>? roles = await _queryBus.SendAsync<GetRoleListQuery, IReadOnlyList<RoleSummary>>(
-            activeOnly.ToGetRoleListQuery(),
+        IPaginatedResult<RoleSummary>? roles = await _queryBus.SendAsync<
+            GetRoleListQuery,
+            IPaginatedResult<RoleSummary>>(
+            activeOnly.ToGetRoleListQuery(name, status, createdFrom, createdTo, page, pageSize, keyword),
             cancellationToken);
         return this.OkApiResponse(roles);
+    }
+
+    /// <summary>
+    /// 按角色名称查询用户列表。
+    /// </summary>
+    /// <param name="roleName">角色名称。</param>
+    /// <param name="page">页码，从 1 开始。</param>
+    /// <param name="pageSize">每页大小。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>角色下用户分页列表。</returns>
+    [HttpGet("{roleName}/users")]
+    public async Task<IActionResult> GetRoleUsersAsync(
+        [FromRoute] string roleName,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        IPaginatedResult<RoleUserSummary>? users = await _queryBus.SendAsync<
+            GetRoleUsersQuery,
+            IPaginatedResult<RoleUserSummary>>(
+            roleName.ToGetRoleUsersQuery(page, pageSize),
+            cancellationToken);
+        return this.OkApiResponse(users);
     }
 
     /// <summary>
@@ -94,7 +145,9 @@ public sealed class RoleController : ControllerBase
         {
             RoleName = roleName
         };
-        object result = await _commandBus.SendAsync<DisableRoleCommand, RoleSummary>(command, cancellationToken);
+        object result = await _commandBus.SendAsync<DisableRoleCommand, RoleSummary>(
+            command,
+            cancellationToken);
         return this.ToCommandActionResult<RoleSummary>(result, "disable role failed");
     }
 
@@ -111,7 +164,9 @@ public sealed class RoleController : ControllerBase
         {
             RoleName = roleName
         };
-        object result = await _commandBus.SendAsync<DeleteRoleCommand, RoleSummary>(command, cancellationToken);
+        object result = await _commandBus.SendAsync<DeleteRoleCommand, RoleSummary>(
+            command,
+            cancellationToken);
         return this.ToCommandActionResult<RoleSummary>(result, "delete role failed");
     }
 }

@@ -4,6 +4,8 @@ using Insight.Application.Modules.RoleManagement.Queries;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
+using Insight.Shared.Pagination.Interfaces;
+using Insight.Shared.Pagination.Models;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +15,7 @@ namespace Insight.Infrastructure.Services.Handlers;
 /// <summary>
 /// 获取角色列表查询处理器。
 /// </summary>
-public sealed class GetRoleListQueryHandler : IQueryHandler<GetRoleListQuery, IReadOnlyList<RoleSummary>>
+public sealed class GetRoleListQueryHandler : IQueryHandler<GetRoleListQuery, IPaginatedResult<RoleSummary>>
 {
     /// <summary>
     /// 应用数据库上下文。
@@ -35,22 +37,67 @@ public sealed class GetRoleListQueryHandler : IQueryHandler<GetRoleListQuery, IR
     /// <param name="query">获取角色列表查询。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>角色摘要列表结果。</returns>
-    public async Task<IResult<IReadOnlyList<RoleSummary>>> HandleAsync(GetRoleListQuery query, CancellationToken cancellationToken = default)
+    public async Task<IResult<IPaginatedResult<RoleSummary>>> HandleAsync(GetRoleListQuery query, CancellationToken cancellationToken = default)
     {
         IQueryable<RoleDefinition> source = _dbContext.RoleDefinitions.AsNoTracking().Where(item => !item.IsDeleted);
-        if (query.ActiveOnly)
+        if (!string.IsNullOrWhiteSpace(query.Name))
+        {
+            string normalizedName = query.Name.Trim();
+            source = source.Where(item => item.RoleName.Contains(normalizedName));
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Status))
+        {
+            if (!Enum.TryParse(query.Status.Trim(), true, out RoleStatus parsedStatus))
+            {
+                return Result<IPaginatedResult<RoleSummary>>.Fail("角色状态参数无效。", "ROLE_STATUS_INVALID");
+            }
+
+            source = source.Where(item => item.Status == parsedStatus);
+        }
+        else if (query.ActiveOnly)
         {
             source = source.Where(item => item.Status == RoleStatus.Active);
         }
 
-        List<RoleSummary> roles = await source
-            .OrderBy(item => item.RoleName)
+        if (query.CreatedFrom.HasValue)
+        {
+            source = source.Where(item => item.CreatedAt >= query.CreatedFrom.Value);
+        }
+
+        if (query.CreatedTo.HasValue)
+        {
+            source = source.Where(item => item.CreatedAt <= query.CreatedTo.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Keyword))
+        {
+            string normalizedKeyword = query.Keyword.Trim();
+            source = source.Where(item =>
+                item.RoleName.Contains(normalizedKeyword) ||
+                (item.Description != null && item.Description.Contains(normalizedKeyword)));
+        }
+
+        int page = query.Page < 1 ? 1 : query.Page;
+        int pageSize = query.PageSize <= 0 ? 20 : Math.Min(query.PageSize, 100);
+        int totalCount = await source.CountAsync(cancellationToken);
+        List<RoleSummary> items = await source
+            .OrderByDescending(item => item.CreatedAt)
+            .ThenBy(item => item.RoleName)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(entity => new RoleSummary(
                 entity.RoleName,
                 entity.Status.ToString(),
                 entity.Description,
                 entity.CreatedAt))
             .ToListAsync(cancellationToken);
-        return Result<IReadOnlyList<RoleSummary>>.Success(roles);
+
+        IPaginatedResult<RoleSummary> pagedResult = new PaginatedResult<RoleSummary>(
+            items,
+            page - 1,
+            pageSize,
+            totalCount);
+        return Result<IPaginatedResult<RoleSummary>>.Success(pagedResult);
     }
 }
