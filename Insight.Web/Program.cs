@@ -231,6 +231,7 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
     startupSecurityConfigurationValidator.Validate();
     string[] pendingMigrations = Array.Empty<string>();
     bool applyMigrationsOnStartup = builder.Configuration.GetValue<bool>("Startup:ApplyMigrationsOnStartup");
+    bool failOnPendingMigrations = builder.Configuration.GetValue<bool>("Startup:FailOnPendingMigrations");
     if (applyMigrationsOnStartup)
     {
         dbContext.Database.Migrate();
@@ -240,7 +241,12 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
         pendingMigrations = (await dbContext.Database.GetPendingMigrationsAsync()).ToArray();
         if (pendingMigrations.Any())
         {
-            logger.LogWarning("Pending database migrations detected: {Migrations}", string.Join(", ", pendingMigrations));
+            string pendingMigrationMessage = string.Join(", ", pendingMigrations);
+            logger.LogWarning("Pending database migrations detected: {Migrations}", pendingMigrationMessage);
+            if (failOnPendingMigrations && !app.Environment.IsDevelopment())
+            {
+                throw new InvalidOperationException($"pending database migrations detected: {pendingMigrationMessage}");
+            }
         }
     }
 
