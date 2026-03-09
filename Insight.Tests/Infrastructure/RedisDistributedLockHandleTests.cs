@@ -36,4 +36,19 @@ public class RedisDistributedLockHandleTests
             It.IsAny<RedisKey[]>(),
             It.IsAny<RedisValue[]>()), Times.Never);
     }
+
+    [Test]
+    public async Task Should_OnlyExecuteReleaseScript_Once_When_DisposedTwice()
+    {
+        var database = new Mock<IDatabase>();
+        var handle = new RedisDistributedLockHandle(database.Object, "lock-key", "lock-token", true);
+
+        await handle.DisposeAsync();
+        await handle.DisposeAsync();
+
+        database.Verify(x => x.ScriptEvaluateAsync(
+            It.IsAny<string>(),
+            It.IsAny<RedisKey[]>(),
+            It.IsAny<RedisValue[]>()), Times.Once);
+    }
 }

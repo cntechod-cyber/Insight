@@ -100,4 +100,33 @@ public class UserControllerTests
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-user-ok");
     }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_UserListQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetUserListQuery, IReadOnlyList<UserSummary>>(
+                It.IsAny<GetUserListQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[]
+            {
+                new UserSummary("u-200", "列表用户", "u200@test.local", "Active", new[] { "user" }, DateTime.UtcNow)
+            });
+
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-user-list" }
+            }
+        };
+
+        var result = await controller.GetListAsync(true, CancellationToken.None);
+
+        var ok = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = ok.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-user-list");
+    }
 }

@@ -4,9 +4,8 @@
     <DataCollectors>
       <DataCollector friendlyName="XPlat Code Coverage">
         <Configuration>
-          <Exclude>
-            [Insight.Infrastructure]Insight.Infrastructure.Migrations.*
-          </Exclude>
+          <Exclude>[Insight.Infrastructure]Insight.Infrastructure.Migrations.*;[Insight.Web]AspNetCoreGeneratedDocument.*</Exclude>
+          <ExcludeByFile>**/Migrations/*.cs;**/Migrations/*.Designer.cs;**/Views/*.cshtml</ExcludeByFile>
         </Configuration>
       </DataCollector>
     </DataCollectors>

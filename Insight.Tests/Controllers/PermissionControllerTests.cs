@@ -83,4 +83,29 @@ public class PermissionControllerTests
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-perm-catalog");
     }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_RolePermissionsQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetRolePermissionsQuery, RolePermissionSummary>(
+                It.IsAny<GetRolePermissionsQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RolePermissionSummary("operator", new[] { "users.read", "licenses.read" }, DateTime.UtcNow));
+        var controller = new PermissionController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-role-permissions" }
+            }
+        };
+
+        var result = await controller.GetRolePermissionsAsync("operator", CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-role-permissions");
+    }
 }
