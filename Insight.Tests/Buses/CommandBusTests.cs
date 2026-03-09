@@ -48,7 +48,7 @@ public class CommandBusTests
     public async Task Should_SendCommandWithoutResult_When_HandlerRegistered()
     {
         var services = new ServiceCollection();
-        var handler = new Mock<ICommandHandler<TestVoidCommand>>();
+        var handler = new Mock<ICommandHandlerVoid<TestVoidCommand>>();
         handler
             .Setup(h => h.HandleAsync(It.IsAny<TestVoidCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Insight.Shared.Results.Models.SuccessResult());

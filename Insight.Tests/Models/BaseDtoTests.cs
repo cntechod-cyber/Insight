@@ -7,10 +7,6 @@ namespace Insight.Tests.Models;
 [TestFixture]
 public class BaseDtoTests
 {
-    private sealed class SampleDto : BaseDto
-    {
-    }
-
     [Test]
     public void Should_SetAndReadProperties()
     {

@@ -10,7 +10,7 @@ namespace Insight.Tests.Extensions;
 /// <summary>
 /// 应用服务注册测试无返回值命令处理器。
 /// </summary>
-public class TestRegisterVoidCommandHandler : ICommandHandler<TestRegisterVoidCommand>
+public class TestRegisterVoidCommandHandler : ICommandHandlerVoid<TestRegisterVoidCommand>
 {
     /// <summary>
     /// 异步处理命令并返回结果。

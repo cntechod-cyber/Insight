@@ -74,6 +74,16 @@ public sealed class CreateUserCommandHandler : ICommandHandler<CreateUserCommand
             normalizedRoles = new[] { "user" };
         }
 
+        HashSet<string> validRoles = await _dbContext.RoleDefinitions
+            .AsNoTracking()
+            .Where(item => !item.IsDeleted && item.Status == RoleStatus.Active)
+            .Select(item => item.RoleName)
+            .ToHashSetAsync(StringComparer.OrdinalIgnoreCase, cancellationToken);
+        if (normalizedRoles.Any(role => !validRoles.Contains(role)))
+        {
+            return Result<UserSummary>.Fail("角色不存在或已禁用。", "ROLE_NOT_FOUND");
+        }
+
         bool userExists = await _dbContext.UserAccounts.AnyAsync(
             entity => entity.UserId == normalizedUserId,
             cancellationToken);

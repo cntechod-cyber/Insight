@@ -40,6 +40,43 @@ public class DeleteRoleCommandHandlerTests
         context.RoleDefinitions.Should().ContainSingle(item => item.RoleName == "auditor" && item.IsDeleted);
     }
 
+    [Test]
+    public async Task Should_ReturnFail_When_RoleInUse()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        context.RoleDefinitions.Add(new RoleDefinition
+        {
+            RoleName = "auditor",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        context.UserAccounts.Add(new UserAccount
+        {
+            UserId = "u-001",
+            DisplayName = "用户",
+            Email = "user@test.local",
+            Roles = "auditor",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var handler = new DeleteRoleCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new DeleteRoleCommand
+        {
+            RoleName = "auditor"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("ROLE_IN_USE");
+    }
+
     private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.RoleManagement.Models.RoleSummary>> ExecuteWithTransactionAsync(
         AppDbContext context,
         DeleteRoleCommandHandler handler,

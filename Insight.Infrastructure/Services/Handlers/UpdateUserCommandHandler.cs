@@ -3,6 +3,7 @@ using Insight.Application.Modules.UserManagement.Commands;
 using Insight.Application.Modules.UserManagement.Models;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
+using Insight.Models.Enums;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
@@ -83,6 +84,16 @@ public sealed class UpdateUserCommandHandler : ICommandHandler<UpdateUserCommand
             if (normalizedRoles.Count == 0)
             {
                 return Result<UserSummary>.Fail("角色集合不能为空。", "USER_ROLES_REQUIRED");
+            }
+
+            HashSet<string> validRoles = await _dbContext.RoleDefinitions
+                .AsNoTracking()
+                .Where(item => !item.IsDeleted && item.Status == RoleStatus.Active)
+                .Select(item => item.RoleName)
+                .ToHashSetAsync(StringComparer.OrdinalIgnoreCase, cancellationToken);
+            if (normalizedRoles.Any(role => !validRoles.Contains(role)))
+            {
+                return Result<UserSummary>.Fail("角色不存在或已禁用。", "ROLE_NOT_FOUND");
             }
 
             entity.Roles = SerializeRoles(normalizedRoles);

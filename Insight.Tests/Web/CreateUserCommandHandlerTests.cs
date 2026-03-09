@@ -3,6 +3,7 @@ using Insight.Application.Modules.UserManagement.Commands;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services.Handlers;
 using Insight.Models.Entities;
+using Insight.Models.Enums;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
@@ -22,6 +23,7 @@ public class CreateUserCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
+        await SeedRolesAsync(context);
         var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
         var command = new CreateUserCommand
         {
@@ -50,6 +52,7 @@ public class CreateUserCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
+        await SeedRolesAsync(context);
         await context.UserAccounts.AddAsync(new UserAccount
         {
             UserId = "u-dup",
@@ -84,6 +87,7 @@ public class CreateUserCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
+        await SeedRolesAsync(context);
         await context.UserAccounts.AddAsync(new UserAccount
         {
             UserId = "u-existing",
@@ -118,6 +122,7 @@ public class CreateUserCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
+        await SeedRolesAsync(context);
         var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
 
         var result1 = await handler.HandleAsync(new CreateUserCommand
@@ -157,6 +162,7 @@ public class CreateUserCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
+        await SeedRolesAsync(context);
         var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new CreateUserCommand
@@ -170,6 +176,31 @@ public class CreateUserCommandHandlerTests
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().NotBeNull();
         result.Value!.Roles.Should().ContainSingle(role => role == "user");
+    }
+
+    [Test]
+    public async Task Should_ReturnFail_When_RoleNotFound()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await SeedRolesAsync(context);
+        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new CreateUserCommand
+        {
+            UserId = "u-role-missing",
+            DisplayName = "用户",
+            Email = "missing@test.local",
+            Roles = new[] { "missing-role" }
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("ROLE_NOT_FOUND");
     }
 
     private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.UserManagement.Models.UserSummary>> ExecuteWithTransactionAsync(
@@ -191,5 +222,32 @@ public class CreateUserCommandHandlerTests
         }
 
         return result;
+    }
+
+    private static async Task SeedRolesAsync(AppDbContext context)
+    {
+        context.RoleDefinitions.AddRange(
+            new RoleDefinition
+            {
+                RoleName = "admin",
+                Status = RoleStatus.Active,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            },
+            new RoleDefinition
+            {
+                RoleName = "operator",
+                Status = RoleStatus.Active,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            },
+            new RoleDefinition
+            {
+                RoleName = "user",
+                Status = RoleStatus.Active,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            });
+        await context.SaveChangesAsync();
     }
 }

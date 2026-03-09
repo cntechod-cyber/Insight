@@ -71,7 +71,7 @@ public class CommandBus : ICommandBus
             throw new ArgumentNullException(nameof(command));
         }
 
-        var handler = _serviceProvider.GetRequiredService<ICommandHandler<TCommand>>();
+        var handler = _serviceProvider.GetRequiredService<ICommandHandlerVoid<TCommand>>();
         if (_pipelineDispatcher == null)
         {
             await handler.HandleAsync(command, cancellationToken);

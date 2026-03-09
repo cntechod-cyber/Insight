@@ -31,6 +31,14 @@ public sealed class RoleController : ControllerBase
         return this.ToCommandActionResult<RoleSummary>(result, "create role failed");
     }
 
+    [HttpPut("{roleName}")]
+    public async Task<IActionResult> UpdateAsync([FromRoute] string roleName, [FromBody] UpdateRoleRequest request, CancellationToken cancellationToken)
+    {
+        UpdateRoleCommand command = request.ToCommand(roleName);
+        object result = await _commandBus.SendAsync<UpdateRoleCommand, RoleSummary>(command, cancellationToken);
+        return this.ToCommandActionResult<RoleSummary>(result, "update role failed");
+    }
+
     [HttpGet]
     public async Task<IActionResult> GetListAsync([FromQuery] bool activeOnly, CancellationToken cancellationToken)
     {

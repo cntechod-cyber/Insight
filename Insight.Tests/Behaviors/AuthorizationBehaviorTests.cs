@@ -182,10 +182,4 @@ public class AuthorizationBehaviorTests
         await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
     }
 
-    public sealed class CombinedPolicyRequest : IAuthorizedRequest, IRequiredPermissionRequest
-    {
-        public IReadOnlyCollection<string> RequiredRoles { get; } = new[] { "admin" };
-
-        public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "users.read" };
-    }
 }

@@ -32,7 +32,7 @@ public class ServiceCollectionExtensionsTests
         provider.GetService<IQueryBus>().Should().NotBeNull();
         provider.GetService<IEventPublisher>().Should().NotBeNull();
         provider.GetService<ICommandHandler<TestRegisterCommand, string>>().Should().NotBeNull();
-        provider.GetService<ICommandHandler<TestRegisterVoidCommand>>().Should().NotBeNull();
+        provider.GetService<ICommandHandlerVoid<TestRegisterVoidCommand>>().Should().NotBeNull();
         provider.GetService<IQueryHandler<TestRegisterQuery, string>>().Should().NotBeNull();
         provider.GetService<IEventHandler<TestRegisterEvent>>().Should().NotBeNull();
     }

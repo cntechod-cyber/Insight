@@ -47,7 +47,7 @@ public static class ServiceCollectionExtensions
         var handlerDefinitions = new HashSet<Type>
         {
             typeof(ICommandHandler<,>),
-            typeof(ICommandHandler<>),
+            typeof(ICommandHandlerVoid<>),
             typeof(IQueryHandler<,>),
             typeof(IEventHandler<>)
         };

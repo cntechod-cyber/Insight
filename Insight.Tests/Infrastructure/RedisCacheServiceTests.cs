@@ -128,5 +128,4 @@ public class RedisCacheServiceTests
         });
     }
 
-    private sealed record TestPayload(string Name, int Count);
 }

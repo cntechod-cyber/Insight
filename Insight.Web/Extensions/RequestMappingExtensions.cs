@@ -177,4 +177,14 @@ public static class RequestMappingExtensions
             Description = request.Description
         };
     }
+
+    public static UpdateRoleCommand ToCommand(this UpdateRoleRequest request, string roleName)
+    {
+        return new UpdateRoleCommand
+        {
+            RoleName = roleName,
+            NewRoleName = request.NewRoleName,
+            Description = request.Description
+        };
+    }
 }

@@ -179,4 +179,20 @@ public class RequestMappingExtensionsTests
         command.RoleName.Should().Be("auditor");
         command.Description.Should().Be("审计角色");
     }
+
+    [Test]
+    public void Should_MapUpdateRoleCommand_When_UpdateRoleRequestConverted()
+    {
+        UpdateRoleRequest request = new()
+        {
+            NewRoleName = "auditor-new",
+            Description = "更新描述"
+        };
+
+        var command = request.ToCommand("auditor");
+
+        command.RoleName.Should().Be("auditor");
+        command.NewRoleName.Should().Be("auditor-new");
+        command.Description.Should().Be("更新描述");
+    }
 }

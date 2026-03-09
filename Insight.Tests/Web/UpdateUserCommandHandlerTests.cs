@@ -3,6 +3,7 @@ using Insight.Application.Modules.UserManagement.Commands;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services.Handlers;
 using Insight.Models.Entities;
+using Insight.Models.Enums;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
@@ -22,6 +23,7 @@ public class UpdateUserCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
+        await SeedRolesAsync(context);
         context.UserAccounts.Add(new UserAccount
         {
             UserId = "u-001",
@@ -112,6 +114,39 @@ public class UpdateUserCommandHandlerTests
         result.ErrorCode.Should().Be("USER_UPDATE_EMPTY");
     }
 
+    [Test]
+    public async Task Should_ReturnFail_When_RoleNotFound()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await SeedRolesAsync(context);
+        context.UserAccounts.Add(new UserAccount
+        {
+            UserId = "u-003",
+            DisplayName = "用户三",
+            Email = "u003@test.local",
+            Roles = "user",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
+        {
+            UserId = "u-003",
+            Roles = new[] { "missing-role" }
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("ROLE_NOT_FOUND");
+    }
+
     private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.UserManagement.Models.UserSummary>> ExecuteWithTransactionAsync(
         AppDbContext context,
         UpdateUserCommandHandler handler,
@@ -131,5 +166,32 @@ public class UpdateUserCommandHandlerTests
         }
 
         return result;
+    }
+
+    private static async Task SeedRolesAsync(AppDbContext context)
+    {
+        context.RoleDefinitions.AddRange(
+            new RoleDefinition
+            {
+                RoleName = "admin",
+                Status = RoleStatus.Active,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            },
+            new RoleDefinition
+            {
+                RoleName = "operator",
+                Status = RoleStatus.Active,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            },
+            new RoleDefinition
+            {
+                RoleName = "user",
+                Status = RoleStatus.Active,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            });
+        await context.SaveChangesAsync();
     }
 }

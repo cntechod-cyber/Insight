@@ -39,6 +39,21 @@ public sealed class DeleteRoleCommandHandler : ICommandHandler<DeleteRoleCommand
             return Result<RoleSummary>.Fail("角色不存在。", "ROLE_NOT_FOUND");
         }
 
+        string roleToken = normalizedRoleName;
+        bool inUse = await _dbContext.UserAccounts
+            .AsNoTracking()
+            .AnyAsync(
+                user => !user.IsDeleted &&
+                        (user.Roles == roleToken ||
+                         EF.Functions.Like(user.Roles, $"{roleToken},%") ||
+                         EF.Functions.Like(user.Roles, $"%,{roleToken},%") ||
+                         EF.Functions.Like(user.Roles, $"%,{roleToken}")),
+                cancellationToken);
+        if (inUse)
+        {
+            return Result<RoleSummary>.Fail("角色仍被用户引用。", "ROLE_IN_USE");
+        }
+
         DateTime utcNow = DateTime.UtcNow;
         entity.Status = RoleStatus.Disabled;
         entity.IsDeleted = true;

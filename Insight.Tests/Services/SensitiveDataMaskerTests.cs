@@ -190,13 +190,4 @@ public class SensitiveDataMaskerTests
         result.Should().BeSameAs(parent);
     }
 
-    private class CircularParent
-    {
-        public CircularChild? Child { get; set; }
-    }
-
-    private class CircularChild
-    {
-        public CircularParent? Parent { get; set; }
-    }
 }
