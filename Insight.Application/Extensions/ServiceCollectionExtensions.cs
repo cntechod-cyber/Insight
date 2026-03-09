@@ -29,6 +29,8 @@ public static class ServiceCollectionExtensions
         services.AddTransient<IQueryBus, QueryBus>();
         services.AddTransient<IEventPublisher, EventPublisher>();
         services.AddTransient<IPipelineDispatcher, PipelineDispatcher>();
+        services.AddTransient<IModulePermissionScanner, ModulePermissionScanner>();
+        services.AddTransient<IModulePermissionRegistry, ModulePermissionRegistry>();
 
         RegisterHandlers(services, assemblies);
         return services;

@@ -72,6 +72,9 @@ public static class ServiceCollectionExtensions
         // 注册事务、密钥及分布式锁相关服务
         services.AddScoped<ITransactionManager, TransactionManager>();
         services.AddScoped<IAdminKeyService, AdminKeyService>();
+        services.AddScoped<IRolePermissionChecker, RolePermissionChecker>();
+        services.AddSingleton<IRolePermissionSeedStatusStore, RolePermissionSeedStatusStore>();
+        services.AddScoped<RolePermissionSeedInitializer>();
         services.AddSingleton<IFailureCounter, InMemoryFailureCounter>();
         services.AddSingleton<InMemoryDistributedLock>();
         if (string.Equals(cachingProviderSettings.Provider, "Redis", StringComparison.OrdinalIgnoreCase) &&

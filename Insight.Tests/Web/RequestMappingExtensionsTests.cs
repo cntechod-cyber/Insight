@@ -63,4 +63,64 @@ public class RequestMappingExtensionsTests
 
         query.FlagName.Should().Be("StrictHardwareGuard");
     }
+
+    [Test]
+    public void Should_MapCreateUserCommand_When_CreateUserRequestConverted()
+    {
+        CreateUserRequest request = new()
+        {
+            UserId = "u-001",
+            DisplayName = "测试用户",
+            Email = "u001@test.local",
+            Roles = new[] { "admin", "operator" }
+        };
+
+        var command = request.ToCommand();
+
+        command.UserId.Should().Be("u-001");
+        command.DisplayName.Should().Be("测试用户");
+        command.Email.Should().Be("u001@test.local");
+        command.Roles.Should().BeEquivalentTo("admin", "operator");
+    }
+
+    [Test]
+    public void Should_MapGetUserByUserIdQuery_When_UserIdConverted()
+    {
+        string userId = "u-lookup";
+
+        var query = userId.ToGetUserByUserIdQuery();
+
+        query.UserId.Should().Be("u-lookup");
+    }
+
+    [Test]
+    public void Should_MapGetUserListQuery_When_ActiveOnlyConverted()
+    {
+        var query = true.ToGetUserListQuery();
+
+        query.ActiveOnly.Should().BeTrue();
+    }
+
+    [Test]
+    public void Should_MapGrantRolePermissionCommand_When_GrantRequestConverted()
+    {
+        GrantRolePermissionRequest request = new()
+        {
+            RoleName = "operator",
+            PermissionName = "users.read"
+        };
+
+        var command = request.ToCommand();
+
+        command.RoleName.Should().Be("operator");
+        command.PermissionName.Should().Be("users.read");
+    }
+
+    [Test]
+    public void Should_MapGetRolePermissionsQuery_When_RoleNameConverted()
+    {
+        var query = "admin".ToGetRolePermissionsQuery();
+
+        query.RoleName.Should().Be("admin");
+    }
 }

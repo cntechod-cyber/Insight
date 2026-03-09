@@ -52,6 +52,16 @@ namespace Insight.Infrastructure.Data
         public DbSet<RecoveryToken> RecoveryTokens { get; set; } = null!;
 
         /// <summary>
+        /// 用户账户集合。
+        /// </summary>
+        public DbSet<UserAccount> UserAccounts { get; set; } = null!;
+
+        /// <summary>
+        /// 角色权限绑定集合。
+        /// </summary>
+        public DbSet<RolePermissionBinding> RolePermissionBindings { get; set; } = null!;
+
+        /// <summary>
         /// 配置实体模型映射。
         /// </summary>
         /// <param name="modelBuilder">模型构建器</param>
@@ -133,6 +143,29 @@ namespace Insight.Infrastructure.Data
                 builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
                 builder.Property(entity => entity.ConsumedBy).HasMaxLength(64);
                 builder.HasIndex(entity => new { entity.Token, entity.ConsumedAt, entity.ExpiresAt });
+            });
+
+            modelBuilder.Entity<UserAccount>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.UserId).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.DisplayName).IsRequired().HasMaxLength(128);
+                builder.Property(entity => entity.Email).IsRequired().HasMaxLength(256);
+                builder.Property(entity => entity.Roles).IsRequired().HasMaxLength(512);
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.HasIndex(entity => entity.UserId).IsUnique();
+                builder.HasIndex(entity => entity.Email).IsUnique();
+            });
+
+            modelBuilder.Entity<RolePermissionBinding>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.RoleName).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.PermissionName).IsRequired().HasMaxLength(128);
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.HasIndex(entity => new { entity.RoleName, entity.PermissionName }).IsUnique();
             });
 
             base.OnModelCreating(modelBuilder);

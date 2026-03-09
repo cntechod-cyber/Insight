@@ -1,0 +1,86 @@
+using FluentAssertions;
+using Insight.Application.Interfaces;
+using Insight.Application.Models;
+using Insight.Application.Modules.PermissionManagement.Commands;
+using Insight.Application.Modules.PermissionManagement.Models;
+using Insight.Application.Modules.PermissionManagement.Queries;
+using Insight.Shared.Results.Models;
+using Insight.Web.Controllers;
+using Insight.Web.Models;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+using NUnit.Framework;
+
+namespace Insight.Tests.Controllers;
+
+/// <summary>
+/// 权限管理控制器测试。
+/// </summary>
+[TestFixture]
+public class PermissionControllerTests
+{
+    /// <summary>
+    /// 测试授予角色权限成功时返回成功响应。
+    /// </summary>
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_GrantSucceeded()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<GrantRolePermissionCommand, RolePermissionSummary>(
+                It.IsAny<GrantRolePermissionCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<RolePermissionSummary>.Success(
+                new RolePermissionSummary("admin", new[] { "users.read" }, DateTime.UtcNow)));
+        var controller = new PermissionController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-perm-grant" }
+            }
+        };
+
+        var result = await controller.GrantAsync(new GrantRolePermissionRequest
+        {
+            RoleName = "admin",
+            PermissionName = "users.read"
+        }, CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-perm-grant");
+    }
+
+    /// <summary>
+    /// 测试查询权限目录成功时返回成功响应。
+    /// </summary>
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_CatalogQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetPermissionCatalogQuery, IReadOnlyList<PermissionDefinition>>(
+                It.IsAny<GetPermissionCatalogQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[]
+            {
+                new PermissionDefinition("users.read", "读取用户信息", "UserManagement")
+            });
+        var controller = new PermissionController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-perm-catalog" }
+            }
+        };
+
+        var result = await controller.GetCatalogAsync(CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-perm-catalog");
+    }
+}

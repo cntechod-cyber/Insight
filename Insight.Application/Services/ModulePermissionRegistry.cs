@@ -1,19 +1,38 @@
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
+using System.Reflection;
 
 namespace Insight.Application.Services;
 
 /// <summary>
-/// 模块权限注册表占位实现。
+/// 模块权限注册表实现。
 /// </summary>
 public sealed class ModulePermissionRegistry : IModulePermissionRegistry
 {
+    /// <summary>
+    /// 模块权限扫描器。
+    /// </summary>
+    private readonly IModulePermissionScanner _scanner;
+
+    /// <summary>
+    /// 初始化模块权限注册表实例。
+    /// </summary>
+    /// <param name="scanner">模块权限扫描器。</param>
+    public ModulePermissionRegistry(IModulePermissionScanner scanner)
+    {
+        _scanner = scanner ?? throw new ArgumentNullException(nameof(scanner));
+    }
+
     /// <summary>
     /// 获取全部已注册的模块权限定义。
     /// </summary>
     /// <returns>模块权限定义集合。</returns>
     public IReadOnlyCollection<PermissionDefinition> GetAll()
     {
-        return Array.Empty<PermissionDefinition>();
+        Assembly[] assemblies = AppDomain.CurrentDomain
+            .GetAssemblies()
+            .Where(assembly => !assembly.IsDynamic)
+            .ToArray();
+        return _scanner.Scan(assemblies);
     }
 }

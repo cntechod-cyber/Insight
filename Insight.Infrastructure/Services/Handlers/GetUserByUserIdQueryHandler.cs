@@ -1,0 +1,76 @@
+using Insight.Application.Interfaces;
+using Insight.Application.Modules.UserManagement.Models;
+using Insight.Application.Modules.UserManagement.Queries;
+using Insight.Infrastructure.Data;
+using Insight.Models.Entities;
+using Insight.Shared.Results.Interfaces;
+using Insight.Shared.Results.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace Insight.Infrastructure.Services.Handlers;
+
+/// <summary>
+/// 根据用户标识查询用户信息处理器。
+/// </summary>
+public sealed class GetUserByUserIdQueryHandler : IQueryHandler<GetUserByUserIdQuery, UserSummary>
+{
+    /// <summary>
+    /// 应用数据库上下文。
+    /// </summary>
+    private readonly AppDbContext _dbContext;
+
+    /// <summary>
+    /// 初始化根据用户标识查询用户信息处理器实例。
+    /// </summary>
+    /// <param name="dbContext">应用数据库上下文。</param>
+    public GetUserByUserIdQueryHandler(AppDbContext dbContext)
+    {
+        _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+    }
+
+    /// <summary>
+    /// 处理用户查询并返回用户摘要。
+    /// </summary>
+    /// <param name="query">用户查询参数。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>查询结果。</returns>
+    public async Task<IResult<UserSummary>> HandleAsync(GetUserByUserIdQuery query, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(query.UserId))
+        {
+            return Result<UserSummary>.Fail("用户标识不能为空。", "USER_ID_REQUIRED");
+        }
+
+        string normalizedUserId = query.UserId.Trim();
+        UserAccount? entity = await _dbContext.UserAccounts
+            .AsNoTracking()
+            .FirstOrDefaultAsync(item => item.UserId == normalizedUserId, cancellationToken);
+        if (entity == null)
+        {
+            return Result<UserSummary>.Success(null);
+        }
+
+        UserSummary summary = new(
+            entity.UserId,
+            entity.DisplayName,
+            entity.Email,
+            entity.Status.ToString(),
+            DeserializeRoles(entity.Roles),
+            entity.CreatedAt);
+        return Result<UserSummary>.Success(summary);
+    }
+
+    private static IReadOnlyCollection<string> DeserializeRoles(string serializedRoles)
+    {
+        if (string.IsNullOrWhiteSpace(serializedRoles))
+        {
+            return Array.Empty<string>();
+        }
+
+        return serializedRoles
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(role => !string.IsNullOrWhiteSpace(role))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+}

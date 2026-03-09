@@ -2,6 +2,7 @@ using FluentAssertions;
 using Insight.Application.Interfaces;
 using Insight.Application.Models.Integrity;
 using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Services.Security;
 using Insight.Shared.Cache.Interfaces;
 using Insight.Web.Services.HealthChecks;
 using Insight.Web.Services.Options;
@@ -27,7 +28,9 @@ public class StartupReadinessHealthCheckTests
             .UseInMemoryDatabase("startup-ready-db")
             .Options;
         await using var dbContext = new AppDbContext(options);
-        IServiceProvider serviceProvider = CreateServiceProvider();
+        IRolePermissionSeedStatusStore statusStore = new RolePermissionSeedStatusStore();
+        statusStore.Report("seeded", 2, "ok", 17);
+        IServiceProvider serviceProvider = CreateServiceProvider(statusStore: statusStore);
         var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
         {
             ApiKey = "insight-dev-api-key"
@@ -36,6 +39,10 @@ public class StartupReadinessHealthCheckTests
         var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
 
         result.Status.Should().Be(HealthStatus.Healthy);
+        result.Data.Should().ContainKey("role_permission_seed_state");
+        result.Data.Should().ContainKey("role_permission_seed_duration_ms");
+        result.Data["role_permission_seed_state"].Should().Be("seeded");
+        result.Data["role_permission_seed_duration_ms"].Should().Be(17L);
     }
 
     [Test]
@@ -165,6 +172,9 @@ public class StartupReadinessHealthCheckTests
         result.Data.Should().ContainKey("critical_count");
         result.Data.Should().ContainKey("categories");
         result.Data.Should().ContainKey("failures");
+        result.Data.Should().ContainKey("role_permission_seed_state");
+        result.Data.Should().ContainKey("role_permission_seed_reason");
+        result.Data.Should().ContainKey("role_permission_seed_duration_ms");
     }
 
     [Test]
@@ -234,9 +244,10 @@ public class StartupReadinessHealthCheckTests
             .Build();
     }
 
-    private static IServiceProvider CreateServiceProvider(bool registerCacheService = true, bool registerDistributedLockService = true, bool registerFeatureFlagService = true)
+    private static IServiceProvider CreateServiceProvider(bool registerCacheService = true, bool registerDistributedLockService = true, bool registerFeatureFlagService = true, IRolePermissionSeedStatusStore? statusStore = null)
     {
         ServiceCollection services = new();
+        services.AddSingleton<IRolePermissionSeedStatusStore>(statusStore ?? new RolePermissionSeedStatusStore());
         if (registerCacheService)
         {
             services.AddSingleton(Mock.Of<ICacheService>());

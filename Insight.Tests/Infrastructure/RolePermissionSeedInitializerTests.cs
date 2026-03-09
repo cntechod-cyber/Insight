@@ -1,0 +1,103 @@
+using FluentAssertions;
+using Insight.Application.Interfaces;
+using Insight.Application.Services;
+using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Services.Security;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Moq;
+using NUnit.Framework;
+
+namespace Insight.Tests.Infrastructure;
+
+/// <summary>
+/// 角色权限初始化器测试。
+/// </summary>
+[TestFixture]
+public class RolePermissionSeedInitializerTests
+{
+    /// <summary>
+    /// 测试初始化器写入默认角色权限绑定。
+    /// </summary>
+    [Test]
+    public async Task Should_SeedRolePermissions_When_SeedExecuted()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        var initializer = new RolePermissionSeedInitializer(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new ModulePermissionRegistry(new ModulePermissionScanner()),
+            new Mock<ILogger<RolePermissionSeedInitializer>>().Object,
+            new RolePermissionSeedStatusStore());
+
+        await initializer.SeedAsync(CancellationToken.None);
+
+        context.RolePermissionBindings.Should().Contain(item => item.RoleName == "admin" && item.PermissionName == "users.create");
+        context.RolePermissionBindings.Should().Contain(item => item.RoleName == "operator" && item.PermissionName == "users.read");
+        context.RolePermissionBindings.Should().NotContain(item => item.RoleName == "operator" && item.PermissionName == "users.create");
+    }
+
+    /// <summary>
+    /// 测试重复执行初始化不会产生重复绑定。
+    /// </summary>
+    [Test]
+    public async Task Should_NotDuplicateRolePermissions_When_SeedExecutedTwice()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        var initializer = new RolePermissionSeedInitializer(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new ModulePermissionRegistry(new ModulePermissionScanner()),
+            new Mock<ILogger<RolePermissionSeedInitializer>>().Object,
+            new RolePermissionSeedStatusStore());
+
+        await initializer.SeedAsync(CancellationToken.None);
+        await initializer.SeedAsync(CancellationToken.None);
+
+        int totalCount = await context.RolePermissionBindings.CountAsync();
+        int distinctCount = await context.RolePermissionBindings
+            .Select(item => new { item.RoleName, item.PermissionName })
+            .Distinct()
+            .CountAsync();
+        totalCount.Should().Be(distinctCount);
+    }
+
+    [Test]
+    public async Task Should_ReportStatus_When_SeedExecuted()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        IRolePermissionSeedStatusStore statusStore = new RolePermissionSeedStatusStore();
+        var initializer = new RolePermissionSeedInitializer(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new ModulePermissionRegistry(new ModulePermissionScanner()),
+            new Mock<ILogger<RolePermissionSeedInitializer>>().Object,
+            statusStore);
+
+        await initializer.SeedAsync(CancellationToken.None);
+
+        RolePermissionSeedStatusSnapshot snapshot = statusStore.GetSnapshot();
+        snapshot.State.Should().Be("seeded");
+        snapshot.Reason.Should().Be("ok");
+        snapshot.DurationMs.Should().BeGreaterThanOrEqualTo(0);
+    }
+}

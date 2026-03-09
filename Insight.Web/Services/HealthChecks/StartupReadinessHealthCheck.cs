@@ -123,7 +123,13 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
 
         if (failures.Count == 0)
         {
-            return HealthCheckResult.Healthy("ready");
+            Dictionary<string, object> healthyDetails = BuildSeedDetails();
+            if (healthyDetails.Count == 0)
+            {
+                return HealthCheckResult.Healthy("ready");
+            }
+
+            return HealthCheckResult.Healthy("ready", healthyDetails);
         }
 
         string[] failureMessages = failures
@@ -136,7 +142,29 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
             ["categories"] = failures.Select(x => x.Category).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray(),
             ["failures"] = failureMessages
         };
+        foreach ((string key, object value) in BuildSeedDetails())
+        {
+            details[key] = value;
+        }
         return HealthCheckResult.Unhealthy($"readiness check failed; {string.Join("; ", failureMessages)}", data: details);
+    }
+
+    private Dictionary<string, object> BuildSeedDetails()
+    {
+        Dictionary<string, object> details = new();
+        IRolePermissionSeedStatusStore? seedStatusStore = _serviceProvider?.GetService<IRolePermissionSeedStatusStore>();
+        if (seedStatusStore == null)
+        {
+            return details;
+        }
+
+        RolePermissionSeedStatusSnapshot snapshot = seedStatusStore.GetSnapshot();
+        details["role_permission_seed_state"] = snapshot.State;
+        details["role_permission_seed_added_count"] = snapshot.AddedCount;
+        details["role_permission_seed_reason"] = snapshot.Reason;
+        details["role_permission_seed_duration_ms"] = snapshot.DurationMs;
+        details["role_permission_seed_updated_at_utc"] = snapshot.UpdatedAtUtc;
+        return details;
     }
 
     private static string FormatFailure(ReadinessFailure failure)

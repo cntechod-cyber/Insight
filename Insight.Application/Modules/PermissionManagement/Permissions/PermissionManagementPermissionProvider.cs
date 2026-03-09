@@ -4,7 +4,7 @@ using Insight.Application.Models;
 namespace Insight.Application.Modules.PermissionManagement.Permissions;
 
 /// <summary>
-/// 权限管理模块权限声明占位实现。
+/// 权限管理模块权限声明实现。
 /// </summary>
 public sealed class PermissionManagementPermissionProvider : IModulePermissionProvider
 {
@@ -14,6 +14,10 @@ public sealed class PermissionManagementPermissionProvider : IModulePermissionPr
     /// <returns>权限定义集合。</returns>
     public IReadOnlyCollection<PermissionDefinition> GetPermissions()
     {
-        return Array.Empty<PermissionDefinition>();
+        return
+        [
+            new PermissionDefinition("permissions.read", "读取权限配置", "PermissionManagement"),
+            new PermissionDefinition("permissions.grant", "授予角色权限", "PermissionManagement")
+        ];
     }
 }

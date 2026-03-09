@@ -13,6 +13,7 @@ using Insight.Application.Interfaces;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Extensions;
 using Insight.Infrastructure.Options;
+using Insight.Infrastructure.Services.Security;
 using Insight.Web.Extensions;
 using Insight.Web.Services.Alerting;
 using Insight.Web.Services.Authentication;
@@ -225,7 +226,10 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
     var startupSecurityConfigurationValidator = scope.ServiceProvider.GetRequiredService<StartupSecurityConfigurationValidator>();
+    var rolePermissionSeedInitializer = scope.ServiceProvider.GetRequiredService<RolePermissionSeedInitializer>();
+    var rolePermissionSeedStatusStore = scope.ServiceProvider.GetRequiredService<IRolePermissionSeedStatusStore>();
     startupSecurityConfigurationValidator.Validate();
+    string[] pendingMigrations = Array.Empty<string>();
     bool applyMigrationsOnStartup = builder.Configuration.GetValue<bool>("Startup:ApplyMigrationsOnStartup");
     if (applyMigrationsOnStartup)
     {
@@ -233,12 +237,28 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
     }
     else
     {
-        var pendingMigrations = await dbContext.Database.GetPendingMigrationsAsync();
+        pendingMigrations = (await dbContext.Database.GetPendingMigrationsAsync()).ToArray();
         if (pendingMigrations.Any())
         {
             logger.LogWarning("Pending database migrations detected: {Migrations}", string.Join(", ", pendingMigrations));
         }
     }
+
+    if (!pendingMigrations.Any())
+    {
+        await rolePermissionSeedInitializer.SeedAsync();
+    }
+    else
+    {
+        rolePermissionSeedStatusStore.Report("skipped", 0, "pending_migrations", 0);
+    }
+    var seedSnapshot = rolePermissionSeedStatusStore.GetSnapshot();
+    logger.LogInformation(
+        "角色权限种子状态：State={State}, AddedCount={AddedCount}, Reason={Reason}, DurationMs={DurationMs}",
+        seedSnapshot.State,
+        seedSnapshot.AddedCount,
+        seedSnapshot.Reason,
+        seedSnapshot.DurationMs);
 
     var fileIntegrityOptions = scope.ServiceProvider.GetRequiredService<IOptions<FileIntegrityBaselineOptions>>().Value;
     var fileIntegrityChecker = scope.ServiceProvider.GetRequiredService<IFileIntegrityChecker>();

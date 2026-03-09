@@ -5,7 +5,7 @@ using Insight.Application.Models;
 namespace Insight.Application.Services;
 
 /// <summary>
-/// 模块权限扫描器占位实现。
+/// 模块权限扫描器实现。
 /// </summary>
 public sealed class ModulePermissionScanner : IModulePermissionScanner
 {
@@ -16,6 +16,42 @@ public sealed class ModulePermissionScanner : IModulePermissionScanner
     /// <returns>模块权限定义集合。</returns>
     public IReadOnlyCollection<PermissionDefinition> Scan(IEnumerable<Assembly> assemblies)
     {
-        return Array.Empty<PermissionDefinition>();
+        if (assemblies == null)
+        {
+            return Array.Empty<PermissionDefinition>();
+        }
+
+        var providers = assemblies
+            .Where(assembly => assembly != null)
+            .SelectMany(assembly => assembly.DefinedTypes)
+            .Where(type => type is { IsClass: true, IsAbstract: false } && typeof(IModulePermissionProvider).IsAssignableFrom(type.AsType()))
+            .Select(type =>
+            {
+                try
+                {
+                    return Activator.CreateInstance(type.AsType());
+                }
+                catch
+                {
+                    return null;
+                }
+            })
+            .OfType<IModulePermissionProvider>()
+            .ToArray();
+
+        if (providers.Length == 0)
+        {
+            return Array.Empty<PermissionDefinition>();
+        }
+
+        var definitions = providers
+            .SelectMany(provider => provider.GetPermissions())
+            .Where(definition => definition != null)
+            .GroupBy(definition => definition.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First())
+            .OrderBy(definition => definition.Name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        return definitions;
     }
 }

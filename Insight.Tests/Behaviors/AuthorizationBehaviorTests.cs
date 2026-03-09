@@ -56,6 +56,9 @@ public class AuthorizationBehaviorTests
         await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
     }
 
+    /// <summary>
+    /// 测试拥有所需角色时调用下一个处理器。
+    /// </summary>
     [Test]
     public async Task Should_InvokeNext_When_UserHasRequiredRole()
     {
@@ -78,6 +81,93 @@ public class AuthorizationBehaviorTests
         result.Should().Be("ok");
     }
 
+    /// <summary>
+    /// 测试权限满足时调用下一个处理器。
+    /// </summary>
+    [Test]
+    public async Task Should_InvokeNext_When_UserHasRequiredPermission()
+    {
+        var logger = new Mock<ILogger<AuthorizationBehavior<IRequiredPermissionRequest, string>>>();
+        var contextAccessor = new Mock<IRequestContextAccessor>();
+        contextAccessor.SetupGet(x => x.Roles).Returns(new[] { "operator" });
+        var checker = new Mock<IRolePermissionChecker>();
+        checker.Setup(x => x.HasAnyPermissionAsync(
+                It.IsAny<IReadOnlyCollection<string>>(),
+                It.IsAny<IReadOnlyCollection<string>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        var behavior = new AuthorizationBehavior<IRequiredPermissionRequest, string>(logger.Object, contextAccessor.Object, checker.Object);
+        var request = new Mock<IRequiredPermissionRequest>();
+        request.SetupGet(x => x.RequiredPermissions).Returns(new[] { "users.read" });
+        var called = false;
+        RequestHandlerDelegate<string> next = () =>
+        {
+            called = true;
+            return Task.FromResult("ok");
+        };
+
+        var result = await behavior.Handle(request.Object, next, CancellationToken.None);
+
+        called.Should().BeTrue();
+        result.Should().Be("ok");
+    }
+
+    /// <summary>
+    /// 测试权限不足时抛出异常。
+    /// </summary>
+    [Test]
+    public async Task Should_ThrowException_When_UserHasNoRequiredPermission()
+    {
+        var logger = new Mock<ILogger<AuthorizationBehavior<IRequiredPermissionRequest, string>>>();
+        var contextAccessor = new Mock<IRequestContextAccessor>();
+        contextAccessor.SetupGet(x => x.Roles).Returns(new[] { "operator" });
+        var checker = new Mock<IRolePermissionChecker>();
+        checker.Setup(x => x.HasAnyPermissionAsync(
+                It.IsAny<IReadOnlyCollection<string>>(),
+                It.IsAny<IReadOnlyCollection<string>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        var behavior = new AuthorizationBehavior<IRequiredPermissionRequest, string>(logger.Object, contextAccessor.Object, checker.Object);
+        var request = new Mock<IRequiredPermissionRequest>();
+        request.SetupGet(x => x.RequiredPermissions).Returns(new[] { "users.read" });
+        RequestHandlerDelegate<string> next = () => Task.FromResult("ok");
+        var action = async () => await behavior.Handle(request.Object, next, CancellationToken.None);
+
+        await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+    }
+
+    /// <summary>
+    /// 测试同一请求同时具备权限与角色策略时仅按权限策略校验。
+    /// </summary>
+    [Test]
+    public async Task Should_InvokeNext_When_RequestHasPermissionPolicyAndRolePolicyNotMatched()
+    {
+        var logger = new Mock<ILogger<AuthorizationBehavior<CombinedPolicyRequest, string>>>();
+        var contextAccessor = new Mock<IRequestContextAccessor>();
+        contextAccessor.SetupGet(x => x.Roles).Returns(new[] { "operator" });
+        var checker = new Mock<IRolePermissionChecker>();
+        checker.Setup(x => x.HasAnyPermissionAsync(
+                It.IsAny<IReadOnlyCollection<string>>(),
+                It.IsAny<IReadOnlyCollection<string>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        var behavior = new AuthorizationBehavior<CombinedPolicyRequest, string>(logger.Object, contextAccessor.Object, checker.Object);
+        var called = false;
+        RequestHandlerDelegate<string> next = () =>
+        {
+            called = true;
+            return Task.FromResult("ok");
+        };
+
+        var result = await behavior.Handle(new CombinedPolicyRequest(), next, CancellationToken.None);
+
+        called.Should().BeTrue();
+        result.Should().Be("ok");
+    }
+
+    /// <summary>
+    /// 测试缺少请求上下文访问器时抛出异常。
+    /// </summary>
     [Test]
     public async Task Should_ThrowException_When_ContextAccessorMissingWithRequiredRoles()
     {
@@ -90,5 +180,12 @@ public class AuthorizationBehaviorTests
         var action = async () => await behavior.Handle(request.Object, next, CancellationToken.None);
 
         await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+    }
+
+    public sealed class CombinedPolicyRequest : IAuthorizedRequest, IRequiredPermissionRequest
+    {
+        public IReadOnlyCollection<string> RequiredRoles { get; } = new[] { "admin" };
+
+        public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "users.read" };
     }
 }

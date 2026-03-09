@@ -1,4 +1,8 @@
 using Insight.Application.Commands;
+using Insight.Application.Modules.PermissionManagement.Commands;
+using Insight.Application.Modules.PermissionManagement.Queries;
+using Insight.Application.Modules.UserManagement.Commands;
+using Insight.Application.Modules.UserManagement.Queries;
 using Insight.Application.Queries;
 using Insight.Web.Models;
 
@@ -63,6 +67,75 @@ public static class RequestMappingExtensions
         return new GetFeatureFlagQuery
         {
             FlagName = flagName
+        };
+    }
+
+    /// <summary>
+    /// 将创建用户请求模型转换为创建用户命令。
+    /// </summary>
+    /// <param name="request">创建用户请求模型。</param>
+    /// <returns>创建用户命令。</returns>
+    public static CreateUserCommand ToCommand(this CreateUserRequest request)
+    {
+        return new CreateUserCommand
+        {
+            UserId = request.UserId,
+            DisplayName = request.DisplayName,
+            Email = request.Email,
+            Roles = request.Roles
+        };
+    }
+
+    /// <summary>
+    /// 将用户标识转换为用户查询模型。
+    /// </summary>
+    /// <param name="userId">用户标识。</param>
+    /// <returns>用户查询模型。</returns>
+    public static GetUserByUserIdQuery ToGetUserByUserIdQuery(this string userId)
+    {
+        return new GetUserByUserIdQuery
+        {
+            UserId = userId
+        };
+    }
+
+    /// <summary>
+    /// 将启用状态筛选参数转换为用户列表查询模型。
+    /// </summary>
+    /// <param name="activeOnly">是否仅返回启用用户。</param>
+    /// <returns>用户列表查询模型。</returns>
+    public static GetUserListQuery ToGetUserListQuery(this bool activeOnly)
+    {
+        return new GetUserListQuery
+        {
+            ActiveOnly = activeOnly
+        };
+    }
+
+    /// <summary>
+    /// 将授予角色权限请求模型转换为授予角色权限命令。
+    /// </summary>
+    /// <param name="request">授予角色权限请求模型。</param>
+    /// <returns>授予角色权限命令。</returns>
+    public static GrantRolePermissionCommand ToCommand(this GrantRolePermissionRequest request)
+    {
+        return new GrantRolePermissionCommand
+        {
+            RoleName = request.RoleName,
+            PermissionName = request.PermissionName
+        };
+    }
+
+    /// <summary>
+    /// 将角色名称转换为角色权限查询模型。
+    /// </summary>
+    /// <param name="roleName">角色名称。</param>
+    /// <returns>角色权限查询模型。</returns>
+    public static GetRolePermissionsQuery ToGetRolePermissionsQuery(this string roleName)
+    {
+        return new GetRolePermissionsQuery
+        {
+            RoleName = roleName
         };
     }
 }
