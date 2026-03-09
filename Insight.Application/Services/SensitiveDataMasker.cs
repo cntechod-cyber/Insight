@@ -4,9 +4,18 @@ using System.Text.RegularExpressions;
 
 namespace Insight.Application.Services;
 
+/// <summary>
+/// 敏感数据脱敏工具，提供对象与文本的敏感信息掩码能力。
+/// </summary>
 public static class SensitiveDataMasker
 {
+    /// <summary>
+    /// 固定脱敏标记。
+    /// </summary>
     private const string MaskToken = "******";
+    /// <summary>
+    /// 精确敏感字段名称集合。
+    /// </summary>
     private static readonly HashSet<string> SensitiveNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "ApiKey",
@@ -22,6 +31,9 @@ public static class SensitiveDataMasker
         "X-Auth-Key",
         "UserId"
     };
+    /// <summary>
+    /// 模糊敏感字段片段集合。
+    /// </summary>
     private static readonly string[] SensitiveFragments =
     {
         "key",
@@ -32,10 +44,18 @@ public static class SensitiveDataMasker
         "hash",
         "signature"
     };
+    /// <summary>
+    /// 文本敏感键值匹配表达式。
+    /// </summary>
     private static readonly Regex SensitivePattern = new(
         @"(?i)(?<key>\b(?:key|token|password|secret|fingerprint|hash|signature|adminkey|apikey|licensekey|recoverytoken|hardwarefingerprint|userid)\b\s*[:=]\s*)(?<value>[^\s,;]+)",
         RegexOptions.Compiled);
 
+    /// <summary>
+    /// 对对象执行敏感字段脱敏并返回 JSON 节点结果。
+    /// </summary>
+    /// <param name="value">待脱敏对象。</param>
+    /// <returns>脱敏后的对象表示。</returns>
     public static object? MaskObject(object? value)
     {
         if (value == null)
@@ -62,6 +82,11 @@ public static class SensitiveDataMasker
         return node;
     }
 
+    /// <summary>
+    /// 对文本执行敏感信息脱敏。
+    /// </summary>
+    /// <param name="text">待脱敏文本。</param>
+    /// <returns>脱敏后的文本。</returns>
     public static string? MaskText(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
@@ -78,6 +103,11 @@ public static class SensitiveDataMasker
         return SensitivePattern.Replace(text, match => $"{match.Groups["key"].Value}{MaskToken}");
     }
 
+    /// <summary>
+    /// 对文本集合执行敏感信息脱敏。
+    /// </summary>
+    /// <param name="values">待脱敏文本集合。</param>
+    /// <returns>脱敏后的文本集合。</returns>
     public static IReadOnlyList<string>? MaskTextList(IReadOnlyList<string>? values)
     {
         if (values == null)

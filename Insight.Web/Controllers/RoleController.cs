@@ -8,21 +8,41 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Insight.Web.Controllers;
 
+/// <summary>
+/// 角色管理控制器，提供角色的增删改查接口。
+/// </summary>
 [ApiController]
 [ApiExplorerSettings(GroupName = "v1")]
 [Route("api/v1/roles")]
 [Route("api/roles")]
 public sealed class RoleController : ControllerBase
 {
+    /// <summary>
+    /// 命令总线，用于分发写操作请求。
+    /// </summary>
     private readonly ICommandBus _commandBus;
+    /// <summary>
+    /// 查询总线，用于分发读操作请求。
+    /// </summary>
     private readonly IQueryBus _queryBus;
 
+    /// <summary>
+    /// 初始化角色管理控制器实例。
+    /// </summary>
+    /// <param name="commandBus">命令总线。</param>
+    /// <param name="queryBus">查询总线。</param>
     public RoleController(ICommandBus commandBus, IQueryBus queryBus)
     {
         _commandBus = commandBus ?? throw new ArgumentNullException(nameof(commandBus));
         _queryBus = queryBus ?? throw new ArgumentNullException(nameof(queryBus));
     }
 
+    /// <summary>
+    /// 创建角色。
+    /// </summary>
+    /// <param name="request">创建角色请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>创建结果。</returns>
     [HttpPost]
     public async Task<IActionResult> CreateAsync([FromBody] CreateRoleRequest request, CancellationToken cancellationToken)
     {
@@ -31,6 +51,13 @@ public sealed class RoleController : ControllerBase
         return this.ToCommandActionResult<RoleSummary>(result, "create role failed");
     }
 
+    /// <summary>
+    /// 更新指定角色信息。
+    /// </summary>
+    /// <param name="roleName">目标角色名称。</param>
+    /// <param name="request">更新角色请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>更新结果。</returns>
     [HttpPut("{roleName}")]
     public async Task<IActionResult> UpdateAsync([FromRoute] string roleName, [FromBody] UpdateRoleRequest request, CancellationToken cancellationToken)
     {
@@ -39,6 +66,12 @@ public sealed class RoleController : ControllerBase
         return this.ToCommandActionResult<RoleSummary>(result, "update role failed");
     }
 
+    /// <summary>
+    /// 获取角色列表。
+    /// </summary>
+    /// <param name="activeOnly">是否仅返回启用角色。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>角色列表。</returns>
     [HttpGet]
     public async Task<IActionResult> GetListAsync([FromQuery] bool activeOnly, CancellationToken cancellationToken)
     {
@@ -48,6 +81,12 @@ public sealed class RoleController : ControllerBase
         return this.OkApiResponse(roles);
     }
 
+    /// <summary>
+    /// 禁用指定角色。
+    /// </summary>
+    /// <param name="roleName">目标角色名称。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>禁用结果。</returns>
     [HttpPost("{roleName}/disable")]
     public async Task<IActionResult> DisableAsync([FromRoute] string roleName, CancellationToken cancellationToken)
     {
@@ -59,6 +98,12 @@ public sealed class RoleController : ControllerBase
         return this.ToCommandActionResult<RoleSummary>(result, "disable role failed");
     }
 
+    /// <summary>
+    /// 删除指定角色。
+    /// </summary>
+    /// <param name="roleName">目标角色名称。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>删除结果。</returns>
     [HttpDelete("{roleName}")]
     public async Task<IActionResult> DeleteAsync([FromRoute] string roleName, CancellationToken cancellationToken)
     {

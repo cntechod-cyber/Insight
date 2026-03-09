@@ -12,17 +12,37 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
+/// <summary>
+/// 删除角色命令处理器。
+/// </summary>
 public sealed class DeleteRoleCommandHandler : ICommandHandler<DeleteRoleCommand, RoleSummary>
 {
+    /// <summary>
+    /// 应用数据库上下文。
+    /// </summary>
     private readonly AppDbContext _dbContext;
+    /// <summary>
+    /// 角色仓储。
+    /// </summary>
     private readonly IRepository<RoleDefinition, int> _roleRepository;
 
+    /// <summary>
+    /// 初始化删除角色命令处理器实例。
+    /// </summary>
+    /// <param name="dbContext">应用数据库上下文。</param>
+    /// <param name="unitOfWork">工作单元。</param>
     public DeleteRoleCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _roleRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<RoleDefinition, int>();
     }
 
+    /// <summary>
+    /// 异步处理删除角色命令。
+    /// </summary>
+    /// <param name="command">删除角色命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>角色摘要结果。</returns>
     public async Task<IResult<RoleSummary>> HandleAsync(DeleteRoleCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.RoleName))

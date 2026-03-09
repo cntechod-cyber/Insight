@@ -3,8 +3,15 @@ using Insight.Application.Models;
 
 namespace Insight.Application.Modules.RoleManagement.Permissions;
 
+/// <summary>
+/// 角色管理权限提供器，定义角色管理模块权限清单。
+/// </summary>
 public sealed class RoleManagementPermissionProvider : IModulePermissionProvider
 {
+    /// <summary>
+    /// 获取角色管理模块支持的权限定义集合。
+    /// </summary>
+    /// <returns>权限定义集合。</returns>
     public IReadOnlyCollection<PermissionDefinition> GetPermissions()
     {
         return

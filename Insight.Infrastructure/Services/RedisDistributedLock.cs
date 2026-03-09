@@ -5,12 +5,30 @@ using StackExchange.Redis;
 
 namespace Insight.Infrastructure.Services;
 
+/// <summary>
+/// 基于 Redis 的分布式锁实现。
+/// </summary>
 public sealed class RedisDistributedLock : IRedisDistributedLock
 {
+    /// <summary>
+    /// Redis 连接复用器，用于获取数据库连接。
+    /// </summary>
     private readonly IConnectionMultiplexer _connectionMultiplexer;
+    /// <summary>
+    /// 缓存配置选项，提供 Redis 连接配置。
+    /// </summary>
     private readonly CachingProviderSettings _settings;
+    /// <summary>
+    /// 日志记录器，用于输出锁获取过程日志。
+    /// </summary>
     private readonly ILogger<RedisDistributedLock> _logger;
 
+    /// <summary>
+    /// 初始化 Redis 分布式锁实例。
+    /// </summary>
+    /// <param name="connectionMultiplexer">Redis 连接复用器。</param>
+    /// <param name="settings">缓存配置选项。</param>
+    /// <param name="logger">日志记录器。</param>
     public RedisDistributedLock(IConnectionMultiplexer connectionMultiplexer, CachingProviderSettings settings, ILogger<RedisDistributedLock> logger)
     {
         _connectionMultiplexer = connectionMultiplexer ?? throw new ArgumentNullException(nameof(connectionMultiplexer));
@@ -18,6 +36,15 @@ public sealed class RedisDistributedLock : IRedisDistributedLock
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
+    /// <summary>
+    /// 异步尝试获取指定资源的分布式锁。
+    /// </summary>
+    /// <param name="resource">资源标识。</param>
+    /// <param name="expiry">锁租约时长。</param>
+    /// <param name="waitTime">最大等待时长。</param>
+    /// <param name="retryTime">重试间隔。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>分布式锁句柄。</returns>
     public async Task<IDistributedLockHandle> AcquireAsync(string resource, TimeSpan expiry, TimeSpan waitTime, TimeSpan retryTime, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(resource))

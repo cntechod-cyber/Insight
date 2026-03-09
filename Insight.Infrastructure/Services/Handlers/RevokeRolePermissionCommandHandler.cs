@@ -11,12 +11,30 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
+/// <summary>
+/// 撤销角色权限命令处理器。
+/// </summary>
 public sealed class RevokeRolePermissionCommandHandler : ICommandHandler<RevokeRolePermissionCommand, RolePermissionSummary>
 {
+    /// <summary>
+    /// 应用数据库上下文。
+    /// </summary>
     private readonly AppDbContext _dbContext;
+    /// <summary>
+    /// 角色权限绑定仓储。
+    /// </summary>
     private readonly IRepository<RolePermissionBinding, int> _bindingRepository;
+    /// <summary>
+    /// 模块权限注册表。
+    /// </summary>
     private readonly IModulePermissionRegistry _modulePermissionRegistry;
 
+    /// <summary>
+    /// 初始化撤销角色权限命令处理器实例。
+    /// </summary>
+    /// <param name="dbContext">应用数据库上下文。</param>
+    /// <param name="unitOfWork">工作单元。</param>
+    /// <param name="modulePermissionRegistry">模块权限注册表。</param>
     public RevokeRolePermissionCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IModulePermissionRegistry modulePermissionRegistry)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
@@ -24,6 +42,12 @@ public sealed class RevokeRolePermissionCommandHandler : ICommandHandler<RevokeR
         _modulePermissionRegistry = modulePermissionRegistry ?? throw new ArgumentNullException(nameof(modulePermissionRegistry));
     }
 
+    /// <summary>
+    /// 异步处理撤销角色权限命令。
+    /// </summary>
+    /// <param name="command">撤销角色权限命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>角色权限摘要结果。</returns>
     public async Task<IResult<RolePermissionSummary>> HandleAsync(RevokeRolePermissionCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.RoleName))

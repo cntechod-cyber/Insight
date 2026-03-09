@@ -12,17 +12,37 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
+/// <summary>
+/// 禁用用户命令处理器。
+/// </summary>
 public sealed class DisableUserCommandHandler : ICommandHandler<DisableUserCommand, UserSummary>
 {
+    /// <summary>
+    /// 应用数据库上下文。
+    /// </summary>
     private readonly AppDbContext _dbContext;
+    /// <summary>
+    /// 用户仓储。
+    /// </summary>
     private readonly IRepository<UserAccount, int> _userRepository;
 
+    /// <summary>
+    /// 初始化禁用用户命令处理器实例。
+    /// </summary>
+    /// <param name="dbContext">应用数据库上下文。</param>
+    /// <param name="unitOfWork">工作单元。</param>
     public DisableUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _userRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserAccount, int>();
     }
 
+    /// <summary>
+    /// 异步处理禁用用户命令。
+    /// </summary>
+    /// <param name="command">禁用用户命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>用户摘要结果。</returns>
     public async Task<IResult<UserSummary>> HandleAsync(DisableUserCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.UserId))
