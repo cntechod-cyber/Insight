@@ -338,6 +338,48 @@ public class StartupReadinessHealthCheckTests
         result.Description.Should().NotContain("D.cs");
     }
 
+    [Test]
+    public async Task Should_ReturnTrue_When_DatabaseIsInMemory()
+    {
+        var configuration = CreateConfiguration("DataSource=ready", "insight-dev-api-key");
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase("startup-canconnect-inmemory-db")
+            .Options;
+        await using var dbContext = new AppDbContext(options);
+        IServiceProvider serviceProvider = CreateServiceProvider();
+        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
+        {
+            ApiKey = "insight-dev-api-key"
+        }), dbContext, null, serviceProvider);
+        var method = typeof(StartupReadinessHealthCheck).GetMethod("CanConnectDatabaseAsync", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        var task = (Task<bool>)method!.Invoke(check, new object[] { CancellationToken.None })!;
+
+        (await task).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task Should_ReturnFalse_When_DatabaseCheckThrows()
+    {
+        var configuration = CreateConfiguration("Data Source=invalid-path.db;Mode=ReadOnly", "insight-dev-api-key");
+        var connection = new SqliteConnection("Data Source=invalid-path.db;Mode=ReadOnly");
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var dbContext = new AppDbContext(options);
+        IServiceProvider serviceProvider = CreateServiceProvider();
+        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
+        {
+            ApiKey = "insight-dev-api-key"
+        }), dbContext, null, serviceProvider);
+        var method = typeof(StartupReadinessHealthCheck).GetMethod("CanConnectDatabaseAsync", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        await dbContext.DisposeAsync();
+        var task = (Task<bool>)method!.Invoke(check, new object[] { CancellationToken.None })!;
+
+        (await task).Should().BeFalse();
+    }
+
     private static IConfiguration CreateConfiguration(string connectionString, string apiKey)
     {
         Dictionary<string, string?> values = new()

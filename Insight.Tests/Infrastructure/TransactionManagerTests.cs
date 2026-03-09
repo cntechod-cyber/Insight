@@ -117,4 +117,23 @@ public class TransactionManagerTests
 
         result.Should().Be(5);
     }
+
+    [Test]
+    public async Task Should_ThrowException_When_BeginTransactionTwice()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+
+        var manager = new TransactionManager(context);
+
+        await manager.BeginTransactionAsync(CancellationToken.None);
+        Func<Task> action = () => manager.BeginTransactionAsync(CancellationToken.None);
+
+        await action.Should().ThrowAsync<InvalidOperationException>();
+    }
 }

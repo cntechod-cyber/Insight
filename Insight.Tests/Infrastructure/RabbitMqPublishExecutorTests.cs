@@ -92,6 +92,27 @@ public class RabbitMqPublishExecutorTests
     }
 
     [Test]
+    public void Should_ThrowException_When_DisposedBeforePublish()
+    {
+        RabbitMqPublishExecutor executor = new();
+        executor.Dispose();
+        RabbitMqPublishRequest request = new(
+            "amqp://guest:guest@localhost:5672/",
+            "insight.exchange",
+            "insight.route",
+            "insight.queue",
+            null,
+            null,
+            null,
+            5000,
+            [1]);
+
+        Func<Task> action = () => executor.PublishAsync(request, CancellationToken.None);
+
+        action.Should().ThrowAsync<ObjectDisposedException>();
+    }
+
+    [Test]
     public async Task Should_DeclareTopologyAndPublish_When_DeadLetterConfigured()
     {
         RabbitMqPublishExecutor executor = new();
@@ -172,6 +193,83 @@ public class RabbitMqPublishExecutorTests
         channel.Verify(x => x.QueueBind("insight.queue", "insight.exchange", "insight.route", null), Times.Exactly(2));
         channel.Verify(x => x.ConfirmSelect(), Times.Once);
         channel.Verify(x => x.WaitForConfirmsOrDie(TimeSpan.FromMilliseconds(5000)), Times.Exactly(2));
+    }
+
+    [Test]
+    public async Task Should_DeclareDeadLetterExchangeWithoutRoutingKey()
+    {
+        RabbitMqPublishExecutor executor = new();
+        Mock<IConnection> connection = new();
+        connection.SetupGet(x => x.IsOpen).Returns(true);
+        Mock<IModel> channel = new();
+        channel.SetupGet(x => x.IsOpen).Returns(true);
+        Mock<IBasicProperties> basicProperties = new();
+        basicProperties.SetupProperty(x => x.Persistent);
+        channel.Setup(x => x.CreateBasicProperties()).Returns(basicProperties.Object);
+        SetPrivateField(executor, "_connection", connection.Object);
+        SetPrivateField(executor, "_channel", channel.Object);
+        SetPrivateField(executor, "_connectionString", "amqp://mock");
+        RabbitMqPublishRequest request = new(
+            "amqp://mock",
+            "insight.exchange",
+            "insight.route",
+            "insight.queue",
+            "insight.dlx",
+            null,
+            null,
+            1000,
+            [4, 5, 6]);
+
+        await executor.PublishAsync(request, CancellationToken.None);
+
+        channel.Verify(x => x.ExchangeDeclare("insight.dlx", ExchangeType.Direct, true, false, null), Times.Once);
+        channel.Verify(x => x.QueueDeclare(
+            "insight.queue",
+            true,
+            false,
+            false,
+            It.Is<IDictionary<string, object>?>(args =>
+                args != null
+                && args.ContainsKey("x-dead-letter-exchange")
+                && !args.ContainsKey("x-dead-letter-routing-key"))), Times.Once);
+        channel.Verify(x => x.QueueBind("insight.queue", "insight.exchange", "insight.route", null), Times.Once);
+        channel.Verify(x => x.QueueBind("insight.queue", "insight.dlx", It.IsAny<string>(), null), Times.Never);
+    }
+
+    [Test]
+    public async Task Should_CreateDefaultDeadLetterQueue_When_NotProvided()
+    {
+        RabbitMqPublishExecutor executor = new();
+        Mock<IConnection> connection = new();
+        connection.SetupGet(x => x.IsOpen).Returns(true);
+        Mock<IModel> channel = new();
+        channel.SetupGet(x => x.IsOpen).Returns(true);
+        Mock<IBasicProperties> basicProperties = new();
+        basicProperties.SetupProperty(x => x.Persistent);
+        channel.Setup(x => x.CreateBasicProperties()).Returns(basicProperties.Object);
+        SetPrivateField(executor, "_connection", connection.Object);
+        SetPrivateField(executor, "_channel", channel.Object);
+        SetPrivateField(executor, "_connectionString", "amqp://mock");
+        RabbitMqPublishRequest request = new(
+            "amqp://mock",
+            "insight.exchange",
+            "insight.route",
+            "insight.queue",
+            "insight.dlx",
+            "insight.dead",
+            null,
+            1000,
+            [7, 8, 9]);
+
+        await executor.PublishAsync(request, CancellationToken.None);
+
+        channel.Verify(x => x.QueueDeclare(
+            "insight.queue.dead",
+            true,
+            false,
+            false,
+            It.IsAny<IDictionary<string, object>?>()), Times.Once);
+        channel.Verify(x => x.QueueBind("insight.queue.dead", "insight.dlx", "insight.dead", null), Times.Once);
     }
 
     private static void SetPrivateField(RabbitMqPublishExecutor executor, string fieldName, object? value)

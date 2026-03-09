@@ -74,6 +74,104 @@ public class CreateUserCommandHandlerTests
         result.ErrorCode.Should().Be("USER_ID_CONFLICT");
     }
 
+    [Test]
+    public async Task Should_ReturnConflict_When_EmailExists()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await context.UserAccounts.AddAsync(new UserAccount
+        {
+            UserId = "u-existing",
+            DisplayName = "已存在用户",
+            Email = "dup@test.local",
+            Roles = "user",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new CreateUserCommand
+        {
+            UserId = "u-new",
+            DisplayName = "新用户",
+            Email = "dup@test.local",
+            Roles = new[] { "user" }
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("USER_EMAIL_CONFLICT");
+    }
+
+    [Test]
+    public async Task Should_ReturnFailure_When_RequiredFieldsMissing()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result1 = await handler.HandleAsync(new CreateUserCommand
+        {
+            UserId = " ",
+            DisplayName = "name",
+            Email = "email@test.local",
+            Roles = new[] { "user" }
+        }, CancellationToken.None);
+        var result2 = await handler.HandleAsync(new CreateUserCommand
+        {
+            UserId = "u-req",
+            DisplayName = " ",
+            Email = "email@test.local",
+            Roles = new[] { "user" }
+        }, CancellationToken.None);
+        var result3 = await handler.HandleAsync(new CreateUserCommand
+        {
+            UserId = "u-req",
+            DisplayName = "name",
+            Email = " ",
+            Roles = new[] { "user" }
+        }, CancellationToken.None);
+
+        result1.ErrorCode.Should().Be("USER_ID_REQUIRED");
+        result2.ErrorCode.Should().Be("USER_DISPLAY_NAME_REQUIRED");
+        result3.ErrorCode.Should().Be("USER_EMAIL_REQUIRED");
+    }
+
+    [Test]
+    public async Task Should_DefaultRoles_When_NoRolesProvided()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new CreateUserCommand
+        {
+            UserId = "u-role",
+            DisplayName = "用户",
+            Email = "role@test.local",
+            Roles = Array.Empty<string>()
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().NotBeNull();
+        result.Value!.Roles.Should().ContainSingle(role => role == "user");
+    }
+
     private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.UserManagement.Models.UserSummary>> ExecuteWithTransactionAsync(
         AppDbContext context,
         CreateUserCommandHandler handler,

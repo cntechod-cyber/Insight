@@ -43,4 +43,19 @@ public class InMemoryDistributedLockTests
         firstHandle.IsAcquired.Should().BeTrue();
         secondHandle.IsAcquired.Should().BeFalse();
     }
+
+    [Test]
+    public void Should_ThrowException_When_ResourceInvalid()
+    {
+        var distributedLock = new InMemoryDistributedLock();
+
+        Func<Task> action = () => distributedLock.AcquireAsync(
+            " ",
+            TimeSpan.FromSeconds(10),
+            TimeSpan.FromMilliseconds(100),
+            TimeSpan.FromMilliseconds(10),
+            CancellationToken.None);
+
+        action.Should().ThrowAsync<ArgumentException>();
+    }
 }

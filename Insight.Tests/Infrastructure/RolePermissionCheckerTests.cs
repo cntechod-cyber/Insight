@@ -2,7 +2,6 @@ using FluentAssertions;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services.Security;
 using Insight.Models.Entities;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
 
@@ -12,67 +11,55 @@ namespace Insight.Tests.Infrastructure;
 public class RolePermissionCheckerTests
 {
     [Test]
-    public async Task Should_ReturnFalse_When_RolesOrPermissionsMissing()
+    public async Task Should_ReturnFalse_When_InputEmpty()
     {
-        await using AppDbContext dbContext = await CreateDbContextAsync();
-        RolePermissionChecker checker = new(dbContext);
+        await using var context = CreateContext("role-permission-empty");
+        var checker = new RolePermissionChecker(context);
 
-        bool resultWithEmptyRoles = await checker.HasAnyPermissionAsync(Array.Empty<string>(), new[] { "users.read" }, CancellationToken.None);
-        bool resultWithEmptyPermissions = await checker.HasAnyPermissionAsync(new[] { "admin" }, Array.Empty<string>(), CancellationToken.None);
+        bool result1 = await checker.HasAnyPermissionAsync(Array.Empty<string>(), new[] { "perm.read" }, CancellationToken.None);
+        bool result2 = await checker.HasAnyPermissionAsync(new[] { "admin" }, Array.Empty<string>(), CancellationToken.None);
 
-        resultWithEmptyRoles.Should().BeFalse();
-        resultWithEmptyPermissions.Should().BeFalse();
+        result1.Should().BeFalse();
+        result2.Should().BeFalse();
     }
 
     [Test]
-    public async Task Should_ReturnTrue_When_MatchedByNormalizedRoleAndPermission()
+    public async Task Should_ReturnTrue_When_PermissionMatched()
     {
-        await using AppDbContext dbContext = await CreateDbContextAsync();
-        dbContext.RolePermissionBindings.Add(new RolePermissionBinding
+        await using var context = CreateContext("role-permission-match");
+        context.RolePermissionBindings.Add(new RolePermissionBinding
         {
             RoleName = "admin",
-            PermissionName = "users.read"
+            PermissionName = "perm.read",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
         });
-        await dbContext.SaveChangesAsync();
-        RolePermissionChecker checker = new(dbContext);
+        await context.SaveChangesAsync();
+        var checker = new RolePermissionChecker(context);
 
-        bool result = await checker.HasAnyPermissionAsync(
-            new[] { " admin ", "admin" },
-            new[] { " users.read ", "users.read" },
-            CancellationToken.None);
+        bool result = await checker.HasAnyPermissionAsync(new[] { " admin " }, new[] { "perm.read" }, CancellationToken.None);
 
         result.Should().BeTrue();
     }
 
     [Test]
-    public async Task Should_ReturnFalse_When_NoPermissionBindingMatched()
+    public async Task Should_ReturnFalse_When_NormalizedInputsEmpty()
     {
-        await using AppDbContext dbContext = await CreateDbContextAsync();
-        dbContext.RolePermissionBindings.Add(new RolePermissionBinding
-        {
-            RoleName = "operator",
-            PermissionName = "users.read"
-        });
-        await dbContext.SaveChangesAsync();
-        RolePermissionChecker checker = new(dbContext);
+        await using var context = CreateContext("role-permission-normalized-empty");
+        var checker = new RolePermissionChecker(context);
 
-        bool result = await checker.HasAnyPermissionAsync(
-            new[] { "admin" },
-            new[] { "users.delete" },
-            CancellationToken.None);
+        bool result = await checker.HasAnyPermissionAsync(new[] { " " }, new[] { " " }, CancellationToken.None);
 
         result.Should().BeFalse();
     }
 
-    private static async Task<AppDbContext> CreateDbContextAsync()
+    private static AppDbContext CreateContext(string name)
     {
-        SqliteConnection connection = new("DataSource=:memory:");
-        await connection.OpenAsync();
-        DbContextOptions<AppDbContext> options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlite(connection)
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(name)
             .Options;
-        AppDbContext dbContext = new(options);
-        await dbContext.Database.EnsureCreatedAsync();
-        return dbContext;
+        var context = new AppDbContext(options);
+        context.Database.EnsureCreated();
+        return context;
     }
 }

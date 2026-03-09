@@ -6,6 +6,7 @@ using Insight.Infrastructure.Services;
 using Insight.Infrastructure.Services.Handlers;
 using Insight.Infrastructure.Services.Security;
 using Insight.Infrastructure.Services.Transaction;
+using Insight.Application.Interfaces;
 using Insight.Models.Entities;
 using Insight.Shared.Results.Interfaces;
 using Microsoft.Data.Sqlite;
@@ -347,6 +348,104 @@ public class RecoverSystemCommandHandlerTests
         HardwareProfile profile = await context.HardwareProfiles.SingleAsync(x => x.Fingerprint == "hw-test-update");
         profile.UpdatedBy.Should().Be("system");
         profile.LastSeenAtUtc.Should().BeAfter(originSeenTime);
+    }
+
+    [Test]
+    public async Task Should_ConsumeToken_When_UsingInMemoryProvider()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase($"recover-inmemory-{Guid.NewGuid():N}")
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await SeedAdminKeyAsync(context, "admin-inmemory");
+        await SeedRecoveryTokenAsync(context, "recover-inmemory");
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await handler.HandleAsync(new RecoverSystemCommand
+        {
+            AdminKey = "admin-inmemory",
+            RecoveryToken = "recover-inmemory",
+            IdempotencyKey = "recover-inmemory-1",
+            HardwareFingerprint = "hw-inmemory-001"
+        }, CancellationToken.None);
+
+        await context.SaveChangesAsync();
+        result.IsSuccess.Should().BeTrue();
+        context.ChangeTracker.Clear();
+        context.RecoveryTokens.Should().ContainSingle(x => x.Token == "recover-inmemory" && x.ConsumedAt != null);
+    }
+
+    [Test]
+    public async Task Should_ReturnFailedResult_When_TokenExpired_InMemoryProvider()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase($"recover-inmemory-expired-{Guid.NewGuid():N}")
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await SeedAdminKeyAsync(context, "admin-inmemory-expired");
+        await context.RecoveryTokens.AddAsync(new RecoveryToken
+        {
+            Token = "recover-expired",
+            ExpiresAt = DateTime.UtcNow.AddMinutes(-5),
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await handler.HandleAsync(new RecoverSystemCommand
+        {
+            AdminKey = "admin-inmemory-expired",
+            RecoveryToken = "recover-expired",
+            IdempotencyKey = "recover-inmemory-expired",
+            HardwareFingerprint = "hw-inmemory-002"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("RECOVERY_TOKEN_INVALID");
+    }
+
+    [Test]
+    public async Task Should_ReturnFailedResult_When_TokenLockNotAcquired_InMemoryProvider()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase($"recover-inmemory-lock-{Guid.NewGuid():N}")
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await SeedAdminKeyAsync(context, "admin-inmemory-lock");
+        await SeedRecoveryTokenAsync(context, "recover-inmemory-lock");
+        var distributedLock = new Mock<IDistributedLock>();
+        distributedLock
+            .Setup(x => x.AcquireAsync(
+                It.Is<string>(resource => resource.StartsWith("recover-flow:", StringComparison.Ordinal)),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new global::Insight.Tests.Infrastructure.TestDistributedLockHandle(true));
+        distributedLock
+            .Setup(x => x.AcquireAsync(
+                It.Is<string>(resource => resource.StartsWith("recover-token:", StringComparison.Ordinal)),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new global::Insight.Tests.Infrastructure.TestDistributedLockHandle(false));
+        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), distributedLock.Object, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await handler.HandleAsync(new RecoverSystemCommand
+        {
+            AdminKey = "admin-inmemory-lock",
+            RecoveryToken = "recover-inmemory-lock",
+            IdempotencyKey = "recover-inmemory-lock-1",
+            HardwareFingerprint = "hw-inmemory-003"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("RECOVERY_TOKEN_INVALID");
     }
 
     private static async Task SeedAdminKeyAsync(AppDbContext context, string plainText)

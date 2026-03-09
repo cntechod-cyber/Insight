@@ -11,31 +11,52 @@ namespace Insight.Tests.Infrastructure;
 public class InMemoryFeatureFlagServiceTests
 {
     [Test]
-    public async Task Should_ReturnTrue_When_FlagIsEnabled()
+    public async Task Should_ReturnFalse_When_FlagNameInvalid()
     {
-        var settings = new FeatureFlagSettings
-        {
-            Defaults = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["StrictHardwareGuard"] = true
-            }
-        };
-        var service = new InMemoryFeatureFlagService(settings, new Mock<ILogger<InMemoryFeatureFlagService>>().Object);
+        var settings = new FeatureFlagSettings();
+        var logger = new Mock<ILogger<InMemoryFeatureFlagService>>();
+        var service = new InMemoryFeatureFlagService(settings, logger.Object);
 
-        bool enabled = await service.IsEnabledAsync("StrictHardwareGuard", CancellationToken.None);
+        bool result = await service.IsEnabledAsync(" ", CancellationToken.None);
 
-        enabled.Should().BeTrue();
+        result.Should().BeFalse();
     }
 
     [Test]
-    public async Task Should_ReturnFalse_When_FlagNotConfigured()
+    public async Task Should_ReturnTrue_When_FlagEnabled()
     {
-        var service = new InMemoryFeatureFlagService(
-            new FeatureFlagSettings(),
-            new Mock<ILogger<InMemoryFeatureFlagService>>().Object);
+        var settings = new FeatureFlagSettings
+        {
+            Defaults = new Dictionary<string, bool>
+            {
+                ["TestFlag"] = true
+            }
+        };
+        var logger = new Mock<ILogger<InMemoryFeatureFlagService>>();
+        var service = new InMemoryFeatureFlagService(settings, logger.Object);
 
-        bool enabled = await service.IsEnabledAsync("UnknownFlag", CancellationToken.None);
+        bool result = await service.IsEnabledAsync("TestFlag", CancellationToken.None);
 
-        enabled.Should().BeFalse();
+        result.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task Should_ReturnFalse_When_FlagDisabledOrMissing()
+    {
+        var settings = new FeatureFlagSettings
+        {
+            Defaults = new Dictionary<string, bool>
+            {
+                ["DisabledFlag"] = false
+            }
+        };
+        var logger = new Mock<ILogger<InMemoryFeatureFlagService>>();
+        var service = new InMemoryFeatureFlagService(settings, logger.Object);
+
+        bool disabled = await service.IsEnabledAsync("DisabledFlag", CancellationToken.None);
+        bool missing = await service.IsEnabledAsync("MissingFlag", CancellationToken.None);
+
+        disabled.Should().BeFalse();
+        missing.Should().BeFalse();
     }
 }

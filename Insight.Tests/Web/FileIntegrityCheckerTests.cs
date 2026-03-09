@@ -90,6 +90,198 @@ public class FileIntegrityCheckerTests
         }
     }
 
+    [Test]
+    public async Task Should_ReturnValid_When_Disabled()
+    {
+        string root = CreateTempRoot();
+        try
+        {
+            var checker = CreateChecker(root, new FileIntegrityBaselineOptions
+            {
+                Enabled = false,
+                BaselineFilePath = "integrity-baseline.json"
+            });
+
+            FileIntegrityCheckResult result = await checker.CheckAsync(CancellationToken.None);
+
+            result.IsValid.Should().BeTrue();
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Test]
+    public async Task Should_ReturnInvalid_When_BaselineMissing()
+    {
+        string root = CreateTempRoot();
+        try
+        {
+            var checker = CreateChecker(root, new FileIntegrityBaselineOptions
+            {
+                Enabled = true,
+                BaselineFilePath = "integrity-baseline.json"
+            });
+
+            FileIntegrityCheckResult result = await checker.CheckAsync(CancellationToken.None);
+
+            result.IsValid.Should().BeFalse();
+            result.Issues.Should().ContainSingle(issue => issue.Reason == "baseline file is missing");
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Test]
+    public async Task Should_ReturnInvalid_When_BaselineEmpty()
+    {
+        string root = CreateTempRoot();
+        try
+        {
+            await WriteBaselineAsync(root, new FileIntegrityBaselineDocument());
+            var checker = CreateChecker(root, new FileIntegrityBaselineOptions
+            {
+                Enabled = true,
+                BaselineFilePath = "integrity-baseline.json"
+            });
+
+            FileIntegrityCheckResult result = await checker.CheckAsync(CancellationToken.None);
+
+            result.IsValid.Should().BeFalse();
+            result.Issues.Should().ContainSingle(issue => issue.Reason == "baseline content is invalid");
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Test]
+    public async Task Should_ReturnInvalid_When_BaselineEntryInvalid()
+    {
+        string root = CreateTempRoot();
+        try
+        {
+            await WriteBaselineAsync(root, new FileIntegrityBaselineDocument
+            {
+                Files = new[]
+                {
+                    new FileIntegrityBaselineEntry
+                    {
+                        Path = " ",
+                        Sha256 = ""
+                    }
+                }
+            });
+            var checker = CreateChecker(root);
+
+            FileIntegrityCheckResult result = await checker.CheckAsync(CancellationToken.None);
+
+            result.IsValid.Should().BeFalse();
+            result.Issues.Should().ContainSingle(issue => issue.Reason == "baseline entry is invalid");
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Test]
+    public async Task Should_ReturnInvalid_When_PathEscapesRoot()
+    {
+        string root = CreateTempRoot();
+        try
+        {
+            await WriteBaselineAsync(root, new FileIntegrityBaselineDocument
+            {
+                Files = new[]
+                {
+                    new FileIntegrityBaselineEntry
+                    {
+                        Path = "..\\outside.txt",
+                        Sha256 = "DEADBEEF"
+                    }
+                }
+            });
+            var checker = CreateChecker(root);
+
+            FileIntegrityCheckResult result = await checker.CheckAsync(CancellationToken.None);
+
+            result.IsValid.Should().BeFalse();
+            result.Issues.Should().ContainSingle(issue => issue.Reason == "path escapes content root");
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Test]
+    public async Task Should_ReturnInvalid_When_FileMissing()
+    {
+        string root = CreateTempRoot();
+        try
+        {
+            await WriteBaselineAsync(root, new FileIntegrityBaselineDocument
+            {
+                Files = new[]
+                {
+                    new FileIntegrityBaselineEntry
+                    {
+                        Path = "missing.txt",
+                        Sha256 = "DEADBEEF"
+                    }
+                }
+            });
+            var checker = CreateChecker(root);
+
+            FileIntegrityCheckResult result = await checker.CheckAsync(CancellationToken.None);
+
+            result.IsValid.Should().BeFalse();
+            result.Issues.Should().ContainSingle(issue => issue.Reason == "file is missing");
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Test]
+    public async Task Should_LimitReportedIssues_When_ExceedingMax()
+    {
+        string root = CreateTempRoot();
+        try
+        {
+            await WriteBaselineAsync(root, new FileIntegrityBaselineDocument
+            {
+                Files = new[]
+                {
+                    new FileIntegrityBaselineEntry { Path = "missing-1.txt", Sha256 = "DEAD" },
+                    new FileIntegrityBaselineEntry { Path = "missing-2.txt", Sha256 = "DEAD" },
+                    new FileIntegrityBaselineEntry { Path = "missing-3.txt", Sha256 = "DEAD" }
+                }
+            });
+            var checker = CreateChecker(root, new FileIntegrityBaselineOptions
+            {
+                Enabled = true,
+                BaselineFilePath = "integrity-baseline.json",
+                MaxReportedIssues = 1
+            });
+
+            FileIntegrityCheckResult result = await checker.CheckAsync(CancellationToken.None);
+
+            result.IsValid.Should().BeFalse();
+            result.Issues.Should().HaveCount(1);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
     private static string CreateTempRoot()
     {
         string root = Path.Combine(Path.GetTempPath(), $"insight-integrity-{Guid.NewGuid():N}");
@@ -103,11 +295,11 @@ public class FileIntegrityCheckerTests
         await File.WriteAllTextAsync(baselinePath, JsonSerializer.Serialize(baseline));
     }
 
-    private static FileIntegrityChecker CreateChecker(string root)
+    private static FileIntegrityChecker CreateChecker(string root, FileIntegrityBaselineOptions? baselineOptions = null)
     {
         var env = new Mock<IHostEnvironment>();
         env.SetupGet(x => x.ContentRootPath).Returns(root);
-        var options = Options.Create(new FileIntegrityBaselineOptions
+        var options = Options.Create(baselineOptions ?? new FileIntegrityBaselineOptions
         {
             Enabled = true,
             BaselineFilePath = "integrity-baseline.json"

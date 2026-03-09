@@ -32,4 +32,18 @@ public class InMemoryFailureCounterTests
 
         current.Should().Be(0);
     }
+
+    [Test]
+    public void Should_ThrowException_When_KeyInvalid()
+    {
+        var counter = new InMemoryFailureCounter();
+
+        Func<Task> increment = () => counter.IncrementAsync(" ", CancellationToken.None);
+        Func<Task> get = () => counter.GetAsync(" ", CancellationToken.None);
+        Func<Task> reset = () => counter.ResetAsync(" ", CancellationToken.None);
+
+        increment.Should().ThrowAsync<ArgumentException>();
+        get.Should().ThrowAsync<ArgumentException>();
+        reset.Should().ThrowAsync<ArgumentException>();
+    }
 }

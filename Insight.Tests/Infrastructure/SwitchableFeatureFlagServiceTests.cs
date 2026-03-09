@@ -12,46 +12,58 @@ namespace Insight.Tests.Infrastructure;
 public class SwitchableFeatureFlagServiceTests
 {
     [Test]
-    public async Task Should_UseMemoryService_When_ProviderIsMemory()
+    public async Task Should_UseRedisFeatureFlagService_When_Configured()
     {
-        var memoryService = new InMemoryFeatureFlagService(
-            new FeatureFlagSettings
-            {
-                Defaults = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase)
-                {
-                    ["AuditOutboxWorker"] = true
-                }
-            },
-            new Mock<ILogger<InMemoryFeatureFlagService>>().Object);
+        var settings = new CachingProviderSettings { Provider = "Redis" };
+        var logger = new Mock<ILogger<SwitchableFeatureFlagService>>();
+        var memoryService = new InMemoryFeatureFlagService(new FeatureFlagSettings(), new Mock<ILogger<InMemoryFeatureFlagService>>().Object);
+        var redisService = new Mock<IRedisFeatureFlagService>();
+        redisService.Setup(x => x.IsEnabledAsync("flag-a", It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        var service = new SwitchableFeatureFlagService(memoryService, settings, logger.Object, redisService.Object);
 
-        var service = new SwitchableFeatureFlagService(
-            memoryService,
-            new CachingProviderSettings { Provider = "Memory" },
-            new Mock<ILogger<SwitchableFeatureFlagService>>().Object);
+        bool result = await service.IsEnabledAsync("flag-a", CancellationToken.None);
 
-        bool enabled = await service.IsEnabledAsync("AuditOutboxWorker", CancellationToken.None);
-
-        enabled.Should().BeTrue();
+        result.Should().BeTrue();
+        redisService.Verify(x => x.IsEnabledAsync("flag-a", It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]
-    public async Task Should_UseRedisService_When_ProviderIsRedisAndRedisExists()
+    public async Task Should_FallbackToMemory_When_RedisServiceMissing()
     {
-        var redisService = new Mock<IRedisFeatureFlagService>();
-        redisService
-            .Setup(x => x.IsEnabledAsync("StrictHardwareGuard", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
-        var service = new SwitchableFeatureFlagService(
-            new InMemoryFeatureFlagService(
-                new FeatureFlagSettings(),
-                new Mock<ILogger<InMemoryFeatureFlagService>>().Object),
-            new CachingProviderSettings { Provider = "Redis" },
-            new Mock<ILogger<SwitchableFeatureFlagService>>().Object,
-            redisService.Object);
+        var settings = new CachingProviderSettings { Provider = "Redis" };
+        var logger = new Mock<ILogger<SwitchableFeatureFlagService>>();
+        var memoryService = new InMemoryFeatureFlagService(new FeatureFlagSettings
+        {
+            Defaults = new Dictionary<string, bool> { ["flag-b"] = true }
+        }, new Mock<ILogger<InMemoryFeatureFlagService>>().Object);
+        var service = new SwitchableFeatureFlagService(memoryService, settings, logger.Object);
 
-        bool enabled = await service.IsEnabledAsync("StrictHardwareGuard", CancellationToken.None);
+        bool result = await service.IsEnabledAsync("flag-b", CancellationToken.None);
 
-        enabled.Should().BeTrue();
-        redisService.Verify(x => x.IsEnabledAsync("StrictHardwareGuard", It.IsAny<CancellationToken>()), Times.Once);
+        result.Should().BeTrue();
+        logger.Verify(
+            x => x.Log(
+                LogLevel.Warning,
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((state, _) => state.ToString()!.Contains("Redis")),
+                It.IsAny<Exception>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.AtLeastOnce);
+    }
+
+    [Test]
+    public async Task Should_UseMemory_When_ProviderIsMemory()
+    {
+        var settings = new CachingProviderSettings { Provider = "Memory" };
+        var logger = new Mock<ILogger<SwitchableFeatureFlagService>>();
+        var memoryService = new InMemoryFeatureFlagService(new FeatureFlagSettings
+        {
+            Defaults = new Dictionary<string, bool> { ["flag-c"] = true }
+        }, new Mock<ILogger<InMemoryFeatureFlagService>>().Object);
+        var service = new SwitchableFeatureFlagService(memoryService, settings, logger.Object);
+
+        bool result = await service.IsEnabledAsync("flag-c", CancellationToken.None);
+
+        result.Should().BeTrue();
     }
 }

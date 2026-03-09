@@ -129,6 +129,37 @@ public class MemoryCacheServiceTests : Shared.TestBase
         result.Should().BeFalse();
     }
 
+    [Test]
+    public async Task Should_ReturnDefault_When_KeyInvalid()
+    {
+        var result = await _cacheService.GetAsync<string>(" ");
+
+        result.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Should_NotSetValue_When_KeyInvalidOrValueNull()
+    {
+        await _cacheService.SetAsync<string>(" ", "value");
+        await _cacheService.SetAsync<string>("null-key", null!);
+
+        var result1 = await _cacheService.GetAsync<string>(" ");
+        var result2 = await _cacheService.GetAsync<string>("null-key");
+
+        result1.Should().BeNull();
+        result2.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Should_NotRemove_When_KeyInvalid()
+    {
+        await _cacheService.RemoveAsync(" ");
+
+        var exists = await _cacheService.ExistsAsync(" ");
+
+        exists.Should().BeFalse();
+    }
+
     /// <summary>
     /// 测试设置空值应不缓存。
     /// </summary>

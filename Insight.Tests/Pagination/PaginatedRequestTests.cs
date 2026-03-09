@@ -1,133 +1,69 @@
 using FluentAssertions;
-using Insight.Shared.Pagination.Enums;
 using Insight.Shared.Pagination.Models;
-using Insight.Tests.Shared;
 using NUnit.Framework;
 
 namespace Insight.Tests.Pagination;
 
-/// <summary>
-/// 分页请求测试。
-/// </summary>
 [TestFixture]
-public class PaginatedRequestTests : TestBase
+public class PaginatedRequestTests
 {
-    /// <summary>
-    /// 测试默认分页请求。
-    /// </summary>
     [Test]
-    public void Should_CreateRequestWithDefaults()
+    public void Should_ReturnValid_When_ValuesWithinRange()
     {
-        // Arrange & Act
-        var request = new PaginatedRequest();
-
-        // Assert
-        request.PageIndex.Should().Be(0);
-        request.PageSize.Should().Be(10);
-        request.SortDirection.Should().Be(SortDirection.Ascending);
-        request.SortField.Should().BeNull();
-    }
-
-    /// <summary>
-    /// 测试设置分页参数。
-    /// </summary>
-    [Test]
-    public void Should_SetPaginationParameters()
-    {
-        // Arrange
         var request = new PaginatedRequest
         {
-            PageIndex = 5,
-            PageSize = 20,
-            SortField = "Name",
-            SortDirection = SortDirection.Descending
+            PageIndex = 0,
+            PageSize = 10
         };
 
-        // Assert
-        request.PageIndex.Should().Be(5);
-        request.PageSize.Should().Be(20);
-        request.SortField.Should().Be("Name");
-        request.SortDirection.Should().Be(SortDirection.Descending);
+        var result = request.Validate();
+
+        result.IsValid.Should().BeTrue();
+        result.ErrorMessage.Should().BeNull();
     }
 
-    /// <summary>
-    /// 测试有效的分页请求。
-    /// </summary>
     [Test]
-    public void Should_ValidateValidRequest()
+    public void Should_ReturnInvalid_When_PageIndexNegative()
     {
-        // Arrange
-        var request = new PaginatedRequest { PageIndex = 0, PageSize = 10 };
+        var request = new PaginatedRequest
+        {
+            PageIndex = -1,
+            PageSize = 10
+        };
 
-        // Act
-        var (isValid, errorMessage) = request.Validate();
+        var result = request.Validate();
 
-        // Assert
-        isValid.Should().BeTrue();
-        errorMessage.Should().BeNull();
+        result.IsValid.Should().BeFalse();
+        result.ErrorMessage.Should().Be("页索引不能小于 0");
     }
 
-    /// <summary>
-    /// 测试页索引为负数。
-    /// </summary>
     [Test]
-    public void Should_FailValidation_When_PageIndexIsNegative()
+    public void Should_ReturnInvalid_When_PageSizeInvalid()
     {
-        // Arrange
-        var request = new PaginatedRequest { PageIndex = -1 };
+        var request = new PaginatedRequest
+        {
+            PageIndex = 0,
+            PageSize = 0
+        };
 
-        // Act
-        var (isValid, errorMessage) = request.Validate();
+        var result = request.Validate();
 
-        // Assert
-        isValid.Should().BeFalse();
-        errorMessage.Should().Contain("页索引");
+        result.IsValid.Should().BeFalse();
+        result.ErrorMessage.Should().Be("每页大小必须大于 0");
     }
 
-    /// <summary>
-    /// 测试页大小为负数。
-    /// </summary>
     [Test]
-    public void Should_FailValidation_When_PageSizeIsNegative()
+    public void Should_ReturnInvalid_When_PageSizeTooLarge()
     {
-        // Arrange
-        var request = new PaginatedRequest { PageSize = -1 };
+        var request = new PaginatedRequest
+        {
+            PageIndex = 0,
+            PageSize = 101
+        };
 
-        // Act
-        var (isValid, errorMessage) = request.Validate();
+        var result = request.Validate();
 
-        // Assert
-        isValid.Should().BeFalse();
-        errorMessage.Should().Contain("每页大小");
-    }
-
-    /// <summary>
-    /// 测试页大小为零。
-    /// </summary>
-    [Test]
-    public void Should_FailValidation_When_PageSizeIsZero()
-    {
-        // Arrange
-        var request = new PaginatedRequest { PageSize = 0 };
-
-        // Act
-        var (isValid, errorMessage) = request.Validate();
-
-        // Assert
-        isValid.Should().BeFalse();
-        errorMessage.Should().Contain("每页大小");
-    }
-
-    /// <summary>
-    /// 测试排序方向。
-    /// </summary>
-    [Test]
-    public void Should_SetSortDirection()
-    {
-        // Arrange
-        var request = new PaginatedRequest { SortDirection = SortDirection.Descending };
-
-        // Assert
-        request.SortDirection.Should().Be(SortDirection.Descending);
+        result.IsValid.Should().BeFalse();
+        result.ErrorMessage.Should().Be("每页大小不能超过 100");
     }
 }

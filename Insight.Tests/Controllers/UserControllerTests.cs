@@ -74,4 +74,30 @@ public class UserControllerTests
         response.Success.Should().BeFalse();
         response.TraceId.Should().Be("trace-user-get");
     }
+
+    [Test]
+    public async Task Should_ReturnOk_When_UserExists()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetUserByUserIdQuery, UserSummary>(
+                It.IsAny<GetUserByUserIdQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new UserSummary("u-100", "用户", "u100@test.local", "Active", new[] { "user" }, DateTime.UtcNow));
+
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-user-ok" }
+            }
+        };
+
+        var result = await controller.GetByUserIdAsync("u-100", CancellationToken.None);
+
+        var ok = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = ok.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-user-ok");
+    }
 }

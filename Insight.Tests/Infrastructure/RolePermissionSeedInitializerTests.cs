@@ -1,8 +1,10 @@
 using FluentAssertions;
 using Insight.Application.Interfaces;
+using Insight.Application.Models;
 using Insight.Application.Services;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services.Security;
+using Insight.Models.Entities;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -99,5 +101,78 @@ public class RolePermissionSeedInitializerTests
         snapshot.State.Should().Be("seeded");
         snapshot.Reason.Should().Be("ok");
         snapshot.DurationMs.Should().BeGreaterThanOrEqualTo(0);
+    }
+
+    [Test]
+    public async Task Should_ReportSkipped_When_NoPermissions()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        var registry = new Mock<IModulePermissionRegistry>();
+        registry.Setup(x => x.GetAll()).Returns(Array.Empty<PermissionDefinition>());
+        IRolePermissionSeedStatusStore statusStore = new RolePermissionSeedStatusStore();
+        var initializer = new RolePermissionSeedInitializer(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            registry.Object,
+            new Mock<ILogger<RolePermissionSeedInitializer>>().Object,
+            statusStore);
+
+        await initializer.SeedAsync(CancellationToken.None);
+
+        RolePermissionSeedStatusSnapshot snapshot = statusStore.GetSnapshot();
+        snapshot.State.Should().Be("skipped");
+        snapshot.Reason.Should().Be("no_permissions");
+    }
+
+    [Test]
+    public async Task Should_ReportNoChanges_When_AllBindingsExist()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await context.RolePermissionBindings.AddRangeAsync(
+            new RolePermissionBinding
+            {
+                RoleName = "admin",
+                PermissionName = "perm.read",
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            },
+            new RolePermissionBinding
+            {
+                RoleName = "operator",
+                PermissionName = "perm.read",
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            });
+        await context.SaveChangesAsync();
+        var registry = new Mock<IModulePermissionRegistry>();
+        registry.Setup(x => x.GetAll()).Returns(new[]
+        {
+            new PermissionDefinition("perm.read", "read", "test")
+        });
+        IRolePermissionSeedStatusStore statusStore = new RolePermissionSeedStatusStore();
+        var initializer = new RolePermissionSeedInitializer(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            registry.Object,
+            new Mock<ILogger<RolePermissionSeedInitializer>>().Object,
+            statusStore);
+
+        await initializer.SeedAsync(CancellationToken.None);
+
+        RolePermissionSeedStatusSnapshot snapshot = statusStore.GetSnapshot();
+        snapshot.State.Should().Be("seeded");
+        snapshot.Reason.Should().Be("no_changes");
     }
 }

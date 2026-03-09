@@ -1,0 +1,52 @@
+using FluentAssertions;
+using Insight.Application.Modules.PermissionManagement.Queries;
+using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Services.Handlers;
+using Insight.Models.Entities;
+using Microsoft.EntityFrameworkCore;
+using NUnit.Framework;
+
+namespace Insight.Tests.Infrastructure;
+
+[TestFixture]
+public class GetRolePermissionsQueryHandlerTests
+{
+    [Test]
+    public async Task Should_ReturnFailure_When_RoleNameMissing()
+    {
+        await using var context = CreateContext("role-permissions-missing");
+        var handler = new GetRolePermissionsQueryHandler(context);
+
+        var result = await handler.HandleAsync(new GetRolePermissionsQuery { RoleName = " " }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("ROLE_NAME_REQUIRED");
+    }
+
+    [Test]
+    public async Task Should_ReturnOrderedPermissions()
+    {
+        await using var context = CreateContext("role-permissions-ordered");
+        context.RolePermissionBindings.AddRange(
+            new RolePermissionBinding { RoleName = "admin", PermissionName = "perm.z", CreatedAt = DateTime.UtcNow, CreatedBy = "seed" },
+            new RolePermissionBinding { RoleName = "admin", PermissionName = "perm.a", CreatedAt = DateTime.UtcNow, CreatedBy = "seed" });
+        await context.SaveChangesAsync();
+        var handler = new GetRolePermissionsQueryHandler(context);
+
+        var result = await handler.HandleAsync(new GetRolePermissionsQuery { RoleName = "admin" }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().NotBeNull();
+        result.Value!.PermissionNames.Should().ContainInOrder(new[] { "perm.a", "perm.z" });
+    }
+
+    private static AppDbContext CreateContext(string name)
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(name)
+            .Options;
+        var context = new AppDbContext(options);
+        context.Database.EnsureCreated();
+        return context;
+    }
+}

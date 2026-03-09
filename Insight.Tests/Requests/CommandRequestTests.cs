@@ -1,0 +1,93 @@
+using FluentAssertions;
+using Insight.Application.Commands;
+using Insight.Application.Modules.PermissionManagement.Commands;
+using Insight.Application.Modules.UserManagement.Commands;
+using NUnit.Framework;
+
+namespace Insight.Tests.Requests;
+
+[TestFixture]
+public class CommandRequestTests
+{
+    [Test]
+    public void Should_ExposeActivateLicenseCommandProperties()
+    {
+        var command = new ActivateLicenseCommand
+        {
+            LicenseKey = "LIC-1",
+            HardwareFingerprint = "HW-1",
+            IdempotencyKey = "IDP-1"
+        };
+
+        command.LicenseKey.Should().Be("LIC-1");
+        command.HardwareFingerprint.Should().Be("HW-1");
+        command.IdempotencyKey.Should().Be("IDP-1");
+        command.RequireAuthentication.Should().BeTrue();
+        command.RequiredRoles.Should().Contain(new[] { "admin", "operator" });
+        command.RateLimitKey.Should().Be("license-activate");
+        command.MaxRequests.Should().Be(20);
+        command.WindowSeconds.Should().Be(60);
+        command.ExpirationSeconds.Should().Be(300);
+        command.RequireHardwareValidation.Should().BeTrue();
+    }
+
+    [Test]
+    public void Should_ExposeRecoverSystemCommandProperties()
+    {
+        var command = new RecoverSystemCommand
+        {
+            AdminKey = "ADMIN",
+            RecoveryToken = "TOKEN",
+            IdempotencyKey = "IDP",
+            HardwareFingerprint = "HW"
+        };
+
+        command.AdminKey.Should().Be("ADMIN");
+        command.RecoveryToken.Should().Be("TOKEN");
+        command.IdempotencyKey.Should().Be("IDP");
+        command.HardwareFingerprint.Should().Be("HW");
+        command.RequireAuthentication.Should().BeTrue();
+        command.RequiredRoles.Should().ContainSingle(item => item == "admin");
+        command.RateLimitKey.Should().Be("system-recover");
+        command.MaxRequests.Should().Be(10);
+        command.WindowSeconds.Should().Be(60);
+        command.ExpirationSeconds.Should().Be(300);
+        command.RequireHardwareValidation.Should().BeTrue();
+    }
+
+    [Test]
+    public void Should_ExposeGrantRolePermissionCommandProperties()
+    {
+        var command = new GrantRolePermissionCommand
+        {
+            RoleName = "admin",
+            PermissionName = "permissions.grant"
+        };
+
+        command.RoleName.Should().Be("admin");
+        command.PermissionName.Should().Be("permissions.grant");
+        command.RequireAuthentication.Should().BeTrue();
+        command.RequiredRoles.Should().BeEmpty();
+        command.RequiredPermissions.Should().ContainSingle(item => item == "permissions.grant");
+    }
+
+    [Test]
+    public void Should_ExposeCreateUserCommandProperties()
+    {
+        var command = new CreateUserCommand
+        {
+            UserId = "u1",
+            DisplayName = "User",
+            Email = "u1@example.com",
+            Roles = new[] { "operator" }
+        };
+
+        command.UserId.Should().Be("u1");
+        command.DisplayName.Should().Be("User");
+        command.Email.Should().Be("u1@example.com");
+        command.Roles.Should().ContainSingle(item => item == "operator");
+        command.RequireAuthentication.Should().BeTrue();
+        command.RequiredRoles.Should().BeEmpty();
+        command.RequiredPermissions.Should().ContainSingle(item => item == "users.create");
+    }
+}

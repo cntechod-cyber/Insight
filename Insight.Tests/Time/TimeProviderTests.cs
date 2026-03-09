@@ -188,4 +188,75 @@ public class TimeProviderTests
 
         instance1.Should().BeSameAs(instance2);
     }
+
+    [Test]
+    public void Should_Throw_When_SettingNullDefaultTimeZone()
+    {
+        var original = ConfigurableTimeProvider.DefaultTimeZone;
+
+        Action action = () => ConfigurableTimeProvider.DefaultTimeZone = null!;
+
+        action.Should().Throw<ArgumentNullException>();
+        ConfigurableTimeProvider.DefaultTimeZone = original;
+    }
+
+    [Test]
+    public void Should_ReturnFrozenTimestamps_When_Frozen()
+    {
+        var provider = new FrozenTimeProvider();
+        var frozenTime = new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+
+        provider.Freeze(frozenTime);
+
+        provider.UtcNow.Should().Be(frozenTime);
+        provider.UtcTimestampSeconds.Should().Be(new DateTimeOffset(frozenTime).ToUnixTimeSeconds());
+        provider.UtcTimestampMilliseconds.Should().Be(new DateTimeOffset(frozenTime).ToUnixTimeMilliseconds());
+        provider.UtcDays.Should().Be((int)(provider.UtcTimestampSeconds / 86400));
+    }
+
+    [Test]
+    public void Should_UseProvidedTimeZone_When_Constructed()
+    {
+        var timeZone = TimeZoneInfo.Utc;
+        var provider = new ConfigurableTimeProvider(timeZone);
+
+        provider.TimeZone.Should().Be(timeZone);
+    }
+
+    [Test]
+    public void Should_ConvertBetweenUtcAndLocal()
+    {
+        var provider = new ConfigurableTimeProvider(TimeZoneInfo.Utc);
+        var utc = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        var local = provider.ConvertToLocalTime(utc);
+        var back = provider.ConvertToUtcTime(local);
+
+        local.Should().Be(utc);
+        back.Should().Be(utc);
+    }
+
+    [Test]
+    public void Should_ResetFrozenProvider()
+    {
+        var provider = new FrozenTimeProvider();
+        provider.Freeze();
+
+        provider.Reset();
+
+        provider.IsFrozen.Should().BeFalse();
+    }
+
+    [Test]
+    public void Should_FreezeWithTimeZone()
+    {
+        var provider = new FrozenTimeProvider();
+        var utc = new DateTime(2024, 2, 3, 4, 5, 6, DateTimeKind.Utc);
+
+        provider.Freeze(utc, TimeZoneInfo.Utc);
+
+        provider.IsFrozen.Should().BeTrue();
+        provider.TimeZone.Should().Be(TimeZoneInfo.Utc);
+        provider.UtcNow.Should().Be(utc);
+    }
 }

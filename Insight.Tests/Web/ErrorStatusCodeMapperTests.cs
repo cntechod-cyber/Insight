@@ -7,21 +7,25 @@ namespace Insight.Tests.Web;
 [TestFixture]
 public class ErrorStatusCodeMapperTests
 {
-    [TestCase("UNAUTHORIZED", 401)]
-    [TestCase("FORBIDDEN", 403)]
-    [TestCase("NOT_FOUND", 404)]
-    [TestCase("TOO_MANY_REQUESTS", 429)]
-    [TestCase("VALIDATION_ERROR", 400)]
-    [TestCase("VALIDATION_FAILED", 400)]
-    [TestCase("BUSINESS_RULE_VIOLATION", 409)]
-    [TestCase("IDEMPOTENCY_IN_PROGRESS", 409)]
-    [TestCase("INTERNAL_ERROR", 500)]
-    [TestCase("UNKNOWN_CODE", 400)]
-    [TestCase(null, 400)]
-    public void Should_MapStatusCode(string? errorCode, int expectedStatusCode)
+    [Test]
+    public void Should_MapKnownErrorCodes()
     {
-        int statusCode = ErrorStatusCodeMapper.Map(errorCode);
+        ErrorStatusCodeMapper.Map("UNAUTHORIZED").Should().Be(401);
+        ErrorStatusCodeMapper.Map("FORBIDDEN").Should().Be(403);
+        ErrorStatusCodeMapper.Map("NOT_FOUND").Should().Be(404);
+        ErrorStatusCodeMapper.Map("TOO_MANY_REQUESTS").Should().Be(429);
+        ErrorStatusCodeMapper.Map("VALIDATION_ERROR").Should().Be(400);
+        ErrorStatusCodeMapper.Map("VALIDATION_FAILED").Should().Be(400);
+        ErrorStatusCodeMapper.Map("BUSINESS_RULE_VIOLATION").Should().Be(409);
+        ErrorStatusCodeMapper.Map("IDEMPOTENCY_IN_PROGRESS").Should().Be(409);
+        ErrorStatusCodeMapper.Map("INTERNAL_ERROR").Should().Be(500);
+    }
 
-        statusCode.Should().Be(expectedStatusCode);
+    [Test]
+    public void Should_MapUnknownOrEmptyErrorCode()
+    {
+        ErrorStatusCodeMapper.Map(null).Should().Be(400);
+        ErrorStatusCodeMapper.Map(" ").Should().Be(400);
+        ErrorStatusCodeMapper.Map("UNKNOWN").Should().Be(400);
     }
 }

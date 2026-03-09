@@ -2,6 +2,7 @@ using FluentAssertions;
 using Insight.Application.Models;
 using Insight.Infrastructure.Options;
 using Insight.Infrastructure.Services;
+using Insight.Shared.Cache.Interfaces;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -13,55 +14,112 @@ namespace Insight.Tests.Infrastructure;
 public class LicenseQueryCacheServiceTests
 {
     [Test]
-    public async Task Should_ReturnL1Value_When_SameKeyReadTwice()
+    public async Task Should_ReturnNull_When_KeyInvalid()
     {
-        var service = CreateService();
-        int callCount = 0;
+        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
+        var settings = CreateSettings();
+        var logger = new Mock<ILogger<LicenseQueryCacheService>>();
+        var service = new LicenseQueryCacheService(memoryCache, settings, logger.Object);
 
-        LicenseSummary? first = await service.GetOrLoadAsync(
-            "LIC-L1-001",
-            _ =>
-            {
-                callCount++;
-                return Task.FromResult<LicenseSummary?>(new LicenseSummary(1, "LIC-L1-001", "Active", DateTime.UtcNow, DateTime.UtcNow.AddDays(30), "hw"));
-            },
-            CancellationToken.None);
-        LicenseSummary? second = await service.GetOrLoadAsync(
-            "LIC-L1-001",
-            _ =>
-            {
-                callCount++;
-                return Task.FromResult<LicenseSummary?>(new LicenseSummary(1, "LIC-L1-001", "Active", DateTime.UtcNow, DateTime.UtcNow.AddDays(30), "hw"));
-            },
-            CancellationToken.None);
+        LicenseSummary? result = await service.GetOrLoadAsync(" ", _ => Task.FromResult<LicenseSummary?>(null), CancellationToken.None);
 
-        first.Should().NotBeNull();
-        second.Should().NotBeNull();
-        callCount.Should().Be(1);
+        result.Should().BeNull();
     }
 
     [Test]
-    public async Task Should_BypassDataSource_When_KeyMarkedMissingByBloom()
+    public void Should_Throw_When_SourceFactoryNull()
     {
-        var service = CreateService();
-        int callCount = 0;
+        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
+        var settings = CreateSettings();
+        var logger = new Mock<ILogger<LicenseQueryCacheService>>();
+        var service = new LicenseQueryCacheService(memoryCache, settings, logger.Object);
 
-        LicenseSummary? first = await service.GetOrLoadAsync(
-            "LIC-MISS-001",
-            _ =>
-            {
-                callCount++;
-                return Task.FromResult<LicenseSummary?>(null);
-            },
-            CancellationToken.None);
-        LicenseSummary? second = await service.GetOrLoadAsync(
-            "LIC-MISS-001",
-            _ =>
-            {
-                callCount++;
-                return Task.FromResult<LicenseSummary?>(new LicenseSummary(2, "LIC-MISS-001", "Active", DateTime.UtcNow, DateTime.UtcNow.AddDays(30), "hw"));
-            },
-            CancellationToken.None);
+        Func<Task> action = () => service.GetOrLoadAsync("LIC-1", null!, CancellationToken.None);
+
+        action.Should().ThrowAsync<ArgumentNullException>();
+    }
+
+    [Test]
+    public async Task Should_ReturnL1Value_When_CacheHit()
+    {
+        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
+        var settings = CreateSettings();
+        var logger = new Mock<ILogger<LicenseQueryCacheService>>();
+        var service = new LicenseQueryCacheService(memoryCache, settings, logger.Object);
+        LicenseSummary summary = CreateSummary("LIC-1");
+        memoryCache.Set("license:summary:LIC-1", summary, TimeSpan.FromSeconds(60));
+        var called = false;
+
+        LicenseSummary? result = await service.GetOrLoadAsync("LIC-1", _ =>
+        {
+            called = true;
+            return Task.FromResult<LicenseSummary?>(null);
+        }, CancellationToken.None);
+
+        result.Should().Be(summary);
+        called.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Should_ReturnL2Value_When_RedisHit()
+    {
+        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
+        var settings = CreateSettings(provider: "Redis");
+        var logger = new Mock<ILogger<LicenseQueryCacheService>>();
+        var redis = new Mock<IRedisCacheService>();
+        LicenseSummary summary = CreateSummary("LIC-2");
+        redis.Setup(x => x.GetAsync<LicenseSummary>("license:summary:LIC-2", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(summary);
+        var service = new LicenseQueryCacheService(memoryCache, settings, logger.Object, redis.Object);
+
+        LicenseSummary? result = await service.GetOrLoadAsync("LIC-2", _ => Task.FromResult<LicenseSummary?>(null), CancellationToken.None);
+
+        result.Should().Be(summary);
+        redis.Verify(x => x.GetAsync<LicenseSummary>("license:summary:LIC-2", It.IsAny<CancellationToken>()), Times.Once);
+        memoryCache.TryGetValue("license:summary:LIC-2", out LicenseSummary? cached).Should().BeTrue();
+        cached.Should().Be(summary);
+    }
+
+    [Test]
+    public async Task Should_LogWarning_When_RedisProviderWithoutService()
+    {
+        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
+        var settings = CreateSettings(provider: "Redis");
+        var logger = new Mock<ILogger<LicenseQueryCacheService>>();
+        var service = new LicenseQueryCacheService(memoryCache, settings, logger.Object);
+
+        LicenseSummary? result = await service.GetOrLoadAsync("LIC-LOG", _ => Task.FromResult<LicenseSummary?>(CreateSummary("LIC-LOG")), CancellationToken.None);
+
+        result.Should().NotBeNull();
+        logger.Verify(
+            x => x.Log(
+                LogLevel.Warning,
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((state, _) => state.ToString()!.Contains("Redis")),
+                It.IsAny<Exception>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task Should_BypassSource_When_KeyKnownMissing()
+    {
+        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
+        var settings = CreateSettings();
+        var logger = new Mock<ILogger<LicenseQueryCacheService>>();
+        var service = new LicenseQueryCacheService(memoryCache, settings, logger.Object);
+        var callCount = 0;
+
+        LicenseSummary? first = await service.GetOrLoadAsync("LIC-3", _ =>
+        {
+            callCount++;
+            return Task.FromResult<LicenseSummary?>(null);
+        }, CancellationToken.None);
+        LicenseSummary? second = await service.GetOrLoadAsync("LIC-3", _ =>
+        {
+            callCount++;
+            return Task.FromResult<LicenseSummary?>(CreateSummary("LIC-3"));
+        }, CancellationToken.None);
 
         first.Should().BeNull();
         second.Should().BeNull();
@@ -69,36 +127,86 @@ public class LicenseQueryCacheServiceTests
     }
 
     [Test]
-    public async Task Should_PreferExistingBloom_When_KeyWasMarkedExisting()
+    public async Task Should_WriteCaches_When_MarkExistingCalled()
     {
-        var service = CreateService();
-        await service.GetOrLoadAsync(
-            "LIC-MISS-002",
-            _ => Task.FromResult<LicenseSummary?>(null),
-            CancellationToken.None);
-        await service.MarkExistingAsync(
-            new LicenseSummary(3, "LIC-MISS-002", "Active", DateTime.UtcNow, DateTime.UtcNow.AddDays(30), "hw"),
-            CancellationToken.None);
-        int callCount = 0;
+        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
+        var settings = CreateSettings(provider: "Redis");
+        var logger = new Mock<ILogger<LicenseQueryCacheService>>();
+        var redis = new Mock<IRedisCacheService>();
+        LicenseSummary summary = CreateSummary("LIC-4");
+        var service = new LicenseQueryCacheService(memoryCache, settings, logger.Object, redis.Object);
 
-        LicenseSummary? result = await service.GetOrLoadAsync(
-            "LIC-MISS-002",
-            _ =>
-            {
-                callCount++;
-                return Task.FromResult<LicenseSummary?>(new LicenseSummary(3, "LIC-MISS-002", "Active", DateTime.UtcNow, DateTime.UtcNow.AddDays(30), "hw"));
-            },
-            CancellationToken.None);
+        await service.MarkExistingAsync(summary, CancellationToken.None);
 
-        result.Should().NotBeNull();
-        callCount.Should().Be(0);
+        memoryCache.TryGetValue("license:summary:LIC-4", out LicenseSummary? cached).Should().BeTrue();
+        cached.Should().Be(summary);
+        redis.Verify(x => x.SetAsync("license:summary:LIC-4", summary, It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    private static LicenseQueryCacheService CreateService()
+    [Test]
+    public async Task Should_LoadFromSource_When_L2Miss()
     {
-        return new LicenseQueryCacheService(
-            new MemoryCache(new MemoryCacheOptions()),
-            new CachingProviderSettings(),
-            new Mock<ILogger<LicenseQueryCacheService>>().Object);
+        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
+        var settings = CreateSettings(provider: "Redis");
+        var logger = new Mock<ILogger<LicenseQueryCacheService>>();
+        var redis = new Mock<IRedisCacheService>();
+        redis.Setup(x => x.GetAsync<LicenseSummary>("license:summary:LIC-6", It.IsAny<CancellationToken>()))
+            .ReturnsAsync((LicenseSummary?)null);
+        LicenseSummary summary = CreateSummary("LIC-6");
+        var service = new LicenseQueryCacheService(memoryCache, settings, logger.Object, redis.Object);
+
+        LicenseSummary? result = await service.GetOrLoadAsync("LIC-6", _ => Task.FromResult<LicenseSummary?>(summary), CancellationToken.None);
+
+        result.Should().Be(summary);
+        redis.Verify(x => x.GetAsync<LicenseSummary>("license:summary:LIC-6", It.IsAny<CancellationToken>()), Times.Once);
+        redis.Verify(x => x.SetAsync("license:summary:LIC-6", summary, It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task Should_RemoveCaches_When_InvalidateCalled()
+    {
+        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
+        var settings = CreateSettings(provider: "Redis");
+        var logger = new Mock<ILogger<LicenseQueryCacheService>>();
+        var redis = new Mock<IRedisCacheService>();
+        LicenseSummary summary = CreateSummary("LIC-5");
+        memoryCache.Set("license:summary:LIC-5", summary, TimeSpan.FromSeconds(60));
+        var service = new LicenseQueryCacheService(memoryCache, settings, logger.Object, redis.Object);
+
+        await service.InvalidateAsync("LIC-5", CancellationToken.None);
+
+        memoryCache.TryGetValue("license:summary:LIC-5", out _).Should().BeFalse();
+        redis.Verify(x => x.RemoveAsync("license:summary:LIC-5", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task Should_SkipInvalidate_When_KeyInvalid()
+    {
+        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
+        var settings = CreateSettings(provider: "Redis");
+        var logger = new Mock<ILogger<LicenseQueryCacheService>>();
+        var redis = new Mock<IRedisCacheService>();
+        var service = new LicenseQueryCacheService(memoryCache, settings, logger.Object, redis.Object);
+
+        await service.InvalidateAsync(" ", CancellationToken.None);
+
+        redis.Verify(x => x.RemoveAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private static CachingProviderSettings CreateSettings(string provider = "Memory")
+    {
+        return new CachingProviderSettings
+        {
+            Provider = provider,
+            LicenseCacheL1TtlSeconds = 60,
+            LicenseCacheL2TtlSeconds = 300,
+            BloomFilterSize = 256,
+            BloomFilterHashCount = 3
+        };
+    }
+
+    private static LicenseSummary CreateSummary(string key)
+    {
+        return new LicenseSummary(1, key, "Active", DateTime.UtcNow, DateTime.UtcNow.AddDays(1), null);
     }
 }

@@ -183,6 +183,41 @@ public class ActivateLicenseCommandHandlerTests
     }
 
     [Test]
+    public async Task Should_UpdateLicense_When_ActiveAndFingerprintMatches()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        var existing = new License
+        {
+            LicenseKey = "LIC-UPDATE-001",
+            HardwareFingerprint = "hw-update",
+            ActivatedAt = DateTime.UtcNow.AddDays(-10),
+            ExpiresAt = DateTime.UtcNow.AddDays(10),
+            Status = LicenseStatus.Active,
+            CreatedAt = DateTime.UtcNow.AddDays(-10),
+            CreatedBy = "seed"
+        };
+        await context.Licenses.AddAsync(existing);
+        await context.SaveChangesAsync();
+        var handler = new ActivateLicenseCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new ActivateLicenseCommand
+        {
+            LicenseKey = "LIC-UPDATE-001",
+            HardwareFingerprint = "hw-update",
+            IdempotencyKey = "lic-update"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        context.Licenses.Should().ContainSingle(x => x.LicenseKey == "LIC-UPDATE-001" && x.Status == LicenseStatus.Active);
+    }
+
+    [Test]
     public async Task Should_MarkCache_When_ActivationSucceededWithCacheService()
     {
         using var connection = new SqliteConnection("DataSource=:memory:");

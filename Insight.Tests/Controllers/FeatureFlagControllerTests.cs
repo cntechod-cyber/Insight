@@ -15,27 +15,50 @@ namespace Insight.Tests.Controllers;
 public class FeatureFlagControllerTests
 {
     [Test]
-    public async Task Should_ReturnOkApiResponse_When_FlagQueried()
+    public async Task Should_ReturnNotFound_When_FlagMissing()
     {
         var queryBus = new Mock<IQueryBus>();
         queryBus.Setup(x => x.SendAsync<GetFeatureFlagQuery, FeatureFlagValue>(
                 It.IsAny<GetFeatureFlagQuery>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new FeatureFlagValue("StrictHardwareGuard", true, DateTime.UtcNow));
-
+            .ReturnsAsync((FeatureFlagValue?)null);
         var controller = new FeatureFlagController(queryBus.Object)
         {
             ControllerContext = new ControllerContext
             {
-                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-flag" }
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-flag-404" }
             }
         };
 
-        var result = await controller.GetAsync("StrictHardwareGuard", CancellationToken.None);
+        var result = await controller.GetAsync("flag-missing", CancellationToken.None);
 
-        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
-        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        var notFound = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        var response = notFound.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeFalse();
+        response.TraceId.Should().Be("trace-flag-404");
+    }
+
+    [Test]
+    public async Task Should_ReturnOk_When_FlagFound()
+    {
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetFeatureFlagQuery, FeatureFlagValue>(
+                It.IsAny<GetFeatureFlagQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new FeatureFlagValue("flag-a", true, DateTime.UtcNow));
+        var controller = new FeatureFlagController(queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-flag-ok" }
+            }
+        };
+
+        var result = await controller.GetAsync("flag-a", CancellationToken.None);
+
+        var ok = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = ok.Value.Should().BeOfType<ApiResponse>().Subject;
         response.Success.Should().BeTrue();
-        response.TraceId.Should().Be("trace-flag");
+        response.TraceId.Should().Be("trace-flag-ok");
     }
 }

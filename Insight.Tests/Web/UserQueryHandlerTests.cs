@@ -74,6 +74,6 @@ public class UserQueryHandlerTests
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().NotBeNull();
         result.Value!.Should().HaveCount(1);
-        result.Value[0].UserId.Should().Be("u-active");
+        result.Value![0].UserId.Should().Be("u-active");
     }
 }
