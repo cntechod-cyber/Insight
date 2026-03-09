@@ -25,6 +25,12 @@ public class MigrationCoverageTests
     }
 
     [Test]
+    public void Should_InvokeRoleDefinitionsMigration()
+    {
+        InvokeMigration(new RoleDefinitions());
+    }
+
+    [Test]
     public void Should_InvokeModelSnapshotBuildModel()
     {
         Type? snapshotType = typeof(AppDbContext).Assembly.GetType("Insight.Infrastructure.Migrations.AppDbContextModelSnapshot", true);

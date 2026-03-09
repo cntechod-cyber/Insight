@@ -1,0 +1,124 @@
+using Insight.Application.Interfaces;
+using Insight.Application.Modules.UserManagement.Commands;
+using Insight.Application.Modules.UserManagement.Models;
+using Insight.Infrastructure.Data;
+using Insight.Models.Entities;
+using Insight.Shared.Repositories.Interfaces;
+using Insight.Shared.Results.Interfaces;
+using Insight.Shared.Results.Models;
+using Insight.Shared.UnitOfWork.Interfaces;
+using Microsoft.EntityFrameworkCore;
+
+namespace Insight.Infrastructure.Services.Handlers;
+
+public sealed class UpdateUserCommandHandler : ICommandHandler<UpdateUserCommand, UserSummary>
+{
+    private readonly AppDbContext _dbContext;
+    private readonly IRepository<UserAccount, int> _userRepository;
+
+    public UpdateUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
+    {
+        _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+        _userRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserAccount, int>();
+    }
+
+    public async Task<IResult<UserSummary>> HandleAsync(UpdateUserCommand command, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(command.UserId))
+        {
+            return Result<UserSummary>.Fail("用户标识不能为空。", "USER_ID_REQUIRED");
+        }
+
+        if (command.DisplayName == null && command.Email == null && command.Roles == null)
+        {
+            return Result<UserSummary>.Fail("未提供任何可更新字段。", "USER_UPDATE_EMPTY");
+        }
+
+        string normalizedUserId = command.UserId.Trim();
+        UserAccount? entity = await _dbContext.UserAccounts.FirstOrDefaultAsync(
+            item => item.UserId == normalizedUserId && !item.IsDeleted,
+            cancellationToken);
+        if (entity == null)
+        {
+            return Result<UserSummary>.Fail("用户不存在。", "USER_NOT_FOUND");
+        }
+
+        if (command.DisplayName != null)
+        {
+            string displayName = command.DisplayName.Trim();
+            if (string.IsNullOrWhiteSpace(displayName))
+            {
+                return Result<UserSummary>.Fail("显示名称不能为空。", "USER_DISPLAY_NAME_REQUIRED");
+            }
+
+            entity.DisplayName = displayName;
+        }
+
+        if (command.Email != null)
+        {
+            string email = command.Email.Trim();
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                return Result<UserSummary>.Fail("邮箱地址不能为空。", "USER_EMAIL_REQUIRED");
+            }
+
+            bool emailExists = await _dbContext.UserAccounts.AnyAsync(
+                item => item.Email == email && item.UserId != normalizedUserId && !item.IsDeleted,
+                cancellationToken);
+            if (emailExists)
+            {
+                return Result<UserSummary>.Fail("邮箱地址已存在。", "USER_EMAIL_CONFLICT");
+            }
+
+            entity.Email = email;
+        }
+
+        if (command.Roles != null)
+        {
+            IReadOnlyCollection<string> normalizedRoles = command.Roles
+                .Where(role => !string.IsNullOrWhiteSpace(role))
+                .Select(role => role.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            if (normalizedRoles.Count == 0)
+            {
+                return Result<UserSummary>.Fail("角色集合不能为空。", "USER_ROLES_REQUIRED");
+            }
+
+            entity.Roles = SerializeRoles(normalizedRoles);
+        }
+
+        entity.UpdatedAt = DateTime.UtcNow;
+        entity.UpdatedBy = "system";
+        await _userRepository.UpdateAsync(entity, cancellationToken);
+
+        IReadOnlyCollection<string> roles = DeserializeRoles(entity.Roles);
+        UserSummary summary = new(
+            entity.UserId,
+            entity.DisplayName,
+            entity.Email,
+            entity.Status.ToString(),
+            roles,
+            entity.CreatedAt);
+        return Result<UserSummary>.Success(summary);
+    }
+
+    private static string SerializeRoles(IReadOnlyCollection<string> roles)
+    {
+        return string.Join(",", roles);
+    }
+
+    private static IReadOnlyCollection<string> DeserializeRoles(string serializedRoles)
+    {
+        if (string.IsNullOrWhiteSpace(serializedRoles))
+        {
+            return Array.Empty<string>();
+        }
+
+        return serializedRoles
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(role => !string.IsNullOrWhiteSpace(role))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+}

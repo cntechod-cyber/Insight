@@ -23,6 +23,7 @@ public sealed class RolePermissionSeedInitializer
     /// 角色权限绑定仓储。
     /// </summary>
     private readonly IRepository<RolePermissionBinding, int> _rolePermissionRepository;
+    private readonly IRepository<RoleDefinition, int> _roleRepository;
 
     /// <summary>
     /// 工作单元。
@@ -60,6 +61,7 @@ public sealed class RolePermissionSeedInitializer
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _statusStore = statusStore ?? throw new ArgumentNullException(nameof(statusStore));
         _rolePermissionRepository = _unitOfWork.GetRepository<RolePermissionBinding, int>();
+        _roleRepository = _unitOfWork.GetRepository<RoleDefinition, int>();
     }
 
     /// <summary>
@@ -89,7 +91,31 @@ public sealed class RolePermissionSeedInitializer
             .ToHashSetAsync(StringComparer.OrdinalIgnoreCase, cancellationToken);
 
         int addedCount = 0;
+        int roleAddedCount = 0;
         DateTime utcNow = DateTime.UtcNow;
+        HashSet<string> roleNames = targetBindings.Keys
+            .Concat(new[] { "user" })
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (string roleName in roleNames)
+        {
+            bool roleExists = await _dbContext.RoleDefinitions.AnyAsync(
+                item => item.RoleName == roleName && !item.IsDeleted,
+                cancellationToken);
+            if (roleExists)
+            {
+                continue;
+            }
+
+            await _roleRepository.AddAsync(new RoleDefinition
+            {
+                RoleName = roleName,
+                Status = Insight.Models.Enums.RoleStatus.Active,
+                CreatedAt = utcNow,
+                CreatedBy = "seed"
+            }, cancellationToken);
+            roleAddedCount++;
+        }
+
         foreach ((string roleName, HashSet<string> permissions) in targetBindings)
         {
             foreach (string permission in permissions)
@@ -112,7 +138,7 @@ public sealed class RolePermissionSeedInitializer
             }
         }
 
-        if (addedCount > 0)
+        if (addedCount > 0 || roleAddedCount > 0)
         {
             await _unitOfWork.CommitAsync(cancellationToken);
             stopwatch.Stop();

@@ -18,7 +18,9 @@ public sealed class UserManagementPermissionProvider : IModulePermissionProvider
         [
             new PermissionDefinition("users.read", "读取用户信息", "UserManagement"),
             new PermissionDefinition("users.create", "创建用户", "UserManagement"),
-            new PermissionDefinition("users.update", "更新用户", "UserManagement")
+            new PermissionDefinition("users.update", "更新用户", "UserManagement"),
+            new PermissionDefinition("users.disable", "禁用用户", "UserManagement"),
+            new PermissionDefinition("users.delete", "删除用户", "UserManagement")
         ];
     }
 }

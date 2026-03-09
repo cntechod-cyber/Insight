@@ -14,9 +14,11 @@ public class UserManagementPermissionProviderTests
 
         var permissions = provider.GetPermissions();
 
-        permissions.Should().HaveCount(3);
+        permissions.Should().HaveCount(5);
         permissions.Should().Contain(item => item.Name == "users.read" && item.Module == "UserManagement");
         permissions.Should().Contain(item => item.Name == "users.create" && item.Module == "UserManagement");
         permissions.Should().Contain(item => item.Name == "users.update" && item.Module == "UserManagement");
+        permissions.Should().Contain(item => item.Name == "users.disable" && item.Module == "UserManagement");
+        permissions.Should().Contain(item => item.Name == "users.delete" && item.Module == "UserManagement");
     }
 }

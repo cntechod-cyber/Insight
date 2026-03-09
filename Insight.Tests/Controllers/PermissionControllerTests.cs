@@ -53,6 +53,36 @@ public class PermissionControllerTests
         response.TraceId.Should().Be("trace-perm-grant");
     }
 
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_RevokeSucceeded()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<RevokeRolePermissionCommand, RolePermissionSummary>(
+                It.IsAny<RevokeRolePermissionCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<RolePermissionSummary>.Success(
+                new RolePermissionSummary("admin", Array.Empty<string>(), DateTime.UtcNow)));
+        var controller = new PermissionController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-perm-revoke" }
+            }
+        };
+
+        var result = await controller.RevokeAsync(new RevokeRolePermissionRequest
+        {
+            RoleName = "admin",
+            PermissionName = "users.read"
+        }, CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-perm-revoke");
+    }
+
     /// <summary>
     /// 测试查询权限目录成功时返回成功响应。
     /// </summary>

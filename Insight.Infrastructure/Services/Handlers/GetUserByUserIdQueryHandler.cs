@@ -44,7 +44,7 @@ public sealed class GetUserByUserIdQueryHandler : IQueryHandler<GetUserByUserIdQ
         string normalizedUserId = query.UserId.Trim();
         UserAccount? entity = await _dbContext.UserAccounts
             .AsNoTracking()
-            .FirstOrDefaultAsync(item => item.UserId == normalizedUserId, cancellationToken);
+            .FirstOrDefaultAsync(item => item.UserId == normalizedUserId && !item.IsDeleted, cancellationToken);
         if (entity == null)
         {
             return Result<UserSummary>.Success(null);

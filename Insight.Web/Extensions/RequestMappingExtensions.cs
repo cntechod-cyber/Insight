@@ -1,6 +1,8 @@
 using Insight.Application.Commands;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Queries;
+using Insight.Application.Modules.RoleManagement.Commands;
+using Insight.Application.Modules.RoleManagement.Queries;
 using Insight.Application.Modules.UserManagement.Commands;
 using Insight.Application.Modules.UserManagement.Queries;
 using Insight.Application.Queries;
@@ -86,6 +88,17 @@ public static class RequestMappingExtensions
         };
     }
 
+    public static UpdateUserCommand ToCommand(this UpdateUserRequest request, string userId)
+    {
+        return new UpdateUserCommand
+        {
+            UserId = userId,
+            DisplayName = request.DisplayName,
+            Email = request.Email,
+            Roles = request.Roles
+        };
+    }
+
     /// <summary>
     /// 将用户标识转换为用户查询模型。
     /// </summary>
@@ -126,6 +139,15 @@ public static class RequestMappingExtensions
         };
     }
 
+    public static RevokeRolePermissionCommand ToCommand(this RevokeRolePermissionRequest request)
+    {
+        return new RevokeRolePermissionCommand
+        {
+            RoleName = request.RoleName,
+            PermissionName = request.PermissionName
+        };
+    }
+
     /// <summary>
     /// 将角色名称转换为角色权限查询模型。
     /// </summary>
@@ -136,6 +158,23 @@ public static class RequestMappingExtensions
         return new GetRolePermissionsQuery
         {
             RoleName = roleName
+        };
+    }
+
+    public static GetRoleListQuery ToGetRoleListQuery(this bool activeOnly)
+    {
+        return new GetRoleListQuery
+        {
+            ActiveOnly = activeOnly
+        };
+    }
+
+    public static CreateRoleCommand ToCommand(this CreateRoleRequest request)
+    {
+        return new CreateRoleCommand
+        {
+            RoleName = request.RoleName,
+            Description = request.Description
         };
     }
 }

@@ -54,6 +54,15 @@ public sealed class PermissionController : ControllerBase
         return this.ToCommandActionResult<RolePermissionSummary>(result, "grant permission failed");
     }
 
+    [HttpPost("revoke")]
+    public async Task<IActionResult> RevokeAsync([FromBody] RevokeRolePermissionRequest request, CancellationToken cancellationToken)
+    {
+        object result = await _commandBus.SendAsync<RevokeRolePermissionCommand, RolePermissionSummary>(
+            request.ToCommand(),
+            cancellationToken);
+        return this.ToCommandActionResult<RolePermissionSummary>(result, "revoke permission failed");
+    }
+
     /// <summary>
     /// 查询权限目录。
     /// </summary>

@@ -52,6 +52,36 @@ public class UserController : ControllerBase
         return this.ToCommandActionResult<UserSummary>(result, "create user failed");
     }
 
+    [HttpPut("{userId}")]
+    public async Task<IActionResult> UpdateAsync([FromRoute] string userId, [FromBody] UpdateUserRequest request, CancellationToken cancellationToken)
+    {
+        UpdateUserCommand command = request.ToCommand(userId);
+        object result = await _commandBus.SendAsync<UpdateUserCommand, UserSummary>(command, cancellationToken);
+        return this.ToCommandActionResult<UserSummary>(result, "update user failed");
+    }
+
+    [HttpPost("{userId}/disable")]
+    public async Task<IActionResult> DisableAsync([FromRoute] string userId, CancellationToken cancellationToken)
+    {
+        DisableUserCommand command = new()
+        {
+            UserId = userId
+        };
+        object result = await _commandBus.SendAsync<DisableUserCommand, UserSummary>(command, cancellationToken);
+        return this.ToCommandActionResult<UserSummary>(result, "disable user failed");
+    }
+
+    [HttpDelete("{userId}")]
+    public async Task<IActionResult> DeleteAsync([FromRoute] string userId, CancellationToken cancellationToken)
+    {
+        DeleteUserCommand command = new()
+        {
+            UserId = userId
+        };
+        object result = await _commandBus.SendAsync<DeleteUserCommand, UserSummary>(command, cancellationToken);
+        return this.ToCommandActionResult<UserSummary>(result, "delete user failed");
+    }
+
     /// <summary>
     /// 根据用户标识查询用户信息。
     /// </summary>

@@ -37,7 +37,7 @@ public sealed class GetUserListQueryHandler : IQueryHandler<GetUserListQuery, IR
     /// <returns>查询结果。</returns>
     public async Task<IResult<IReadOnlyList<UserSummary>>> HandleAsync(GetUserListQuery query, CancellationToken cancellationToken = default)
     {
-        IQueryable<UserAccount> source = _dbContext.UserAccounts.AsNoTracking();
+        IQueryable<UserAccount> source = _dbContext.UserAccounts.AsNoTracking().Where(item => !item.IsDeleted);
         if (query.ActiveOnly)
         {
             source = source.Where(item => item.Status == UserStatus.Active);

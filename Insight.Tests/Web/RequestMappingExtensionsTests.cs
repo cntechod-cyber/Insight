@@ -123,4 +123,60 @@ public class RequestMappingExtensionsTests
 
         query.RoleName.Should().Be("admin");
     }
+
+    [Test]
+    public void Should_MapUpdateUserCommand_When_UpdateUserRequestConverted()
+    {
+        UpdateUserRequest request = new()
+        {
+            DisplayName = "更新用户",
+            Email = "updated@test.local",
+            Roles = new[] { "admin" }
+        };
+
+        var command = request.ToCommand("u-001");
+
+        command.UserId.Should().Be("u-001");
+        command.DisplayName.Should().Be("更新用户");
+        command.Email.Should().Be("updated@test.local");
+        command.Roles.Should().BeEquivalentTo("admin");
+    }
+
+    [Test]
+    public void Should_MapRevokeRolePermissionCommand_When_RevokeRequestConverted()
+    {
+        RevokeRolePermissionRequest request = new()
+        {
+            RoleName = "operator",
+            PermissionName = "users.read"
+        };
+
+        var command = request.ToCommand();
+
+        command.RoleName.Should().Be("operator");
+        command.PermissionName.Should().Be("users.read");
+    }
+
+    [Test]
+    public void Should_MapGetRoleListQuery_When_ActiveOnlyConverted()
+    {
+        var query = true.ToGetRoleListQuery();
+
+        query.ActiveOnly.Should().BeTrue();
+    }
+
+    [Test]
+    public void Should_MapCreateRoleCommand_When_CreateRoleRequestConverted()
+    {
+        CreateRoleRequest request = new()
+        {
+            RoleName = "auditor",
+            Description = "审计角色"
+        };
+
+        var command = request.ToCommand();
+
+        command.RoleName.Should().Be("auditor");
+        command.Description.Should().Be("审计角色");
+    }
 }

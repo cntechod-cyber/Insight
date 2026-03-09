@@ -173,6 +173,7 @@ public class RolePermissionSeedInitializerTests
 
         RolePermissionSeedStatusSnapshot snapshot = statusStore.GetSnapshot();
         snapshot.State.Should().Be("seeded");
-        snapshot.Reason.Should().Be("no_changes");
+        snapshot.Reason.Should().Be("ok");
+        context.RoleDefinitions.Should().Contain(item => item.RoleName == "admin");
     }
 }
