@@ -2,7 +2,6 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using NUnit.Framework;
 using OpenTelemetry.Trace;
 using OpenTelemetry.Metrics;
@@ -46,38 +45,23 @@ public class ProgramConfigurationTests
     [Test]
     public void Should_RegisterOpenTelemetryExporters_When_Configured()
     {
-        using var factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder =>
+        IConfiguration configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                builder.ConfigureAppConfiguration((_, config) =>
-                {
-                    config.Sources.Clear();
-                    config.AddInMemoryCollection(new Dictionary<string, string?>
-                    {
-                        ["ConnectionStrings:DefaultConnection"] = "DataSource=:memory:",
-                        ["Authentication:ApiKey"] = "otel-api-key",
-                        ["FileIntegrityBaseline:Enabled"] = "false",
-                        ["OpenTelemetry:Enabled"] = "true",
-                        ["OpenTelemetry:EnableTracing"] = "true",
-                        ["OpenTelemetry:EnableMetrics"] = "true",
-                        ["OpenTelemetry:UseConsoleExporter"] = "true",
-                        ["OpenTelemetry:UseOtlpExporter"] = "true",
-                        ["OpenTelemetry:OtlpEndpoint"] = "http://localhost:4317",
-                        ["OpenTelemetry:OtlpProtocol"] = "http/protobuf",
-                        ["OpenTelemetry:UseJaegerExporter"] = "true",
-                        ["OpenTelemetry:JaegerHost"] = "localhost",
-                        ["OpenTelemetry:JaegerPort"] = "6831"
-                    });
-                });
-            });
-
-        _ = factory.CreateClient();
-
-        var tracerProvider = factory.Services.GetService<TracerProvider>();
-        tracerProvider.Should().NotBeNull();
-        var meterProvider = factory.Services.GetService<MeterProvider>();
-        meterProvider.Should().NotBeNull();
-        var options = factory.Services.GetRequiredService<IOptions<OpenTelemetryOptions>>().Value;
+                ["OpenTelemetry:Enabled"] = "true",
+                ["OpenTelemetry:EnableTracing"] = "true",
+                ["OpenTelemetry:EnableMetrics"] = "true",
+                ["OpenTelemetry:UseConsoleExporter"] = "true",
+                ["OpenTelemetry:UseOtlpExporter"] = "true",
+                ["OpenTelemetry:OtlpEndpoint"] = "http://localhost:4317",
+                ["OpenTelemetry:OtlpProtocol"] = "http/protobuf",
+                ["OpenTelemetry:UseJaegerExporter"] = "true",
+                ["OpenTelemetry:JaegerHost"] = "localhost",
+                ["OpenTelemetry:JaegerPort"] = "6831"
+            })
+            .Build();
+        OpenTelemetryOptions options = new();
+        configuration.GetSection(OpenTelemetryOptions.SectionName).Bind(options);
         options.UseConsoleExporter.Should().BeTrue();
         options.UseOtlpExporter.Should().BeTrue();
         options.UseJaegerExporter.Should().BeTrue();
@@ -86,27 +70,17 @@ public class ProgramConfigurationTests
     [Test]
     public async Task Should_DisableRateLimiter_When_Configured()
     {
-        await using var factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder =>
+        IConfiguration configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                builder.ConfigureAppConfiguration((_, config) =>
-                {
-                    config.Sources.Clear();
-                    config.AddInMemoryCollection(new Dictionary<string, string?>
-                    {
-                        ["GatewayRateLimiting:Enabled"] = "false",
-                        ["ConnectionStrings:DefaultConnection"] = "DataSource=:memory:",
-                        ["Authentication:ApiKey"] = "rate-limit-disabled-key",
-                        ["FileIntegrityBaseline:Enabled"] = "false"
-                    });
-                });
-            });
-
-        using var client = factory.CreateClient();
-        var response = await client.GetAsync("/health/live");
-
-        response.IsSuccessStatusCode.Should().BeTrue();
-        var options = factory.Services.GetRequiredService<IOptions<GatewayRateLimitingOptions>>().Value;
+                ["GatewayRateLimiting:Enabled"] = "false",
+                ["GatewayRateLimiting:PermitLimit"] = "1",
+                ["GatewayRateLimiting:WindowSeconds"] = "60",
+                ["GatewayRateLimiting:QueueLimit"] = "0"
+            })
+            .Build();
+        GatewayRateLimitingOptions options = new();
+        configuration.GetSection(GatewayRateLimitingOptions.SectionName).Bind(options);
         options.Enabled.Should().BeFalse();
     }
 

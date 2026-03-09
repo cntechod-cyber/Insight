@@ -48,4 +48,19 @@ public class SwitchableDistributedLockTests
                 It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
             Times.AtLeastOnce);
     }
+
+    [Test]
+    public async Task Should_UseMemoryDistributedLock_When_ProviderIsNotRedis()
+    {
+        var memoryLock = new InMemoryDistributedLock();
+        var settings = new CachingProviderSettings { Provider = "Memory" };
+        var logger = new Mock<ILogger<SwitchableDistributedLock>>();
+        var redisLock = new Mock<IRedisDistributedLock>();
+        var service = new SwitchableDistributedLock(memoryLock, settings, logger.Object, redisLock.Object);
+
+        await using IDistributedLockHandle handle = await service.AcquireAsync("resource-memory-default", TimeSpan.FromSeconds(1), TimeSpan.Zero, TimeSpan.Zero, CancellationToken.None);
+
+        handle.IsAcquired.Should().BeTrue();
+        redisLock.Verify(x => x.AcquireAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
 }

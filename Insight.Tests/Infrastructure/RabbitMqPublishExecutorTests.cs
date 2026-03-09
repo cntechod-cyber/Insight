@@ -272,6 +272,40 @@ public class RabbitMqPublishExecutorTests
         channel.Verify(x => x.QueueBind("insight.queue.dead", "insight.dlx", "insight.dead", null), Times.Once);
     }
 
+    [Test]
+    public async Task Should_ThrowException_When_CancellationRequestedAfterPublish()
+    {
+        RabbitMqPublishExecutor executor = new();
+        Mock<IConnection> connection = new();
+        connection.SetupGet(x => x.IsOpen).Returns(true);
+        Mock<IModel> channel = new();
+        channel.SetupGet(x => x.IsOpen).Returns(true);
+        Mock<IBasicProperties> basicProperties = new();
+        basicProperties.SetupProperty(x => x.Persistent);
+        channel.Setup(x => x.CreateBasicProperties()).Returns(basicProperties.Object);
+        SetPrivateField(executor, "_connection", connection.Object);
+        SetPrivateField(executor, "_channel", channel.Object);
+        SetPrivateField(executor, "_connectionString", "amqp://mock");
+        using CancellationTokenSource cancellationTokenSource = new();
+        channel
+            .Setup(x => x.BasicPublish(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<IBasicProperties>(), It.IsAny<ReadOnlyMemory<byte>>()))
+            .Callback(() => cancellationTokenSource.Cancel());
+        RabbitMqPublishRequest request = new(
+            "amqp://mock",
+            "insight.exchange",
+            "insight.route",
+            "insight.queue",
+            null,
+            null,
+            null,
+            1000,
+            [7, 8, 9]);
+
+        Func<Task> action = () => executor.PublishAsync(request, cancellationTokenSource.Token);
+
+        await action.Should().ThrowAsync<OperationCanceledException>();
+    }
+
     private static void SetPrivateField(RabbitMqPublishExecutor executor, string fieldName, object? value)
     {
         FieldInfo fieldInfo = typeof(RabbitMqPublishExecutor).GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic)!;
