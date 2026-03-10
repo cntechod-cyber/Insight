@@ -10,12 +10,30 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
+/// <summary>
+/// 强制用户下线命令处理器。
+/// </summary>
 public sealed class ForceLogoutUserCommandHandler : ICommandHandler<ForceLogoutUserCommand, bool>
 {
+    /// <summary>
+    /// 应用数据库上下文。
+    /// </summary>
     private readonly AppDbContext _dbContext;
+    /// <summary>
+    /// 用户权限会话版本存储。
+    /// </summary>
     private readonly IUserPermissionSessionVersionStore _sessionVersionStore;
+    /// <summary>
+    /// 会话仓储。
+    /// </summary>
     private readonly IRepository<UserSession, int> _sessionRepository;
 
+    /// <summary>
+    /// 初始化强制用户下线命令处理器实例。
+    /// </summary>
+    /// <param name="dbContext">应用数据库上下文。</param>
+    /// <param name="unitOfWork">工作单元。</param>
+    /// <param name="sessionVersionStore">会话版本存储。</param>
     public ForceLogoutUserCommandHandler(
         AppDbContext dbContext,
         IUnitOfWork unitOfWork,
@@ -26,6 +44,12 @@ public sealed class ForceLogoutUserCommandHandler : ICommandHandler<ForceLogoutU
         _sessionRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserSession, int>();
     }
 
+    /// <summary>
+    /// 执行强制用户下线操作。
+    /// </summary>
+    /// <param name="command">强制用户下线命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>操作结果。</returns>
     public async Task<IResult<bool>> HandleAsync(ForceLogoutUserCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.UserId))

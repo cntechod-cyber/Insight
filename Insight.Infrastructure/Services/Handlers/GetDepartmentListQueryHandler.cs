@@ -9,15 +9,31 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
+/// <summary>
+/// 部门列表查询处理器。
+/// </summary>
 public sealed class GetDepartmentListQueryHandler : IQueryHandler<GetDepartmentListQuery, IReadOnlyCollection<DepartmentSummary>>
 {
+    /// <summary>
+    /// 应用数据库上下文。
+    /// </summary>
     private readonly AppDbContext _dbContext;
 
+    /// <summary>
+    /// 初始化部门列表查询处理器实例。
+    /// </summary>
+    /// <param name="dbContext">应用数据库上下文。</param>
     public GetDepartmentListQueryHandler(AppDbContext dbContext)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
     }
 
+    /// <summary>
+    /// 处理部门列表查询并返回部门摘要列表。
+    /// </summary>
+    /// <param name="query">部门列表查询参数。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>查询结果。</returns>
     public async Task<IResult<IReadOnlyCollection<DepartmentSummary>>> HandleAsync(
         GetDepartmentListQuery query,
         CancellationToken cancellationToken = default)

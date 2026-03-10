@@ -10,17 +10,37 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
+/// <summary>
+/// 启用部门命令处理器。
+/// </summary>
 public sealed class EnableDepartmentCommandHandler : ICommandHandler<EnableDepartmentCommand, bool>
 {
+    /// <summary>
+    /// 应用数据库上下文。
+    /// </summary>
     private readonly AppDbContext _dbContext;
+    /// <summary>
+    /// 部门仓储。
+    /// </summary>
     private readonly IRepository<Department, int> _departmentRepository;
 
+    /// <summary>
+    /// 初始化启用部门命令处理器实例。
+    /// </summary>
+    /// <param name="dbContext">应用数据库上下文。</param>
+    /// <param name="unitOfWork">工作单元。</param>
     public EnableDepartmentCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _departmentRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<Department, int>();
     }
 
+    /// <summary>
+    /// 执行启用部门操作。
+    /// </summary>
+    /// <param name="command">启用部门命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>启用结果。</returns>
     public async Task<IResult<bool>> HandleAsync(EnableDepartmentCommand command, CancellationToken cancellationToken = default)
     {
         if (command.Id <= 0)

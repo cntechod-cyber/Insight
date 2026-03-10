@@ -11,17 +11,37 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
+/// <summary>
+/// 批量启用用户命令处理器。
+/// </summary>
 public sealed class BatchEnableUsersCommandHandler : ICommandHandler<BatchEnableUsersCommand, int>
 {
+    /// <summary>
+    /// 应用数据库上下文。
+    /// </summary>
     private readonly AppDbContext _dbContext;
+    /// <summary>
+    /// 用户仓储。
+    /// </summary>
     private readonly IRepository<UserAccount, int> _userRepository;
 
+    /// <summary>
+    /// 初始化批量启用用户命令处理器实例。
+    /// </summary>
+    /// <param name="dbContext">应用数据库上下文。</param>
+    /// <param name="unitOfWork">工作单元。</param>
     public BatchEnableUsersCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _userRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserAccount, int>();
     }
 
+    /// <summary>
+    /// 执行批量启用用户操作。
+    /// </summary>
+    /// <param name="command">批量启用用户命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>启用用户数量。</returns>
     public async Task<IResult<int>> HandleAsync(BatchEnableUsersCommand command, CancellationToken cancellationToken = default)
     {
         string[] userIds = command.UserIds

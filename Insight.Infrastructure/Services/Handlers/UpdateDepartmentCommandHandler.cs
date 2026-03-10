@@ -11,17 +11,37 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
+/// <summary>
+/// 更新部门命令处理器。
+/// </summary>
 public sealed class UpdateDepartmentCommandHandler : ICommandHandler<UpdateDepartmentCommand, DepartmentSummary>
 {
+    /// <summary>
+    /// 应用数据库上下文。
+    /// </summary>
     private readonly AppDbContext _dbContext;
+    /// <summary>
+    /// 部门仓储。
+    /// </summary>
     private readonly IRepository<Department, int> _departmentRepository;
 
+    /// <summary>
+    /// 初始化更新部门命令处理器实例。
+    /// </summary>
+    /// <param name="dbContext">应用数据库上下文。</param>
+    /// <param name="unitOfWork">工作单元。</param>
     public UpdateDepartmentCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _departmentRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<Department, int>();
     }
 
+    /// <summary>
+    /// 执行更新部门操作。
+    /// </summary>
+    /// <param name="command">更新部门命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>更新结果。</returns>
     public async Task<IResult<DepartmentSummary>> HandleAsync(UpdateDepartmentCommand command, CancellationToken cancellationToken = default)
     {
         if (command.Id <= 0)
