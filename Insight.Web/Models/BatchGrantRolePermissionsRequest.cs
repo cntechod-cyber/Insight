@@ -19,4 +19,9 @@ public sealed class BatchGrantRolePermissionsRequest
     /// 分配模式。
     /// </summary>
     public string Mode { get; init; } = "replace";
+
+    /// <summary>
+    /// 是否在资源范围内反选。
+    /// </summary>
+    public bool InverseSelection { get; init; }
 }

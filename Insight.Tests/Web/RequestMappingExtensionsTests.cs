@@ -132,6 +132,7 @@ public class RequestMappingExtensionsTests
         command.PermissionNames.Should().BeEquivalentTo("users.read", "roles.read");
         command.ResourceKeys.Should().BeEquivalentTo("module:UserManagement");
         command.Mode.Should().Be(PermissionGrantMode.Replace);
+        command.InverseSelection.Should().BeFalse();
     }
 
     [Test]
@@ -145,6 +146,32 @@ public class RequestMappingExtensionsTests
         var command = request.ToCommand("admin");
 
         command.Mode.Should().Be(PermissionGrantMode.Add);
+    }
+
+    [Test]
+    public void Should_MapBatchGrantRolePermissionsCommandMode_When_ModeInvalid()
+    {
+        BatchGrantRolePermissionsRequest request = new()
+        {
+            Mode = "unknown-mode"
+        };
+
+        var command = request.ToCommand("admin");
+
+        Enum.IsDefined(command.Mode).Should().BeFalse();
+    }
+
+    [Test]
+    public void Should_MapBatchGrantRolePermissionsCommandInverse_When_InverseProvided()
+    {
+        BatchGrantRolePermissionsRequest request = new()
+        {
+            InverseSelection = true
+        };
+
+        var command = request.ToCommand("admin");
+
+        command.InverseSelection.Should().BeTrue();
     }
 
     [Test]

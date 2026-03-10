@@ -33,6 +33,23 @@ public class BatchGrantRolePermissionsCommandHandlerTests
     }
 
     [Test]
+    public async Task Should_ReturnFailure_When_ModeNotSupported()
+    {
+        await using var context = CreateContext("batch-grant-mode-not-supported");
+        var handler = CreateHandler(context, new[] { "perm.read" });
+
+        var result = await handler.HandleAsync(new BatchGrantRolePermissionsCommand
+        {
+            RoleName = "admin",
+            PermissionNames = new[] { "perm.read" },
+            Mode = (PermissionGrantMode)0
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("MODE_NOT_SUPPORTED");
+    }
+
+    [Test]
     public async Task Should_ReturnFailure_When_PermissionUnknown()
     {
         await using var context = CreateContext("batch-grant-permission-unknown");
@@ -310,6 +327,193 @@ public class BatchGrantRolePermissionsCommandHandlerTests
         result.Value!.PermissionNames.Should().BeEquivalentTo("users.read", "users.update");
         context.RolePermissionBindings.Should().ContainSingle(item => item.PermissionName == "users.read" && item.ResourceId.HasValue);
         context.RolePermissionBindings.Should().ContainSingle(item => item.PermissionName == "users.update" && item.ResourceId.HasValue);
+    }
+
+    [Test]
+    public async Task Should_ReturnFailure_When_InverseSelectionWithoutScope()
+    {
+        await using var context = CreateContext("batch-grant-inverse-without-scope");
+        var handler = CreateHandler(context, new[] { "users.read" });
+
+        var result = await handler.HandleAsync(new BatchGrantRolePermissionsCommand
+        {
+            RoleName = "admin",
+            PermissionNames = new[] { "users.read" },
+            InverseSelection = true
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("RESOURCE_SCOPE_REQUIRED");
+    }
+
+    [Test]
+    public async Task Should_GrantInversePermissions_When_InverseSelectionEnabled()
+    {
+        await using var context = CreateContext("batch-grant-inverse-enabled");
+        PermissionResource moduleResource = new()
+        {
+            ResourceKey = "module:UserManagement",
+            Name = "UserManagement",
+            DisplayName = "UserManagement",
+            ResourceType = 1,
+            Module = "UserManagement",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        };
+        context.PermissionResources.Add(moduleResource);
+        await context.SaveChangesAsync();
+        context.PermissionResources.AddRange(
+            new PermissionResource
+            {
+                ResourceKey = "permission:users.read",
+                Name = "users.read",
+                DisplayName = "users.read",
+                ResourceType = 3,
+                Module = "UserManagement",
+                PermissionName = "users.read",
+                ParentId = moduleResource.Id,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            },
+            new PermissionResource
+            {
+                ResourceKey = "permission:users.update",
+                Name = "users.update",
+                DisplayName = "users.update",
+                ResourceType = 3,
+                Module = "UserManagement",
+                PermissionName = "users.update",
+                ParentId = moduleResource.Id,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            },
+            new PermissionResource
+            {
+                ResourceKey = "permission:users.delete",
+                Name = "users.delete",
+                DisplayName = "users.delete",
+                ResourceType = 3,
+                Module = "UserManagement",
+                PermissionName = "users.delete",
+                ParentId = moduleResource.Id,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            });
+        await context.SaveChangesAsync();
+        var handler = CreateHandler(context, new[] { "users.read", "users.update", "users.delete" });
+
+        var result = await handler.HandleAsync(new BatchGrantRolePermissionsCommand
+        {
+            RoleName = "admin",
+            ResourceKeys = new[] { "module:UserManagement" },
+            PermissionNames = new[] { "users.read" },
+            InverseSelection = true
+        }, CancellationToken.None);
+        await context.SaveChangesAsync();
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().NotBeNull();
+        result.Value!.PermissionNames.Should().BeEquivalentTo("users.update", "users.delete");
+        context.RolePermissionBindings.Should().ContainSingle(item => item.PermissionName == "users.update");
+        context.RolePermissionBindings.Should().ContainSingle(item => item.PermissionName == "users.delete");
+        context.RolePermissionBindings.Should().NotContain(item => item.PermissionName == "users.read");
+    }
+
+    [Test]
+    public async Task Should_RemoveInversePermissions_When_RemoveModeAndInverseEnabled()
+    {
+        await using var context = CreateContext("batch-grant-remove-inverse-enabled");
+        PermissionResource moduleResource = new()
+        {
+            ResourceKey = "module:UserManagement",
+            Name = "UserManagement",
+            DisplayName = "UserManagement",
+            ResourceType = 1,
+            Module = "UserManagement",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        };
+        context.PermissionResources.Add(moduleResource);
+        await context.SaveChangesAsync();
+        context.PermissionResources.AddRange(
+            new PermissionResource
+            {
+                ResourceKey = "permission:users.read",
+                Name = "users.read",
+                DisplayName = "users.read",
+                ResourceType = 3,
+                Module = "UserManagement",
+                PermissionName = "users.read",
+                ParentId = moduleResource.Id,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            },
+            new PermissionResource
+            {
+                ResourceKey = "permission:users.update",
+                Name = "users.update",
+                DisplayName = "users.update",
+                ResourceType = 3,
+                Module = "UserManagement",
+                PermissionName = "users.update",
+                ParentId = moduleResource.Id,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            },
+            new PermissionResource
+            {
+                ResourceKey = "permission:users.delete",
+                Name = "users.delete",
+                DisplayName = "users.delete",
+                ResourceType = 3,
+                Module = "UserManagement",
+                PermissionName = "users.delete",
+                ParentId = moduleResource.Id,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            });
+        await context.SaveChangesAsync();
+        context.RolePermissionBindings.AddRange(
+            new RolePermissionBinding
+            {
+                RoleName = "admin",
+                PermissionName = "users.read",
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            },
+            new RolePermissionBinding
+            {
+                RoleName = "admin",
+                PermissionName = "users.update",
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            },
+            new RolePermissionBinding
+            {
+                RoleName = "admin",
+                PermissionName = "users.delete",
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            });
+        await context.SaveChangesAsync();
+        var handler = CreateHandler(context, new[] { "users.read", "users.update", "users.delete" });
+
+        var result = await handler.HandleAsync(new BatchGrantRolePermissionsCommand
+        {
+            RoleName = "admin",
+            ResourceKeys = new[] { "module:UserManagement" },
+            PermissionNames = new[] { "users.read" },
+            InverseSelection = true,
+            Mode = PermissionGrantMode.Remove
+        }, CancellationToken.None);
+        await context.SaveChangesAsync();
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().NotBeNull();
+        result.Value!.PermissionNames.Should().BeEquivalentTo("users.read");
+        context.RolePermissionBindings.Should().ContainSingle(item => item.PermissionName == "users.read");
+        context.RolePermissionBindings.Should().NotContain(item => item.PermissionName == "users.update");
+        context.RolePermissionBindings.Should().NotContain(item => item.PermissionName == "users.delete");
     }
 
     private static BatchGrantRolePermissionsCommandHandler CreateHandler(

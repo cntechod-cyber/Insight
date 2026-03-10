@@ -161,7 +161,8 @@ public static class RequestMappingExtensions
             RoleName = roleName,
             PermissionNames = request.PermissionNames,
             ResourceKeys = request.ResourceKeys,
-            Mode = ParseGrantMode(request.Mode)
+            Mode = ParseGrantMode(request.Mode),
+            InverseSelection = request.InverseSelection
         };
     }
 
@@ -295,7 +296,7 @@ public static class RequestMappingExtensions
             "replace" => PermissionGrantMode.Replace,
             "add" => PermissionGrantMode.Add,
             "remove" => PermissionGrantMode.Remove,
-            _ => PermissionGrantMode.Replace
+            _ => (PermissionGrantMode)0
         };
     }
 

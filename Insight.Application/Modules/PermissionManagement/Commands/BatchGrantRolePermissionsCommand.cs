@@ -34,6 +34,11 @@ public sealed class BatchGrantRolePermissionsCommand :
     public PermissionGrantMode Mode { get; init; } = PermissionGrantMode.Replace;
 
     /// <summary>
+    /// 是否在资源范围内反选。
+    /// </summary>
+    public bool InverseSelection { get; init; }
+
+    /// <summary>
     /// 获取一个值，指示当前请求是否需要认证。
     /// </summary>
     public bool RequireAuthentication => true;

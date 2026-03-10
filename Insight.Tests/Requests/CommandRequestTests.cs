@@ -81,13 +81,15 @@ public class CommandRequestTests
             RoleName = "admin",
             PermissionNames = new[] { "permissions.grant", "users.read" },
             ResourceKeys = new[] { "module:UserManagement" },
-            Mode = PermissionGrantMode.Add
+            Mode = PermissionGrantMode.Add,
+            InverseSelection = true
         };
 
         command.RoleName.Should().Be("admin");
         command.PermissionNames.Should().BeEquivalentTo("permissions.grant", "users.read");
         command.ResourceKeys.Should().BeEquivalentTo("module:UserManagement");
         command.Mode.Should().Be(PermissionGrantMode.Add);
+        command.InverseSelection.Should().BeTrue();
         command.RequireAuthentication.Should().BeTrue();
         command.RequiredRoles.Should().BeEmpty();
         command.RequiredPermissions.Should().ContainSingle(item => item == "permissions.grant");

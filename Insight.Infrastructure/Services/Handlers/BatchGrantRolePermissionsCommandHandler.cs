@@ -85,16 +85,35 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
         {
             return Result<RolePermissionSummary>.Fail("资源不存在。", "RESOURCE_NOT_FOUND");
         }
+        HashSet<string> knownPermissions = _modulePermissionRegistry
+            .GetAll()
+            .Select(definition => definition.Name)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string? unknownInputPermission = normalizedPermissions.FirstOrDefault(
+            permission => !knownPermissions.Contains(permission));
+        if (unknownInputPermission != null)
+        {
+            return Result<RolePermissionSummary>.Fail("权限不存在。", "PERMISSION_NOT_FOUND");
+        }
+
         string[] incomingPermissionNames = normalizedPermissions
             .Concat(permissionsFromResources)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
+        if (command.InverseSelection)
+        {
+            if (normalizedResourceKeys.Length == 0)
+            {
+                return Result<RolePermissionSummary>.Fail("反选需要提供资源范围。", "RESOURCE_SCOPE_REQUIRED");
+            }
+
+            incomingPermissionNames = permissionsFromResources
+                .Except(normalizedPermissions, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+        }
+
         if (incomingPermissionNames.Length > 0)
         {
-            HashSet<string> knownPermissions = _modulePermissionRegistry
-                .GetAll()
-                .Select(definition => definition.Name)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
             string? unknown = incomingPermissionNames.FirstOrDefault(
                 permission => !knownPermissions.Contains(permission));
             if (unknown != null)

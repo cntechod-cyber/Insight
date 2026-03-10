@@ -117,6 +117,42 @@ public class PermissionControllerTests
     }
 
     [Test]
+    public async Task Should_PassBatchGrantProtocolFields_When_BatchGrantInvoked()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        BatchGrantRolePermissionsCommand? capturedCommand = null;
+        commandBus.Setup(x => x.SendAsync<BatchGrantRolePermissionsCommand, RolePermissionSummary>(
+                It.IsAny<BatchGrantRolePermissionsCommand>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<BatchGrantRolePermissionsCommand, CancellationToken>((command, _) => capturedCommand = command)
+            .ReturnsAsync(Result<RolePermissionSummary>.Success(
+                new RolePermissionSummary("admin", new[] { "users.read" }, DateTime.UtcNow)));
+        var controller = new PermissionController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-perm-batch-protocol" }
+            }
+        };
+
+        await controller.BatchGrantAsync("admin", new BatchGrantRolePermissionsRequest
+        {
+            PermissionNames = new[] { "users.read" },
+            ResourceKeys = new[] { "module:UserManagement" },
+            Mode = "remove",
+            InverseSelection = true
+        }, CancellationToken.None);
+
+        capturedCommand.Should().NotBeNull();
+        capturedCommand!.RoleName.Should().Be("admin");
+        capturedCommand.PermissionNames.Should().BeEquivalentTo("users.read");
+        capturedCommand.ResourceKeys.Should().BeEquivalentTo("module:UserManagement");
+        capturedCommand.Mode.Should().Be(PermissionGrantMode.Remove);
+        capturedCommand.InverseSelection.Should().BeTrue();
+    }
+
+    [Test]
     public async Task Should_ReturnOkApiResponse_When_RefreshSucceeded()
     {
         var commandBus = new Mock<ICommandBus>();
