@@ -29,6 +29,19 @@ public class GetUserEffectivePermissionsQueryHandlerTests
     public async Task Should_ReturnDistinctPermissions_When_UserHasMultipleRoles()
     {
         await using var context = CreateContext("user-effective-roles");
+        context.PermissionResources.Add(new PermissionResource
+        {
+            ResourceKey = "permission:roles.read",
+            Name = "roles.read",
+            DisplayName = "roles.read",
+            ResourceType = 3,
+            Module = "module",
+            PermissionName = "roles.read",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        });
+        await context.SaveChangesAsync();
+        int resourceId = context.PermissionResources.Single().Id;
         context.UserAccounts.Add(new UserAccount
         {
             UserId = "u-1",
@@ -56,7 +69,8 @@ public class GetUserEffectivePermissionsQueryHandlerTests
             new RolePermissionBinding
             {
                 RoleName = "operator",
-                PermissionName = "roles.read",
+                PermissionName = "legacy.roles.read",
+                ResourceId = resourceId,
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = "seed"
             });

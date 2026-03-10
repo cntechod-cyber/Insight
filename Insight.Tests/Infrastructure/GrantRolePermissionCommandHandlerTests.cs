@@ -55,6 +55,18 @@ public class GrantRolePermissionCommandHandlerTests
     public async Task Should_GrantPermission_When_NotGranted()
     {
         await using var context = CreateContext("grant-permission-new");
+        context.PermissionResources.Add(new PermissionResource
+        {
+            ResourceKey = "permission:perm.read",
+            Name = "perm.read",
+            DisplayName = "read",
+            ResourceType = 3,
+            Module = "module",
+            PermissionName = "perm.read",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        });
+        await context.SaveChangesAsync();
         var handler = CreateHandler(context, "perm.read");
 
         var result = await handler.HandleAsync(new GrantRolePermissionCommand { RoleName = "admin", PermissionName = "perm.read" }, CancellationToken.None);
@@ -62,6 +74,7 @@ public class GrantRolePermissionCommandHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         context.RolePermissionBindings.Should().ContainSingle(binding => binding.RoleName == "admin" && binding.PermissionName == "perm.read");
+        context.RolePermissionBindings.Single().ResourceId.Should().BeGreaterThan(0);
         result.Value!.PermissionNames.Should().Contain("perm.read");
     }
 

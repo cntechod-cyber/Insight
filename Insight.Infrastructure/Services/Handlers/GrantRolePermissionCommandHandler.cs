@@ -77,21 +77,20 @@ public sealed class GrantRolePermissionCommandHandler : ICommandHandler<GrantRol
             cancellationToken);
         if (!alreadyGranted)
         {
+            PermissionResource? resource = await ResolvePermissionResourceAsync(
+                normalizedPermissionName,
+                cancellationToken);
             await _bindingRepository.AddAsync(new RolePermissionBinding
             {
                 RoleName = normalizedRoleName,
                 PermissionName = normalizedPermissionName,
+                ResourceId = resource?.Id,
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = "system"
             }, cancellationToken);
         }
 
-        var permissions = await _dbContext.RolePermissionBindings
-            .AsNoTracking()
-            .Where(item => item.RoleName == normalizedRoleName)
-            .OrderBy(item => item.PermissionName)
-            .Select(item => item.PermissionName)
-            .ToArrayAsync(cancellationToken);
+        string[] permissions = await QueryRolePermissionsAsync(normalizedRoleName, cancellationToken);
         if (!alreadyGranted && permissions.All(item => !string.Equals(item, normalizedPermissionName, StringComparison.OrdinalIgnoreCase)))
         {
             permissions = permissions.Concat(new[] { normalizedPermissionName }).OrderBy(item => item).ToArray();
@@ -99,5 +98,44 @@ public sealed class GrantRolePermissionCommandHandler : ICommandHandler<GrantRol
 
         return Result<RolePermissionSummary>.Success(
             new RolePermissionSummary(normalizedRoleName, permissions, DateTime.UtcNow));
+    }
+
+    private async Task<string[]> QueryRolePermissionsAsync(string roleName, CancellationToken cancellationToken)
+    {
+        return await _dbContext.RolePermissionBindings
+            .AsNoTracking()
+            .Where(item => item.RoleName == roleName)
+            .GroupJoin(
+                _dbContext.PermissionResources.AsNoTracking(),
+                binding => binding.ResourceId,
+                resource => (int?)resource.Id,
+                (binding, resources) => new
+                {
+                    binding.PermissionName,
+                    ResourcePermissionName = resources
+                        .Select(item => item.PermissionName)
+                        .FirstOrDefault()
+                })
+            .Select(item => string.IsNullOrWhiteSpace(item.ResourcePermissionName)
+                ? item.PermissionName
+                : item.ResourcePermissionName!)
+            .Where(item => !string.IsNullOrWhiteSpace(item))
+            .Distinct()
+            .OrderBy(item => item)
+            .ToArrayAsync(cancellationToken);
+    }
+
+    private async Task<PermissionResource?> ResolvePermissionResourceAsync(
+        string permissionName,
+        CancellationToken cancellationToken)
+    {
+        return await _dbContext.PermissionResources
+            .AsNoTracking()
+            .Where(item =>
+                !item.IsDeleted
+                && !string.IsNullOrWhiteSpace(item.PermissionName)
+                && item.PermissionName == permissionName)
+            .OrderBy(item => item.Id)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 }

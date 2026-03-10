@@ -173,9 +173,12 @@ namespace Insight.Infrastructure.Data
                 builder.HasKey(entity => entity.Id);
                 builder.Property(entity => entity.RoleName).IsRequired().HasMaxLength(64);
                 builder.Property(entity => entity.PermissionName).IsRequired().HasMaxLength(128);
+                builder.Property(entity => entity.ResourceId);
                 builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
                 builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
                 builder.HasIndex(entity => new { entity.RoleName, entity.PermissionName }).IsUnique();
+                builder.HasIndex(entity => new { entity.RoleName, entity.ResourceId }).IsUnique();
+                builder.HasIndex(entity => entity.ResourceId);
             });
 
             modelBuilder.Entity<RoleDefinition>(builder =>

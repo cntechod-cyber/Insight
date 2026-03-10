@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Insight.Application.Commands;
 using Insight.Application.Modules.PermissionManagement.Commands;
+using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Application.Modules.RoleManagement.Commands;
 using Insight.Application.Modules.UserManagement.Commands;
 using NUnit.Framework;
@@ -78,11 +79,15 @@ public class CommandRequestTests
         var command = new BatchGrantRolePermissionsCommand
         {
             RoleName = "admin",
-            PermissionNames = new[] { "permissions.grant", "users.read" }
+            PermissionNames = new[] { "permissions.grant", "users.read" },
+            ResourceKeys = new[] { "module:UserManagement" },
+            Mode = PermissionGrantMode.Add
         };
 
         command.RoleName.Should().Be("admin");
         command.PermissionNames.Should().BeEquivalentTo("permissions.grant", "users.read");
+        command.ResourceKeys.Should().BeEquivalentTo("module:UserManagement");
+        command.Mode.Should().Be(PermissionGrantMode.Add);
         command.RequireAuthentication.Should().BeTrue();
         command.RequiredRoles.Should().BeEmpty();
         command.RequiredPermissions.Should().ContainSingle(item => item == "permissions.grant");

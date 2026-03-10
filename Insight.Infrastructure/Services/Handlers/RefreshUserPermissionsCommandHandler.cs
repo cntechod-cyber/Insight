@@ -66,7 +66,21 @@ public sealed class RefreshUserPermissionsCommandHandler :
             : await _dbContext.RolePermissionBindings
                 .AsNoTracking()
                 .Where(item => !item.IsDeleted && roles.Contains(item.RoleName))
-                .Select(item => item.PermissionName)
+                .GroupJoin(
+                    _dbContext.PermissionResources.AsNoTracking(),
+                    binding => binding.ResourceId,
+                    resource => (int?)resource.Id,
+                    (binding, resources) => new
+                    {
+                        binding.PermissionName,
+                        ResourcePermissionName = resources
+                            .Select(item => item.PermissionName)
+                            .FirstOrDefault()
+                    })
+                .Select(item => string.IsNullOrWhiteSpace(item.ResourcePermissionName)
+                    ? item.PermissionName
+                    : item.ResourcePermissionName!)
+                .Where(item => !string.IsNullOrWhiteSpace(item))
                 .Distinct()
                 .OrderBy(item => item)
                 .ToArrayAsync(cancellationToken);

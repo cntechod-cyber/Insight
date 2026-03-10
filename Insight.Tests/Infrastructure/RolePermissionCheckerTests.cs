@@ -53,6 +53,39 @@ public class RolePermissionCheckerTests
         result.Should().BeFalse();
     }
 
+    [Test]
+    public async Task Should_ReturnTrue_When_ResourcePermissionMatched()
+    {
+        await using var context = CreateContext("role-permission-resource-match");
+        context.PermissionResources.Add(new PermissionResource
+        {
+            ResourceKey = "permission:perm.read",
+            Name = "perm.read",
+            DisplayName = "perm.read",
+            ResourceType = 3,
+            Module = "module",
+            PermissionName = "perm.read",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        });
+        await context.SaveChangesAsync();
+        int resourceId = context.PermissionResources.Single().Id;
+        context.RolePermissionBindings.Add(new RolePermissionBinding
+        {
+            RoleName = "admin",
+            PermissionName = "legacy.read",
+            ResourceId = resourceId,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        });
+        await context.SaveChangesAsync();
+        var checker = new RolePermissionChecker(context);
+
+        bool result = await checker.HasAnyPermissionAsync(new[] { "admin" }, new[] { "perm.read" }, CancellationToken.None);
+
+        result.Should().BeTrue();
+    }
+
     private static AppDbContext CreateContext(string name)
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()

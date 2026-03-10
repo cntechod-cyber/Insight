@@ -27,9 +27,35 @@ public class GetRolePermissionsQueryHandlerTests
     public async Task Should_ReturnOrderedPermissions()
     {
         await using var context = CreateContext("role-permissions-ordered");
+        context.PermissionResources.Add(new PermissionResource
+        {
+            ResourceKey = "permission:perm.a",
+            Name = "perm.a",
+            DisplayName = "a",
+            ResourceType = 3,
+            Module = "module",
+            PermissionName = "perm.a",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        });
+        await context.SaveChangesAsync();
+        int resourceId = context.PermissionResources.Single().Id;
         context.RolePermissionBindings.AddRange(
-            new RolePermissionBinding { RoleName = "admin", PermissionName = "perm.z", CreatedAt = DateTime.UtcNow, CreatedBy = "seed" },
-            new RolePermissionBinding { RoleName = "admin", PermissionName = "perm.a", CreatedAt = DateTime.UtcNow, CreatedBy = "seed" });
+            new RolePermissionBinding
+            {
+                RoleName = "admin",
+                PermissionName = "perm.z",
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            },
+            new RolePermissionBinding
+            {
+                RoleName = "admin",
+                PermissionName = "legacy.perm",
+                ResourceId = resourceId,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            });
         await context.SaveChangesAsync();
         var handler = new GetRolePermissionsQueryHandler(context);
 

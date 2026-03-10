@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Web.Extensions;
 using Insight.Web.Models;
 using NUnit.Framework;
@@ -121,13 +122,29 @@ public class RequestMappingExtensionsTests
     {
         BatchGrantRolePermissionsRequest request = new()
         {
-            PermissionNames = new[] { "users.read", "roles.read" }
+            PermissionNames = new[] { "users.read", "roles.read" },
+            ResourceKeys = new[] { "module:UserManagement" }
         };
 
         var command = request.ToCommand("admin");
 
         command.RoleName.Should().Be("admin");
         command.PermissionNames.Should().BeEquivalentTo("users.read", "roles.read");
+        command.ResourceKeys.Should().BeEquivalentTo("module:UserManagement");
+        command.Mode.Should().Be(PermissionGrantMode.Replace);
+    }
+
+    [Test]
+    public void Should_MapBatchGrantRolePermissionsCommandMode_When_ModeProvided()
+    {
+        BatchGrantRolePermissionsRequest request = new()
+        {
+            Mode = "add"
+        };
+
+        var command = request.ToCommand("admin");
+
+        command.Mode.Should().Be(PermissionGrantMode.Add);
     }
 
     [Test]

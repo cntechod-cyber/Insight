@@ -75,19 +75,65 @@ public sealed class RevokeRolePermissionCommandHandler : ICommandHandler<RevokeR
             cancellationToken);
         if (binding == null)
         {
+            binding = await _dbContext.RolePermissionBindings
+                .Join(
+                    _dbContext.PermissionResources.AsNoTracking(),
+                    rolePermissionBinding => rolePermissionBinding.ResourceId,
+                    permissionResource => (int?)permissionResource.Id,
+                    (rolePermissionBinding, permissionResource) => new
+                    {
+                        Binding = rolePermissionBinding,
+                        permissionResource.PermissionName
+                    })
+                .Where(item =>
+                    item.Binding.RoleName == normalizedRoleName
+                    && !string.IsNullOrWhiteSpace(item.PermissionName)
+                    && item.PermissionName == normalizedPermissionName)
+                .Select(item => item.Binding)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+        if (binding == null)
+        {
             return Result<RolePermissionSummary>.Fail("角色权限绑定不存在。", "ROLE_PERMISSION_NOT_FOUND");
         }
 
+        List<RolePermissionBinding> roleBindings = await _dbContext.RolePermissionBindings
+            .Where(item => item.RoleName == normalizedRoleName)
+            .ToListAsync(cancellationToken);
         await _bindingRepository.DeleteAsync(binding, cancellationToken);
-
-        var permissions = await _dbContext.RolePermissionBindings
-            .AsNoTracking()
-            .Where(item => item.RoleName == normalizedRoleName && item.PermissionName != normalizedPermissionName)
-            .OrderBy(item => item.PermissionName)
-            .Select(item => item.PermissionName)
-            .ToArrayAsync(cancellationToken);
+        string[] permissions = await ResolvePermissionNamesAsync(
+            roleBindings.Where(item => item.Id != binding.Id).ToList(),
+            cancellationToken);
 
         return Result<RolePermissionSummary>.Success(
             new RolePermissionSummary(normalizedRoleName, permissions, DateTime.UtcNow));
+    }
+
+    private async Task<string[]> ResolvePermissionNamesAsync(
+        IReadOnlyCollection<RolePermissionBinding> bindings,
+        CancellationToken cancellationToken)
+    {
+        int[] resourceIds = bindings
+            .Where(item => item.ResourceId.HasValue)
+            .Select(item => item.ResourceId!.Value)
+            .Distinct()
+            .ToArray();
+        Dictionary<int, string?> resourcePermissions = resourceIds.Length == 0
+            ? new Dictionary<int, string?>()
+            : await _dbContext.PermissionResources
+                .AsNoTracking()
+                .Where(item => resourceIds.Contains(item.Id))
+                .ToDictionaryAsync(item => item.Id, item => item.PermissionName, cancellationToken);
+        return bindings
+            .Select(item =>
+                item.ResourceId.HasValue
+                && resourcePermissions.TryGetValue(item.ResourceId.Value, out string? permissionName)
+                && !string.IsNullOrWhiteSpace(permissionName)
+                    ? permissionName!
+                    : item.PermissionName)
+            .Where(item => !string.IsNullOrWhiteSpace(item))
+            .Distinct()
+            .OrderBy(item => item)
+            .ToArray();
     }
 }

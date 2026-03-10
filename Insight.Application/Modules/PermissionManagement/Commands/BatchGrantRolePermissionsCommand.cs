@@ -1,5 +1,6 @@
 using Insight.Application.Commands;
 using Insight.Application.Interfaces;
+using Insight.Application.Modules.PermissionManagement.Enums;
 
 namespace Insight.Application.Modules.PermissionManagement.Commands;
 
@@ -21,6 +22,16 @@ public sealed class BatchGrantRolePermissionsCommand :
     /// 权限名称集合。
     /// </summary>
     public IReadOnlyCollection<string> PermissionNames { get; init; } = Array.Empty<string>();
+
+    /// <summary>
+    /// 资源键集合。
+    /// </summary>
+    public IReadOnlyCollection<string> ResourceKeys { get; init; } = Array.Empty<string>();
+
+    /// <summary>
+    /// 分配模式。
+    /// </summary>
+    public PermissionGrantMode Mode { get; init; } = PermissionGrantMode.Replace;
 
     /// <summary>
     /// 获取一个值，指示当前请求是否需要认证。

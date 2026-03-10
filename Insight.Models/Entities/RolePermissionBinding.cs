@@ -14,4 +14,9 @@ public sealed class RolePermissionBinding : BaseEntity
     /// 权限名称。
     /// </summary>
     public string PermissionName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 资源标识。
+    /// </summary>
+    public int? ResourceId { get; set; }
 }

@@ -1,5 +1,6 @@
 using Insight.Application.Interfaces;
 using Insight.Application.Modules.PermissionManagement.Commands;
+using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Application.Modules.PermissionManagement.Models;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
@@ -66,14 +67,35 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
         }
 
         string normalizedRoleName = command.RoleName.Trim();
+        if (!Enum.IsDefined(command.Mode))
+        {
+            return Result<RolePermissionSummary>.Fail("分配模式不支持。", "MODE_NOT_SUPPORTED");
+        }
+
         string[] normalizedPermissions = NormalizePermissions(command.PermissionNames);
-        if (normalizedPermissions.Length > 0)
+        string[] normalizedResourceKeys = NormalizeResourceKeys(command.ResourceKeys);
+        string[] permissionsFromResources;
+        try
+        {
+            permissionsFromResources = await ResolvePermissionsFromResourcesAsync(
+                normalizedResourceKeys,
+                cancellationToken);
+        }
+        catch (InvalidOperationException ex) when (string.Equals(ex.Message, "RESOURCE_NOT_FOUND", StringComparison.Ordinal))
+        {
+            return Result<RolePermissionSummary>.Fail("资源不存在。", "RESOURCE_NOT_FOUND");
+        }
+        string[] incomingPermissionNames = normalizedPermissions
+            .Concat(permissionsFromResources)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (incomingPermissionNames.Length > 0)
         {
             HashSet<string> knownPermissions = _modulePermissionRegistry
                 .GetAll()
                 .Select(definition => definition.Name)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            string? unknown = normalizedPermissions.FirstOrDefault(
+            string? unknown = incomingPermissionNames.FirstOrDefault(
                 permission => !knownPermissions.Contains(permission));
             if (unknown != null)
             {
@@ -87,31 +109,144 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
         HashSet<string> existingPermissions = existingBindings
             .Select(item => item.PermissionName)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        HashSet<string> targetPermissions = normalizedPermissions
+        HashSet<string> incomingPermissionSet = incomingPermissionNames
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, int> resourceIdByPermission = await _dbContext.PermissionResources
+            .AsNoTracking()
+            .Where(item =>
+                !item.IsDeleted
+                && !string.IsNullOrWhiteSpace(item.PermissionName)
+                && incomingPermissionSet.Contains(item.PermissionName))
+            .ToDictionaryAsync(item => item.PermissionName!, item => item.Id, StringComparer.OrdinalIgnoreCase, cancellationToken);
+        IReadOnlyCollection<string> finalPermissions;
+        switch (command.Mode)
+        {
+            case PermissionGrantMode.Replace:
+                await ApplyReplaceModeAsync(
+                    normalizedRoleName,
+                    existingBindings,
+                    incomingPermissionSet,
+                    existingPermissions,
+                    resourceIdByPermission,
+                    cancellationToken);
+                finalPermissions = incomingPermissionNames
+                    .OrderBy(item => item, StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+                break;
+            case PermissionGrantMode.Add:
+                await ApplyAddModeAsync(
+                    normalizedRoleName,
+                    existingBindings,
+                    incomingPermissionSet,
+                    existingPermissions,
+                    resourceIdByPermission,
+                    cancellationToken);
+                finalPermissions = existingPermissions
+                    .Concat(incomingPermissionNames)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(item => item, StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+                break;
+            case PermissionGrantMode.Remove:
+                await ApplyRemoveModeAsync(
+                    existingBindings,
+                    incomingPermissionSet,
+                    cancellationToken);
+                finalPermissions = existingPermissions
+                    .Where(item => !incomingPermissionSet.Contains(item))
+                    .OrderBy(item => item, StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+                break;
+            default:
+                return Result<RolePermissionSummary>.Fail("分配模式不支持。", "MODE_NOT_SUPPORTED");
+        }
 
+        return Result<RolePermissionSummary>.Success(
+            new RolePermissionSummary(normalizedRoleName, finalPermissions, DateTime.UtcNow));
+    }
+
+    private async Task ApplyReplaceModeAsync(
+        string roleName,
+        IReadOnlyCollection<RolePermissionBinding> existingBindings,
+        IReadOnlySet<string> incomingPermissionSet,
+        IReadOnlySet<string> existingPermissions,
+        IReadOnlyDictionary<string, int> resourceIdByPermission,
+        CancellationToken cancellationToken)
+    {
         foreach (RolePermissionBinding binding in existingBindings.Where(
-                     item => !targetPermissions.Contains(item.PermissionName)))
+                     item => !incomingPermissionSet.Contains(item.PermissionName)))
         {
             await _bindingRepository.DeleteAsync(binding, cancellationToken);
         }
 
-        foreach (string permission in normalizedPermissions.Where(item => !existingPermissions.Contains(item)))
+        foreach (RolePermissionBinding binding in existingBindings.Where(
+                     item => incomingPermissionSet.Contains(item.PermissionName) && !item.ResourceId.HasValue))
         {
+            if (resourceIdByPermission.TryGetValue(binding.PermissionName, out int resourceId))
+            {
+                binding.ResourceId = resourceId;
+                binding.UpdatedAt = DateTime.UtcNow;
+                binding.UpdatedBy = "system";
+            }
+        }
+
+        foreach (string permission in incomingPermissionSet.Where(item => !existingPermissions.Contains(item)))
+        {
+            resourceIdByPermission.TryGetValue(permission, out int resourceId);
             await _bindingRepository.AddAsync(new RolePermissionBinding
             {
-                RoleName = normalizedRoleName,
+                RoleName = roleName,
                 PermissionName = permission,
+                ResourceId = resourceId == 0 ? null : resourceId,
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = "system"
             }, cancellationToken);
         }
+    }
 
-        IReadOnlyCollection<string> permissions = normalizedPermissions
-            .OrderBy(item => item, StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-        return Result<RolePermissionSummary>.Success(
-            new RolePermissionSummary(normalizedRoleName, permissions, DateTime.UtcNow));
+    private async Task ApplyAddModeAsync(
+        string roleName,
+        IReadOnlyCollection<RolePermissionBinding> existingBindings,
+        IReadOnlySet<string> incomingPermissionSet,
+        IReadOnlySet<string> existingPermissions,
+        IReadOnlyDictionary<string, int> resourceIdByPermission,
+        CancellationToken cancellationToken)
+    {
+        foreach (RolePermissionBinding binding in existingBindings.Where(
+                     item => incomingPermissionSet.Contains(item.PermissionName) && !item.ResourceId.HasValue))
+        {
+            if (resourceIdByPermission.TryGetValue(binding.PermissionName, out int resourceId))
+            {
+                binding.ResourceId = resourceId;
+                binding.UpdatedAt = DateTime.UtcNow;
+                binding.UpdatedBy = "system";
+            }
+        }
+
+        foreach (string permission in incomingPermissionSet.Where(item => !existingPermissions.Contains(item)))
+        {
+            resourceIdByPermission.TryGetValue(permission, out int resourceId);
+            await _bindingRepository.AddAsync(new RolePermissionBinding
+            {
+                RoleName = roleName,
+                PermissionName = permission,
+                ResourceId = resourceId == 0 ? null : resourceId,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "system"
+            }, cancellationToken);
+        }
+    }
+
+    private async Task ApplyRemoveModeAsync(
+        IReadOnlyCollection<RolePermissionBinding> existingBindings,
+        IReadOnlySet<string> incomingPermissionSet,
+        CancellationToken cancellationToken)
+    {
+        foreach (RolePermissionBinding binding in existingBindings.Where(
+                     item => incomingPermissionSet.Contains(item.PermissionName)))
+        {
+            await _bindingRepository.DeleteAsync(binding, cancellationToken);
+        }
     }
 
     /// <summary>
@@ -133,4 +268,73 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
             .Select(item => item!)
             .ToArray();
     }
+
+    private static string[] NormalizeResourceKeys(IReadOnlyCollection<string>? resourceKeys)
+    {
+        if (resourceKeys == null || resourceKeys.Count == 0)
+        {
+            return Array.Empty<string>();
+        }
+
+        return resourceKeys
+            .Select(item => item?.Trim())
+            .Where(item => !string.IsNullOrWhiteSpace(item))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(item => item!)
+            .ToArray();
+    }
+
+    private async Task<string[]> ResolvePermissionsFromResourcesAsync(
+        IReadOnlyCollection<string> resourceKeys,
+        CancellationToken cancellationToken)
+    {
+        if (resourceKeys.Count == 0)
+        {
+            return Array.Empty<string>();
+        }
+
+        List<PermissionResource> resources = await _dbContext.PermissionResources
+            .AsNoTracking()
+            .Where(item => !item.IsDeleted)
+            .ToListAsync(cancellationToken);
+        Dictionary<string, PermissionResource> resourcesByKey = resources
+            .ToDictionary(item => item.ResourceKey, StringComparer.OrdinalIgnoreCase);
+        string? missingKey = resourceKeys.FirstOrDefault(item => !resourcesByKey.ContainsKey(item));
+        if (missingKey != null)
+        {
+            throw new InvalidOperationException("RESOURCE_NOT_FOUND");
+        }
+
+        Dictionary<int, List<PermissionResource>> childrenByParent = resources
+            .Where(item => item.ParentId.HasValue)
+            .GroupBy(item => item.ParentId!.Value)
+            .ToDictionary(group => group.Key, group => group.ToList());
+        Queue<int> queue = new(resourceKeys.Select(item => resourcesByKey[item].Id));
+        HashSet<int> visited = new();
+        while (queue.Count > 0)
+        {
+            int current = queue.Dequeue();
+            if (!visited.Add(current))
+            {
+                continue;
+            }
+
+            if (!childrenByParent.TryGetValue(current, out List<PermissionResource>? children))
+            {
+                continue;
+            }
+
+            foreach (PermissionResource child in children)
+            {
+                queue.Enqueue(child.Id);
+            }
+        }
+
+        return resources
+            .Where(item => visited.Contains(item.Id) && !string.IsNullOrWhiteSpace(item.PermissionName))
+            .Select(item => item.PermissionName!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
 }

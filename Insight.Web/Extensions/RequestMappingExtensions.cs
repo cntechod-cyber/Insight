@@ -1,5 +1,6 @@
 using Insight.Application.Commands;
 using Insight.Application.Modules.PermissionManagement.Commands;
+using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Application.Modules.PermissionManagement.Queries;
 using Insight.Application.Modules.RoleManagement.Commands;
 using Insight.Application.Modules.RoleManagement.Queries;
@@ -158,7 +159,9 @@ public static class RequestMappingExtensions
         return new BatchGrantRolePermissionsCommand
         {
             RoleName = roleName,
-            PermissionNames = request.PermissionNames
+            PermissionNames = request.PermissionNames,
+            ResourceKeys = request.ResourceKeys,
+            Mode = ParseGrantMode(request.Mode)
         };
     }
 
@@ -279,6 +282,23 @@ public static class RequestMappingExtensions
             PageSize = pageSize
         };
     }
+
+    private static PermissionGrantMode ParseGrantMode(string? mode)
+    {
+        if (string.IsNullOrWhiteSpace(mode))
+        {
+            return PermissionGrantMode.Replace;
+        }
+
+        return mode.Trim().ToLowerInvariant() switch
+        {
+            "replace" => PermissionGrantMode.Replace,
+            "add" => PermissionGrantMode.Add,
+            "remove" => PermissionGrantMode.Remove,
+            _ => PermissionGrantMode.Replace
+        };
+    }
+
 
     /// <summary>
     /// 将创建角色请求模型转换为创建角色命令。

@@ -52,10 +52,28 @@ public sealed class RolePermissionChecker : IRolePermissionChecker
             return false;
         }
 
-        return await _dbContext.RolePermissionBindings
+        bool directMatched = await _dbContext.RolePermissionBindings
             .AsNoTracking()
             .AnyAsync(
                 item => normalizedRoles.Contains(item.RoleName) && normalizedPermissions.Contains(item.PermissionName),
+                cancellationToken);
+        if (directMatched)
+        {
+            return true;
+        }
+
+        return await _dbContext.RolePermissionBindings
+            .AsNoTracking()
+            .Where(item => normalizedRoles.Contains(item.RoleName) && item.ResourceId.HasValue)
+            .Join(
+                _dbContext.PermissionResources.AsNoTracking(),
+                binding => binding.ResourceId,
+                resource => (int?)resource.Id,
+                (binding, resource) => resource.PermissionName)
+            .AnyAsync(
+                permissionName =>
+                    !string.IsNullOrWhiteSpace(permissionName)
+                    && normalizedPermissions.Contains(permissionName),
                 cancellationToken);
     }
 }

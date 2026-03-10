@@ -46,6 +46,9 @@ public class RolePermissionSeedInitializerTests
         context.RolePermissionBindings.Should().NotContain(item => item.RoleName == "operator" && item.PermissionName == "users.create");
         context.PermissionResources.Should().Contain(item => item.ResourceKey == "module:PermissionManagement");
         context.PermissionResources.Should().Contain(item => item.ResourceKey == "permission:permissions.grant");
+        context.RolePermissionBindings.Where(item => !string.IsNullOrWhiteSpace(item.PermissionName))
+            .Should()
+            .OnlyContain(item => item.ResourceId.HasValue);
     }
 
     /// <summary>

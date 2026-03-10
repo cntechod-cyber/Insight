@@ -93,13 +93,9 @@ public sealed class RolePermissionSeedInitializer
         }
 
         Dictionary<string, HashSet<string>> targetBindings = BuildTargetBindings(allPermissions);
-        HashSet<string> existingBindings = await _dbContext.RolePermissionBindings
-            .AsNoTracking()
-            .Select(item => $"{item.RoleName}|{item.PermissionName}")
-            .ToHashSetAsync(StringComparer.OrdinalIgnoreCase, cancellationToken);
-
         int addedCount = 0;
         int roleAddedCount = 0;
+        int bindingUpdatedCount = 0;
         int permissionResourceChangedCount = 0;
         DateTime utcNow = DateTime.UtcNow;
         HashSet<string> roleNames = targetBindings.Keys
@@ -125,40 +121,76 @@ public sealed class RolePermissionSeedInitializer
             roleAddedCount++;
         }
 
+        permissionResourceChangedCount = await SeedPermissionResourcesAsync(
+            permissionDefinitions,
+            utcNow,
+            cancellationToken);
+        if (permissionResourceChangedCount > 0 || roleAddedCount > 0)
+        {
+            await _unitOfWork.CommitAsync(cancellationToken);
+        }
+        Dictionary<string, int> permissionResourceIdByPermission = await _dbContext.PermissionResources
+            .AsNoTracking()
+            .Where(item => !item.IsDeleted && !string.IsNullOrWhiteSpace(item.PermissionName))
+            .ToDictionaryAsync(
+                item => item.PermissionName!,
+                item => item.Id,
+                StringComparer.OrdinalIgnoreCase,
+                cancellationToken);
+        List<RolePermissionBinding> existingBindings = await _dbContext.RolePermissionBindings
+            .Where(item => roleNames.Contains(item.RoleName))
+            .ToListAsync(cancellationToken);
+        HashSet<string> existingBindingKeys = existingBindings
+            .Select(item => $"{item.RoleName}|{item.PermissionName}")
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (RolePermissionBinding binding in existingBindings)
+        {
+            if (!binding.ResourceId.HasValue
+                && permissionResourceIdByPermission.TryGetValue(binding.PermissionName, out int resourceId))
+            {
+                binding.ResourceId = resourceId;
+                binding.UpdatedAt = utcNow;
+                binding.UpdatedBy = "seed";
+                bindingUpdatedCount++;
+            }
+        }
+
         foreach ((string roleName, HashSet<string> permissions) in targetBindings)
         {
             foreach (string permission in permissions)
             {
                 string bindingKey = $"{roleName}|{permission}";
-                if (existingBindings.Contains(bindingKey))
+                if (existingBindingKeys.Contains(bindingKey))
                 {
                     continue;
                 }
 
+                permissionResourceIdByPermission.TryGetValue(permission, out int resourceId);
                 await _rolePermissionRepository.AddAsync(new RolePermissionBinding
                 {
                     RoleName = roleName,
                     PermissionName = permission,
+                    ResourceId = resourceId == 0 ? null : resourceId,
                     CreatedAt = utcNow,
                     CreatedBy = "seed"
                 }, cancellationToken);
-                existingBindings.Add(bindingKey);
+                existingBindingKeys.Add(bindingKey);
                 addedCount++;
             }
         }
 
-        permissionResourceChangedCount = await SeedPermissionResourcesAsync(
-            permissionDefinitions,
-            utcNow,
-            cancellationToken);
-
-        if (addedCount > 0 || roleAddedCount > 0 || permissionResourceChangedCount > 0)
+        if (addedCount > 0
+            || roleAddedCount > 0
+            || bindingUpdatedCount > 0
+            || permissionResourceChangedCount > 0)
         {
             await _unitOfWork.CommitAsync(cancellationToken);
             stopwatch.Stop();
             _logger.LogInformation(
-                "角色权限初始化完成，新增绑定 {AddedCount} 条，新增角色 {RoleAddedCount} 个，权限资源变更 {PermissionResourceChangedCount} 条，耗时 {DurationMs}ms。",
+                "角色权限初始化完成，新增绑定 {AddedCount} 条，更新绑定 {BindingUpdatedCount} 条，新增角色 {RoleAddedCount} 个，权限资源变更 {PermissionResourceChangedCount} 条，耗时 {DurationMs}ms。",
                 addedCount,
+                bindingUpdatedCount,
                 roleAddedCount,
                 permissionResourceChangedCount,
                 stopwatch.ElapsedMilliseconds);
