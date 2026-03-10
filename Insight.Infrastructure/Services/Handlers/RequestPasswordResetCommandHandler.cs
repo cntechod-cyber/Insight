@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Models;
 using Insight.Application.Modules.Auth.Options;
@@ -15,12 +15,27 @@ using System.Security.Cryptography;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
+/// <summary>
+/// 类型定义。
+/// </summary>
 public sealed class RequestPasswordResetCommandHandler : ICommandHandler<RequestPasswordResetCommand, PasswordResetTokenResult>
 {
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly AppDbContext _dbContext;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly AuthSecurityOptions _options;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IRepository<PasswordResetToken, int> _resetTokenRepository;
 
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public RequestPasswordResetCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IOptions<AuthSecurityOptions>? options = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
@@ -28,6 +43,9 @@ public sealed class RequestPasswordResetCommandHandler : ICommandHandler<Request
         _resetTokenRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<PasswordResetToken, int>();
     }
 
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IResult<PasswordResetTokenResult>> HandleAsync(RequestPasswordResetCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.UserId))

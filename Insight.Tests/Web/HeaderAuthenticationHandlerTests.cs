@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Infrastructure.Data;
 using Insight.Web.Services.Authentication;
 using Insight.Web.Services.Options;
@@ -114,9 +114,7 @@ public class HeaderAuthenticationHandlerTests
         principal.FindFirstValue("permission_version").Should().Be("pv-1");
     }
 
-    private static HeaderAuthenticationHandler CreateHandler(
-        HeaderAuthenticationOptions options,
-        HttpContext context)
+    private static HeaderAuthenticationHandler CreateHandler( HeaderAuthenticationOptions options, HttpContext context)
     {
         var monitor = new Mock<IOptionsMonitor<HeaderAuthenticationOptions>>();
         monitor.Setup(x => x.CurrentValue).Returns(options);

@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Modules.UserManagement.Commands;
 using Insight.Application.Modules.UserManagement.Models;
 using Insight.Infrastructure.Data;
@@ -11,22 +11,37 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
+/// <summary>
+/// 类型定义。
+/// </summary>
 public sealed class UnassignUserRoleCommandHandler : ICommandHandler<UnassignUserRoleCommand, UserSummary>
 {
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly AppDbContext _dbContext;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IRepository<UserAccount, int> _userRepository;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IUserPermissionSessionVersionStore _sessionVersionStore;
 
-    public UnassignUserRoleCommandHandler(
-        AppDbContext dbContext,
-        IUnitOfWork unitOfWork,
-        IUserPermissionSessionVersionStore sessionVersionStore)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public UnassignUserRoleCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _userRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserAccount, int>();
         _sessionVersionStore = sessionVersionStore ?? throw new ArgumentNullException(nameof(sessionVersionStore));
     }
 
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IResult<UserSummary>> HandleAsync(UnassignUserRoleCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.UserId))

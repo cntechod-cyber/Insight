@@ -1,4 +1,4 @@
-using Insight.Models.Entities;
+﻿using Insight.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Data
@@ -56,12 +56,24 @@ namespace Insight.Infrastructure.Data
         /// </summary>
         public DbSet<UserAccount> UserAccounts { get; set; } = null!;
 
+        /// <summary>
+        /// 属性定义。
+        /// </summary>
         public DbSet<UserSession> UserSessions { get; set; } = null!;
 
+        /// <summary>
+        /// 属性定义。
+        /// </summary>
         public DbSet<PasswordResetToken> PasswordResetTokens { get; set; } = null!;
 
+        /// <summary>
+        /// 属性定义。
+        /// </summary>
         public DbSet<Department> Departments { get; set; } = null!;
 
+        /// <summary>
+        /// 属性定义。
+        /// </summary>
         public DbSet<LoginChallenge> LoginChallenges { get; set; } = null!;
 
         /// <summary>

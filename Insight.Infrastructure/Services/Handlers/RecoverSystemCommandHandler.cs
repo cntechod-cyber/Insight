@@ -1,4 +1,4 @@
-using Insight.Application.Commands;
+﻿using Insight.Application.Commands;
 using Insight.Application.Interfaces;
 using Insight.Application.Validation;
 using Insight.Infrastructure.Data;
@@ -50,7 +50,13 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
     /// 分布式锁服务。
     /// </summary>
     private readonly IDistributedLock _distributedLock;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IRepository<HardwareProfile, int> _hardwareProfileRepository;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IRepository<RecoveryToken, int> _recoveryTokenRepository;
 
     /// <summary>

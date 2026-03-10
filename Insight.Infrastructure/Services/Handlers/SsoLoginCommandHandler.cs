@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Models;
 using Insight.Application.Modules.Auth.Options;
@@ -17,20 +17,36 @@ using System.Text;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
+/// <summary>
+/// 类型定义。
+/// </summary>
 public sealed class SsoLoginCommandHandler : ICommandHandler<SsoLoginCommand, LoginResult>
 {
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly AppDbContext _dbContext;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IUserPermissionSessionVersionStore _sessionVersionStore;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly AuthSecurityOptions _securityOptions;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly SsoOptions _ssoOptions;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IRepository<UserSession, int> _sessionRepository;
 
-    public SsoLoginCommandHandler(
-        AppDbContext dbContext,
-        IUnitOfWork unitOfWork,
-        IUserPermissionSessionVersionStore sessionVersionStore,
-        IOptions<AuthSecurityOptions>? securityOptions = null,
-        IOptions<SsoOptions>? ssoOptions = null)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public SsoLoginCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IOptions<AuthSecurityOptions>? securityOptions = null, IOptions<SsoOptions>? ssoOptions = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _sessionVersionStore = sessionVersionStore ?? throw new ArgumentNullException(nameof(sessionVersionStore));
@@ -39,6 +55,9 @@ public sealed class SsoLoginCommandHandler : ICommandHandler<SsoLoginCommand, Lo
         _sessionRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserSession, int>();
     }
 
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IResult<LoginResult>> HandleAsync(SsoLoginCommand command, CancellationToken cancellationToken = default)
     {
         if (!_ssoOptions.Enabled || string.IsNullOrWhiteSpace(_ssoOptions.SharedSecret))

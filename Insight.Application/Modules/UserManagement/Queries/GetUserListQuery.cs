@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Queries;
 
 namespace Insight.Application.Modules.UserManagement.Queries;
@@ -13,8 +13,14 @@ public sealed class GetUserListQuery : BaseQuery, IAuthenticatedRequest, IAuthor
     /// </summary>
     public bool ActiveOnly { get; init; }
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public int? DepartmentId { get; init; }
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public string? Keyword { get; init; }
 
     /// <summary>

@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Modules.RoleManagement.Commands;
 using Insight.Application.Modules.RoleManagement.Models;
 using Insight.Application.Modules.RoleManagement.Queries;
@@ -16,6 +16,9 @@ namespace Insight.Web.Controllers;
 [ApiExplorerSettings(GroupName = "v1")]
 [Route("api/v1/roles")]
 [Route("api/roles")]
+/// <summary>
+/// 类型定义。
+/// </summary>
 public sealed class RoleController : ControllerBase
 {
     /// <summary>
@@ -45,9 +48,10 @@ public sealed class RoleController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>创建结果。</returns>
     [HttpPost]
-    public async Task<IActionResult> CreateAsync(
-        [FromBody] CreateRoleRequest request,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IActionResult> CreateAsync( [FromBody] CreateRoleRequest request, CancellationToken cancellationToken)
     {
         CreateRoleCommand command = request.ToCommand();
         object result = await _commandBus.SendAsync<CreateRoleCommand, RoleSummary>(
@@ -64,10 +68,10 @@ public sealed class RoleController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>更新结果。</returns>
     [HttpPut("{roleName}")]
-    public async Task<IActionResult> UpdateAsync(
-        [FromRoute] string roleName,
-        [FromBody] UpdateRoleRequest request,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IActionResult> UpdateAsync( [FromRoute] string roleName, [FromBody] UpdateRoleRequest request, CancellationToken cancellationToken)
     {
         UpdateRoleCommand command = request.ToCommand(roleName);
         object result = await _commandBus.SendAsync<UpdateRoleCommand, RoleSummary>(
@@ -90,16 +94,10 @@ public sealed class RoleController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>角色列表。</returns>
     [HttpGet]
-    public async Task<IActionResult> GetListAsync(
-        [FromQuery] bool activeOnly,
-        [FromQuery] string? name,
-        [FromQuery] string? status,
-        [FromQuery] DateTime? createdFrom,
-        [FromQuery] DateTime? createdTo,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20,
-        [FromQuery] string? keyword = null,
-        CancellationToken cancellationToken = default)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IActionResult> GetListAsync( [FromQuery] bool activeOnly, [FromQuery] string? name, [FromQuery] string? status, [FromQuery] DateTime? createdFrom, [FromQuery] DateTime? createdTo, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? keyword = null, CancellationToken cancellationToken = default)
     {
         IPaginatedResult<RoleSummary>? roles = await _queryBus.SendAsync<
             GetRoleListQuery,
@@ -118,11 +116,10 @@ public sealed class RoleController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>角色下用户分页列表。</returns>
     [HttpGet("{roleName}/users")]
-    public async Task<IActionResult> GetRoleUsersAsync(
-        [FromRoute] string roleName,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20,
-        CancellationToken cancellationToken = default)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IActionResult> GetRoleUsersAsync( [FromRoute] string roleName, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
     {
         IPaginatedResult<RoleUserSummary>? users = await _queryBus.SendAsync<
             GetRoleUsersQuery,
@@ -139,6 +136,9 @@ public sealed class RoleController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>启用结果。</returns>
     [HttpPost("{roleName}/enable")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> EnableAsync([FromRoute] string roleName, CancellationToken cancellationToken)
     {
         EnableRoleCommand command = new()
@@ -158,6 +158,9 @@ public sealed class RoleController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>禁用结果。</returns>
     [HttpPost("{roleName}/disable")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> DisableAsync([FromRoute] string roleName, CancellationToken cancellationToken)
     {
         DisableRoleCommand command = new()
@@ -178,10 +181,10 @@ public sealed class RoleController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>复制结果。</returns>
     [HttpPost("{roleName}/copy")]
-    public async Task<IActionResult> CopyAsync(
-        [FromRoute] string roleName,
-        [FromBody] CopyRoleRequest request,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IActionResult> CopyAsync( [FromRoute] string roleName, [FromBody] CopyRoleRequest request, CancellationToken cancellationToken)
     {
         CopyRoleCommand command = request.ToCommand(roleName);
         object result = await _commandBus.SendAsync<CopyRoleCommand, RoleSummary>(
@@ -197,6 +200,9 @@ public sealed class RoleController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>删除结果。</returns>
     [HttpDelete("{roleName}")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> DeleteAsync([FromRoute] string roleName, CancellationToken cancellationToken)
     {
         DeleteRoleCommand command = new()

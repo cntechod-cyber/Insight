@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Queries;
 using Insight.Infrastructure.Data;
@@ -14,7 +14,13 @@ namespace Insight.Infrastructure.Services.Handlers;
 /// </summary>
 public sealed class GetLicenseQueryHandler : IQueryHandler<GetLicenseQuery, LicenseSummary>
 {
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly AppDbContext _dbContext;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly ILicenseQueryCache _licenseQueryCache;
 
     /// <summary>

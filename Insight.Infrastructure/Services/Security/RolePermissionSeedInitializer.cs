@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Infrastructure.Data;
@@ -25,7 +25,13 @@ public sealed class RolePermissionSeedInitializer
     /// 角色权限绑定仓储。
     /// </summary>
     private readonly IRepository<RolePermissionBinding, int> _rolePermissionRepository;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IRepository<RoleDefinition, int> _roleRepository;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IRepository<PermissionResource, int> _permissionResourceRepository;
 
     /// <summary>
@@ -214,10 +220,7 @@ public sealed class RolePermissionSeedInitializer
         return mappings;
     }
 
-    private async Task<int> SeedPermissionResourcesAsync(
-        IReadOnlyCollection<PermissionDefinition> definitions,
-        DateTime utcNow,
-        CancellationToken cancellationToken)
+    private async Task<int> SeedPermissionResourcesAsync( IReadOnlyCollection<PermissionDefinition> definitions, DateTime utcNow, CancellationToken cancellationToken)
     {
         int changedCount = 0;
         Dictionary<string, PermissionResource> existingByKey = (await _dbContext.PermissionResources
@@ -288,17 +291,7 @@ public sealed class RolePermissionSeedInitializer
         return changedCount;
     }
 
-    private async Task<(PermissionResource Resource, bool Changed)> GetOrCreateResourceAsync(
-        Dictionary<string, PermissionResource> existingByKey,
-        string resourceKey,
-        string name,
-        string displayName,
-        int resourceType,
-        string module,
-        string? permissionName,
-        int? parentId,
-        DateTime utcNow,
-        CancellationToken cancellationToken)
+    private async Task<(PermissionResource Resource, bool Changed)> GetOrCreateResourceAsync(Dictionary<string, PermissionResource> existingByKey, string resourceKey, string name, string displayName, int resourceType, string module, string? permissionName, int? parentId, DateTime utcNow, CancellationToken cancellationToken)
     {
         if (existingByKey.TryGetValue(resourceKey, out PermissionResource? existing))
         {

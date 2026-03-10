@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Modules.AuditManagement.Models;
 using Insight.Application.Modules.AuditManagement.Queries;
 using Insight.Shared.Pagination.Interfaces;
@@ -12,8 +12,14 @@ namespace Insight.Web.Controllers;
 [ApiExplorerSettings(GroupName = "v1")]
 [Route("api/v1/audits")]
 [Route("api/audits")]
+/// <summary>
+/// 类型定义。
+/// </summary>
 public sealed class AuditController : ControllerBase
 {
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IQueryBus _queryBus;
     private static readonly IReadOnlyList<AuditCsvField> DefaultFields =
     [
@@ -31,22 +37,19 @@ public sealed class AuditController : ControllerBase
     private static readonly IReadOnlyDictionary<string, AuditCsvField> FieldMap =
         DefaultFields.ToDictionary(field => field.Header, field => field, StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public AuditController(IQueryBus queryBus)
     {
         _queryBus = queryBus ?? throw new ArgumentNullException(nameof(queryBus));
     }
 
     [HttpGet("roles")]
-    public async Task<IActionResult> GetRoleAuditsAsync(
-        [FromQuery] DateTime? fromUtc,
-        [FromQuery] DateTime? toUtc,
-        [FromQuery] string? keyword,
-        [FromQuery] string? eventType,
-        [FromQuery] string? userId,
-        [FromQuery] string? traceId,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20,
-        CancellationToken cancellationToken = default)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IActionResult> GetRoleAuditsAsync( [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
     {
         IPaginatedResult<AuditLogSummary>? result = await _queryBus.SendAsync<
             GetRoleAuditLogsQuery,
@@ -67,16 +70,10 @@ public sealed class AuditController : ControllerBase
     }
 
     [HttpGet("permissions")]
-    public async Task<IActionResult> GetPermissionAuditsAsync(
-        [FromQuery] DateTime? fromUtc,
-        [FromQuery] DateTime? toUtc,
-        [FromQuery] string? keyword,
-        [FromQuery] string? eventType,
-        [FromQuery] string? userId,
-        [FromQuery] string? traceId,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20,
-        CancellationToken cancellationToken = default)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IActionResult> GetPermissionAuditsAsync( [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
     {
         IPaginatedResult<AuditLogSummary>? result = await _queryBus.SendAsync<
             GetPermissionAuditLogsQuery,
@@ -97,17 +94,10 @@ public sealed class AuditController : ControllerBase
     }
 
     [HttpGet("permissions/export")]
-    public async Task<IActionResult> ExportPermissionAuditsAsync(
-        [FromQuery] DateTime? fromUtc,
-        [FromQuery] DateTime? toUtc,
-        [FromQuery] string? keyword,
-        [FromQuery] string? eventType,
-        [FromQuery] string? userId,
-        [FromQuery] string? traceId,
-        [FromQuery] string? fields,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 1000,
-        CancellationToken cancellationToken = default)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IActionResult> ExportPermissionAuditsAsync( [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] string? fields, [FromQuery] int page = 1, [FromQuery] int pageSize = 1000, CancellationToken cancellationToken = default)
     {
         if (!TryResolveFields(fields, out IReadOnlyList<AuditCsvField> exportFields, out string? errorMessage))
         {
@@ -140,17 +130,10 @@ public sealed class AuditController : ControllerBase
     }
 
     [HttpGet("roles/export")]
-    public async Task<IActionResult> ExportRoleAuditsAsync(
-        [FromQuery] DateTime? fromUtc,
-        [FromQuery] DateTime? toUtc,
-        [FromQuery] string? keyword,
-        [FromQuery] string? eventType,
-        [FromQuery] string? userId,
-        [FromQuery] string? traceId,
-        [FromQuery] string? fields,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 1000,
-        CancellationToken cancellationToken = default)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IActionResult> ExportRoleAuditsAsync( [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] string? fields, [FromQuery] int page = 1, [FromQuery] int pageSize = 1000, CancellationToken cancellationToken = default)
     {
         if (!TryResolveFields(fields, out IReadOnlyList<AuditCsvField> exportFields, out string? errorMessage))
         {
@@ -194,10 +177,7 @@ public sealed class AuditController : ControllerBase
         return builder.ToString();
     }
 
-    private static bool TryResolveFields(
-        string? fields,
-        out IReadOnlyList<AuditCsvField> resolved,
-        out string? errorMessage)
+    private static bool TryResolveFields( string? fields, out IReadOnlyList<AuditCsvField> resolved, out string? errorMessage)
     {
         if (string.IsNullOrWhiteSpace(fields))
         {

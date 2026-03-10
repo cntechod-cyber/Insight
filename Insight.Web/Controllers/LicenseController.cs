@@ -1,4 +1,4 @@
-using Insight.Application.Commands;
+﻿using Insight.Application.Commands;
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Queries;
@@ -15,6 +15,9 @@ namespace Insight.Web.Controllers;
 [ApiExplorerSettings(GroupName = "v1")]
 [Route("api/v1/licenses")]
 [Route("api/licenses")]
+/// <summary>
+/// 类型定义。
+/// </summary>
 public class LicenseController : ControllerBase
 {
     /// <summary>
@@ -44,6 +47,9 @@ public class LicenseController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>激活结果。</returns>
     [HttpPost("activate")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> ActivateAsync([FromBody] ActivateLicenseRequest request, CancellationToken cancellationToken)
     {
         ActivateLicenseCommand command = request.ToCommand();
@@ -59,6 +65,9 @@ public class LicenseController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>查询结果。</returns>
     [HttpGet("{licenseKey}")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> GetByKeyAsync([FromRoute] string licenseKey, CancellationToken cancellationToken)
     {
         GetLicenseQuery query = licenseKey.ToGetLicenseQuery();

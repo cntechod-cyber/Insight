@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Modules.UserManagement.Commands;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services.Handlers;
@@ -90,11 +90,7 @@ public class UnassignUserRoleCommandHandlerTests
         result.ErrorCode.Should().Be("USER_ROLE_NOT_ASSIGNED");
     }
 
-    private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.UserManagement.Models.UserSummary>> ExecuteWithTransactionAsync(
-        AppDbContext context,
-        UnassignUserRoleCommandHandler handler,
-        UnassignUserRoleCommand command,
-        CancellationToken cancellationToken)
+    private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.UserManagement.Models.UserSummary>> ExecuteWithTransactionAsync( AppDbContext context, UnassignUserRoleCommandHandler handler, UnassignUserRoleCommand command, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var result = await handler.HandleAsync(command, cancellationToken);

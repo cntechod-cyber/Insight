@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using System.Collections.Concurrent;
 
 namespace Insight.Infrastructure.Services;
@@ -8,6 +8,9 @@ namespace Insight.Infrastructure.Services;
 /// </summary>
 public class InMemoryFailureCounter : IFailureCounter
 {
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly ConcurrentDictionary<string, long> _counts = new(StringComparer.Ordinal);
 
     /// <summary>

@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Application.Modules.PermissionManagement.Models;
@@ -21,15 +21,16 @@ public sealed class GetPermissionTreeQueryHandler :
     /// 模块权限注册表。
     /// </summary>
     private readonly IModulePermissionRegistry _modulePermissionRegistry;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly AppDbContext _dbContext;
 
     /// <summary>
     /// 初始化权限树查询处理器实例。
     /// </summary>
     /// <param name="modulePermissionRegistry">模块权限注册表。</param>
-    public GetPermissionTreeQueryHandler(
-        AppDbContext dbContext,
-        IModulePermissionRegistry modulePermissionRegistry)
+    public GetPermissionTreeQueryHandler( AppDbContext dbContext, IModulePermissionRegistry modulePermissionRegistry)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _modulePermissionRegistry = modulePermissionRegistry ??
@@ -42,9 +43,7 @@ public sealed class GetPermissionTreeQueryHandler :
     /// <param name="query">权限树查询参数。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>权限树查询结果。</returns>
-    public async Task<IResult<IReadOnlyList<PermissionTreeNode>>> HandleAsync(
-        GetPermissionTreeQuery query,
-        CancellationToken cancellationToken = default)
+    public async Task<IResult<IReadOnlyList<PermissionTreeNode>>> HandleAsync( GetPermissionTreeQuery query, CancellationToken cancellationToken = default)
     {
         IReadOnlyList<PermissionTreeNode> resourceTree = await BuildResourceTreeAsync(cancellationToken);
         if (resourceTree.Count > 0)
@@ -103,9 +102,7 @@ public sealed class GetPermissionTreeQueryHandler :
         return roots;
     }
 
-    private static PermissionTreeNode ToTreeNode(
-        PermissionResource resource,
-        IReadOnlyDictionary<int, List<PermissionResource>> childrenByParentId)
+    private static PermissionTreeNode ToTreeNode( PermissionResource resource, IReadOnlyDictionary<int, List<PermissionResource>> childrenByParentId)
     {
         PermissionTreeNode[] children = childrenByParentId.TryGetValue(resource.Id, out List<PermissionResource>? childrenResources)
             ? childrenResources

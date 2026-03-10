@@ -1,4 +1,4 @@
-using Insight.Application.Commands;
+﻿using Insight.Application.Commands;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Application.Modules.PermissionManagement.Queries;
@@ -113,6 +113,9 @@ public static class RequestMappingExtensions
         };
     }
 
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public static UnassignUserRoleCommand ToCommand(this UnassignUserRoleRequest request, string userId)
     {
         return new UnassignUserRoleCommand
@@ -148,6 +151,9 @@ public static class RequestMappingExtensions
         };
     }
 
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public static GetUserListQuery ToGetUserListQuery(this bool activeOnly, int? departmentId, string? keyword)
     {
         return new GetUserListQuery
@@ -178,9 +184,7 @@ public static class RequestMappingExtensions
     /// <param name="request">批量授予角色权限请求模型。</param>
     /// <param name="roleName">角色名称。</param>
     /// <returns>批量授予角色权限命令。</returns>
-    public static BatchGrantRolePermissionsCommand ToCommand(
-        this BatchGrantRolePermissionsRequest request,
-        string roleName)
+    public static BatchGrantRolePermissionsCommand ToCommand( this BatchGrantRolePermissionsRequest request, string roleName)
     {
         return new BatchGrantRolePermissionsCommand
         {
@@ -206,6 +210,9 @@ public static class RequestMappingExtensions
         };
     }
 
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public static UpsertPermissionResourceCommand ToCommand(this UpsertPermissionResourceRequest request)
     {
         return new UpsertPermissionResourceCommand
@@ -271,15 +278,7 @@ public static class RequestMappingExtensions
     /// <param name="pageSize">每页大小。</param>
     /// <param name="keyword">关键字搜索。</param>
     /// <returns>角色列表查询模型。</returns>
-    public static GetRoleListQuery ToGetRoleListQuery(
-        this bool activeOnly,
-        string? name,
-        string? status,
-        DateTime? createdFrom,
-        DateTime? createdTo,
-        int page,
-        int pageSize,
-        string? keyword)
+    public static GetRoleListQuery ToGetRoleListQuery( this bool activeOnly, string? name, string? status, DateTime? createdFrom, DateTime? createdTo, int page, int pageSize, string? keyword)
     {
         return new GetRoleListQuery
         {

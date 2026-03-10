@@ -1,4 +1,4 @@
-using Insight.Application.Modules.PermissionManagement.Enums;
+﻿using Insight.Application.Modules.PermissionManagement.Enums;
 
 namespace Insight.Application.Modules.PermissionManagement.Models;
 
@@ -13,12 +13,4 @@ namespace Insight.Application.Modules.PermissionManagement.Models;
 /// <param name="PermissionName">权限名称。</param>
 /// <param name="ParentResourceKey">上级资源键。</param>
 /// <param name="CreatedAtUtc">创建时间（UTC）。</param>
-public sealed record PermissionResourceSummary(
-    string ResourceKey,
-    string Name,
-    string DisplayName,
-    PermissionResourceType ResourceType,
-    string Module,
-    string? PermissionName,
-    string? ParentResourceKey,
-    DateTime CreatedAtUtc);
+public sealed record PermissionResourceSummary( string ResourceKey, string Name, string DisplayName, PermissionResourceType ResourceType, string Module, string? PermissionName, string? ParentResourceKey, DateTime CreatedAtUtc);

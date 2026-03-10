@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Models;
@@ -16,6 +16,9 @@ namespace Insight.Web.Controllers;
 [ApiExplorerSettings(GroupName = "v1")]
 [Route("api/v1/permissions")]
 [Route("api/permissions")]
+/// <summary>
+/// 类型定义。
+/// </summary>
 public sealed class PermissionController : ControllerBase
 {
     /// <summary>
@@ -46,9 +49,10 @@ public sealed class PermissionController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>授予结果。</returns>
     [HttpPost("grant")]
-    public async Task<IActionResult> GrantAsync(
-        [FromBody] GrantRolePermissionRequest request,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IActionResult> GrantAsync( [FromBody] GrantRolePermissionRequest request, CancellationToken cancellationToken)
     {
         object result = await _commandBus.SendAsync<GrantRolePermissionCommand, RolePermissionSummary>(
             request.ToCommand(),
@@ -65,9 +69,10 @@ public sealed class PermissionController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>撤销结果。</returns>
     [HttpPost("revoke")]
-    public async Task<IActionResult> RevokeAsync(
-        [FromBody] RevokeRolePermissionRequest request,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IActionResult> RevokeAsync( [FromBody] RevokeRolePermissionRequest request, CancellationToken cancellationToken)
     {
         object result = await _commandBus.SendAsync<RevokeRolePermissionCommand, RolePermissionSummary>(
             request.ToCommand(),
@@ -78,9 +83,10 @@ public sealed class PermissionController : ControllerBase
     }
 
     [HttpPost("resources")]
-    public async Task<IActionResult> UpsertResourceAsync(
-        [FromBody] UpsertPermissionResourceRequest request,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IActionResult> UpsertResourceAsync( [FromBody] UpsertPermissionResourceRequest request, CancellationToken cancellationToken)
     {
         object result = await _commandBus.SendAsync<UpsertPermissionResourceCommand, PermissionResourceSummary>(
             request.ToCommand(),
@@ -98,10 +104,10 @@ public sealed class PermissionController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>授予结果。</returns>
     [HttpPost("roles/{roleName}/batch")]
-    public async Task<IActionResult> BatchGrantAsync(
-        [FromRoute] string roleName,
-        [FromBody] BatchGrantRolePermissionsRequest request,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IActionResult> BatchGrantAsync( [FromRoute] string roleName, [FromBody] BatchGrantRolePermissionsRequest request, CancellationToken cancellationToken)
     {
         BatchGrantRolePermissionsCommand command = request.ToCommand(roleName);
         object result = await _commandBus.SendAsync<BatchGrantRolePermissionsCommand, RolePermissionSummary>(
@@ -119,9 +125,10 @@ public sealed class PermissionController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>刷新结果。</returns>
     [HttpPost("refresh")]
-    public async Task<IActionResult> RefreshAsync(
-        [FromBody] RefreshUserPermissionsRequest request,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IActionResult> RefreshAsync( [FromBody] RefreshUserPermissionsRequest request, CancellationToken cancellationToken)
     {
         object result = await _commandBus.SendAsync<RefreshUserPermissionsCommand, UserEffectivePermissionSummary>(
             request.ToCommand(),
@@ -137,6 +144,9 @@ public sealed class PermissionController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>权限目录。</returns>
     [HttpGet("catalog")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> GetCatalogAsync(CancellationToken cancellationToken)
     {
         IReadOnlyList<PermissionDefinition>? catalog = await _queryBus.SendAsync<
@@ -153,6 +163,9 @@ public sealed class PermissionController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>权限树。</returns>
     [HttpGet("tree")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> GetTreeAsync(CancellationToken cancellationToken)
     {
         IReadOnlyList<PermissionTreeNode>? tree = await _queryBus.SendAsync<
@@ -170,9 +183,10 @@ public sealed class PermissionController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>角色权限摘要。</returns>
     [HttpGet("roles/{roleName}")]
-    public async Task<IActionResult> GetRolePermissionsAsync(
-        [FromRoute] string roleName,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IActionResult> GetRolePermissionsAsync( [FromRoute] string roleName, CancellationToken cancellationToken)
     {
         RolePermissionSummary? summary = await _queryBus.SendAsync<
             GetRolePermissionsQuery,
@@ -189,9 +203,10 @@ public sealed class PermissionController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>用户最终权限摘要。</returns>
     [HttpGet("users/{userId}/effective")]
-    public async Task<IActionResult> GetUserEffectivePermissionsAsync(
-        [FromRoute] string userId,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IActionResult> GetUserEffectivePermissionsAsync( [FromRoute] string userId, CancellationToken cancellationToken)
     {
         UserEffectivePermissionSummary? summary = await _queryBus.SendAsync<
             GetUserEffectivePermissionsQuery,

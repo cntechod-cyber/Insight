@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Queries;
 using Insight.Web.Extensions;
@@ -13,6 +13,9 @@ namespace Insight.Web.Controllers;
 [ApiExplorerSettings(GroupName = "v1")]
 [Route("api/v1/feature-flags")]
 [Route("api/feature-flags")]
+/// <summary>
+/// 类型定义。
+/// </summary>
 public class FeatureFlagController : ControllerBase
 {
     /// <summary>
@@ -36,6 +39,9 @@ public class FeatureFlagController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>查询结果。</returns>
     [HttpGet("{flagName}")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> GetAsync([FromRoute] string flagName, CancellationToken cancellationToken)
     {
         GetFeatureFlagQuery query = flagName.ToGetFeatureFlagQuery();

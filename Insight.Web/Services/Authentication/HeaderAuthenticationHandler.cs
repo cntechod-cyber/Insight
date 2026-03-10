@@ -1,4 +1,4 @@
-using Insight.Infrastructure.Data;
+﻿using Insight.Infrastructure.Data;
 using Insight.Models.Enums;
 using Insight.Shared.Cryptography;
 using Insight.Web.Services.Options;
@@ -17,6 +17,9 @@ namespace Insight.Web.Services.Authentication;
 /// </summary>
 public sealed class HeaderAuthenticationHandler : AuthenticationHandler<HeaderAuthenticationOptions>
 {
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly AppDbContext _dbContext;
 
     /// <summary>
@@ -25,11 +28,7 @@ public sealed class HeaderAuthenticationHandler : AuthenticationHandler<HeaderAu
     /// <param name="options">认证配置监视器</param>
     /// <param name="logger">日志工厂</param>
     /// <param name="encoder">URL 编码器</param>
-    public HeaderAuthenticationHandler(
-        IOptionsMonitor<HeaderAuthenticationOptions> options,
-        ILoggerFactory logger,
-        UrlEncoder encoder,
-        AppDbContext dbContext)
+    public HeaderAuthenticationHandler( IOptionsMonitor<HeaderAuthenticationOptions> options, ILoggerFactory logger, UrlEncoder encoder, AppDbContext dbContext)
         : base(options, logger, encoder)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));

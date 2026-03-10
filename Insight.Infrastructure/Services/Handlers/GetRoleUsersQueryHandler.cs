@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Modules.RoleManagement.Models;
 using Insight.Application.Modules.RoleManagement.Queries;
 using Insight.Infrastructure.Data;
@@ -37,9 +37,7 @@ public sealed class GetRoleUsersQueryHandler :
     /// <param name="query">查询参数。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>分页用户摘要结果。</returns>
-    public async Task<IResult<IPaginatedResult<RoleUserSummary>>> HandleAsync(
-        GetRoleUsersQuery query,
-        CancellationToken cancellationToken = default)
+    public async Task<IResult<IPaginatedResult<RoleUserSummary>>> HandleAsync( GetRoleUsersQuery query, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(query.RoleName))
         {

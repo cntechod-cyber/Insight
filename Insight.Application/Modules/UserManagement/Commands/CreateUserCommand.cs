@@ -1,4 +1,4 @@
-using Insight.Application.Commands;
+﻿using Insight.Application.Commands;
 using Insight.Application.Interfaces;
 
 namespace Insight.Application.Modules.UserManagement.Commands;
@@ -28,12 +28,24 @@ public sealed class CreateUserCommand : BaseCommand, IAuthenticatedRequest, IAut
     /// </summary>
     public IReadOnlyCollection<string> Roles { get; init; } = Array.Empty<string>();
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public string? PhoneNumber { get; init; }
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public string? AvatarUrl { get; init; }
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public int? DepartmentId { get; init; }
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public string? Password { get; init; }
 
     /// <summary>

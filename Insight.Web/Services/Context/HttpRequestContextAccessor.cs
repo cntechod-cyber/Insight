@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 
 namespace Insight.Web.Services.Context;
 
@@ -21,6 +21,9 @@ public class HttpRequestContextAccessor : IRequestContextAccessor
         _httpContextAccessor = httpContextAccessor ?? throw new ArgumentNullException(nameof(httpContextAccessor));
     }
 
+    /// <summary>
+    /// 成员说明。
+    /// </summary>
     public bool IsAuthenticated => _httpContextAccessor.HttpContext?.User?.Identity?.IsAuthenticated == true;
 
     /// <summary>

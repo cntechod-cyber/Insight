@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
@@ -11,17 +11,32 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
+/// <summary>
+/// 类型定义。
+/// </summary>
 public sealed class LogoutUserCommandHandler : ICommandHandler<LogoutUserCommand, bool>
 {
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly AppDbContext _dbContext;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IRepository<UserSession, int> _sessionRepository;
 
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public LogoutUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _sessionRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserSession, int>();
     }
 
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IResult<bool>> HandleAsync(LogoutUserCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.Token))

@@ -1,4 +1,4 @@
-using Insight.Infrastructure.Data;
+﻿using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Options;
 using Insight.Models.Enums;
 using Insight.Web.Services.Options;
@@ -50,6 +50,9 @@ public sealed class OperationalAlertingWorker : BackgroundService
     /// 就绪探针异常样本总数。
     /// </summary>
     private int _readinessUnhealthyCount;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly Dictionary<string, DateTime> _lastAlertUtcById = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>

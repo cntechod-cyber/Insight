@@ -1,4 +1,4 @@
-namespace Insight.Web.Models;
+﻿namespace Insight.Web.Models;
 
 /// <summary>
 /// 创建用户请求模型。
@@ -25,11 +25,23 @@ public sealed class CreateUserRequest
     /// </summary>
     public IReadOnlyCollection<string> Roles { get; init; } = Array.Empty<string>();
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public string? PhoneNumber { get; init; }
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public string? AvatarUrl { get; init; }
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public int? DepartmentId { get; init; }
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public string? Password { get; init; }
 }

@@ -1,4 +1,4 @@
-using Insight.Models.Enums;
+﻿using Insight.Models.Enums;
 
 namespace Insight.Models.Entities;
 
@@ -22,8 +22,14 @@ public class UserAccount : BaseEntity
     /// </summary>
     public string Email { get; set; } = string.Empty;
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public string? PhoneNumber { get; set; }
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public string? AvatarUrl { get; set; }
 
     /// <summary>
@@ -36,15 +42,33 @@ public class UserAccount : BaseEntity
     /// </summary>
     public UserStatus Status { get; set; } = UserStatus.Active;
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public string? PasswordHash { get; set; }
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public string? PasswordSalt { get; set; }
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public int FailedLoginCount { get; set; }
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public DateTime? LockedUntilUtc { get; set; }
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public DateTime? LastLoginAtUtc { get; set; }
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public int? DepartmentId { get; set; }
 }

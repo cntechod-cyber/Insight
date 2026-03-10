@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Modules.DepartmentManagement.Models;
 using Insight.Application.Modules.DepartmentManagement.Queries;
 using Insight.Infrastructure.Data;
@@ -34,9 +34,7 @@ public sealed class GetDepartmentListQueryHandler : IQueryHandler<GetDepartmentL
     /// <param name="query">部门列表查询参数。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>查询结果。</returns>
-    public async Task<IResult<IReadOnlyCollection<DepartmentSummary>>> HandleAsync(
-        GetDepartmentListQuery query,
-        CancellationToken cancellationToken = default)
+    public async Task<IResult<IReadOnlyCollection<DepartmentSummary>>> HandleAsync( GetDepartmentListQuery query, CancellationToken cancellationToken = default)
     {
         IQueryable<Department> source = _dbContext.Departments.AsNoTracking()
             .Where(item => !item.IsDeleted);

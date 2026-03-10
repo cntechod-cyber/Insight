@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Models;
 using Insight.Infrastructure.Data;
@@ -20,16 +20,16 @@ public sealed class RefreshUserPermissionsCommandHandler :
     /// 应用数据库上下文。
     /// </summary>
     private readonly AppDbContext _dbContext;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IUserPermissionSessionVersionStore _sessionVersionStore;
 
     /// <summary>
     /// 初始化刷新用户权限命令处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
-    public RefreshUserPermissionsCommandHandler(
-        AppDbContext dbContext,
-        IUnitOfWork unitOfWork,
-        IUserPermissionSessionVersionStore sessionVersionStore)
+    public RefreshUserPermissionsCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _ = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
@@ -42,9 +42,7 @@ public sealed class RefreshUserPermissionsCommandHandler :
     /// <param name="command">刷新用户权限命令。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>用户最终权限摘要结果。</returns>
-    public async Task<IResult<UserEffectivePermissionSummary>> HandleAsync(
-        RefreshUserPermissionsCommand command,
-        CancellationToken cancellationToken = default)
+    public async Task<IResult<UserEffectivePermissionSummary>> HandleAsync( RefreshUserPermissionsCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.UserId))
         {

@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Modules.UserManagement.Commands;
 using Insight.Application.Modules.UserManagement.Models;
 using Insight.Application.Modules.UserManagement.Queries;
@@ -16,6 +16,9 @@ namespace Insight.Web.Controllers;
 [ApiExplorerSettings(GroupName = "v1")]
 [Route("api/v1/users")]
 [Route("api/users")]
+/// <summary>
+/// 类型定义。
+/// </summary>
 public class UserController : ControllerBase
 {
     /// <summary>
@@ -46,6 +49,9 @@ public class UserController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>创建结果。</returns>
     [HttpPost]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> CreateAsync([FromBody] CreateUserRequest request, CancellationToken cancellationToken)
     {
         CreateUserCommand command = request.ToCommand();
@@ -54,6 +60,9 @@ public class UserController : ControllerBase
     }
 
     [HttpPut("{userId}")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> UpdateAsync([FromRoute] string userId, [FromBody] UpdateUserRequest request, CancellationToken cancellationToken)
     {
         UpdateUserCommand command = request.ToCommand(userId);
@@ -62,10 +71,10 @@ public class UserController : ControllerBase
     }
 
     [HttpPost("{userId}/roles/unassign")]
-    public async Task<IActionResult> UnassignRoleAsync(
-        [FromRoute] string userId,
-        [FromBody] UnassignUserRoleRequest request,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IActionResult> UnassignRoleAsync( [FromRoute] string userId, [FromBody] UnassignUserRoleRequest request, CancellationToken cancellationToken)
     {
         UnassignUserRoleCommand command = request.ToCommand(userId);
         object result = await _commandBus.SendAsync<UnassignUserRoleCommand, UserSummary>(command, cancellationToken);
@@ -73,6 +82,9 @@ public class UserController : ControllerBase
     }
 
     [HttpPost("{userId}/disable")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> DisableAsync([FromRoute] string userId, CancellationToken cancellationToken)
     {
         DisableUserCommand command = new()
@@ -84,6 +96,9 @@ public class UserController : ControllerBase
     }
 
     [HttpDelete("{userId}")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> DeleteAsync([FromRoute] string userId, CancellationToken cancellationToken)
     {
         DeleteUserCommand command = new()
@@ -95,6 +110,9 @@ public class UserController : ControllerBase
     }
 
     [HttpPost("batch/enable")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> BatchEnableAsync([FromBody] BatchUserIdsRequest request, CancellationToken cancellationToken)
     {
         BatchEnableUsersCommand command = new()
@@ -106,6 +124,9 @@ public class UserController : ControllerBase
     }
 
     [HttpPost("batch/disable")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> BatchDisableAsync([FromBody] BatchUserIdsRequest request, CancellationToken cancellationToken)
     {
         BatchDisableUsersCommand command = new()
@@ -117,6 +138,9 @@ public class UserController : ControllerBase
     }
 
     [HttpPost("import")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> ImportAsync([FromBody] ImportUsersRequest request, CancellationToken cancellationToken)
     {
         ImportUsersCommand command = new()
@@ -136,11 +160,10 @@ public class UserController : ControllerBase
     }
 
     [HttpGet("export")]
-    public async Task<IActionResult> ExportAsync(
-        [FromQuery] bool activeOnly,
-        [FromQuery] int? departmentId,
-        [FromQuery] string? keyword,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IActionResult> ExportAsync( [FromQuery] bool activeOnly, [FromQuery] int? departmentId, [FromQuery] string? keyword, CancellationToken cancellationToken)
     {
         IReadOnlyList<UserSummary>? users = await _queryBus.SendAsync<GetUserListQuery, IReadOnlyList<UserSummary>>(
             activeOnly.ToGetUserListQuery(departmentId, keyword),
@@ -161,6 +184,9 @@ public class UserController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>查询结果。</returns>
     [HttpGet("{userId}")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> GetByUserIdAsync([FromRoute] string userId, CancellationToken cancellationToken)
     {
         GetUserByUserIdQuery query = userId.ToGetUserByUserIdQuery();
@@ -180,11 +206,10 @@ public class UserController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>用户列表。</returns>
     [HttpGet]
-    public async Task<IActionResult> GetListAsync(
-        [FromQuery] bool activeOnly,
-        [FromQuery] int? departmentId,
-        [FromQuery] string? keyword,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IActionResult> GetListAsync( [FromQuery] bool activeOnly, [FromQuery] int? departmentId, [FromQuery] string? keyword, CancellationToken cancellationToken)
     {
         IReadOnlyList<UserSummary>? users = await _queryBus.SendAsync<GetUserListQuery, IReadOnlyList<UserSummary>>(
             activeOnly.ToGetUserListQuery(departmentId, keyword),

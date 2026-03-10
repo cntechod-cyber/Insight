@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Application.Modules.PermissionManagement.Models;
@@ -12,25 +12,38 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
+/// <summary>
+/// 类型定义。
+/// </summary>
 public sealed class UpsertPermissionResourceCommandHandler : ICommandHandler<UpsertPermissionResourceCommand, PermissionResourceSummary>
 {
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly AppDbContext _dbContext;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IRepository<PermissionResource, int> _resourceRepository;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IModulePermissionRegistry _modulePermissionRegistry;
 
-    public UpsertPermissionResourceCommandHandler(
-        AppDbContext dbContext,
-        IUnitOfWork unitOfWork,
-        IModulePermissionRegistry modulePermissionRegistry)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public UpsertPermissionResourceCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IModulePermissionRegistry modulePermissionRegistry)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _resourceRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<PermissionResource, int>();
         _modulePermissionRegistry = modulePermissionRegistry ?? throw new ArgumentNullException(nameof(modulePermissionRegistry));
     }
 
-    public async Task<IResult<PermissionResourceSummary>> HandleAsync(
-        UpsertPermissionResourceCommand command,
-        CancellationToken cancellationToken = default)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IResult<PermissionResourceSummary>> HandleAsync( UpsertPermissionResourceCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.ResourceKey))
         {

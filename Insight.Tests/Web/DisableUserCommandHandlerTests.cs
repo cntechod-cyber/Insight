@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Modules.UserManagement.Commands;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services.Handlers;
@@ -46,11 +46,7 @@ public class DisableUserCommandHandlerTests
         result.Value!.Status.Should().Be(UserStatus.Disabled.ToString());
     }
 
-    private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.UserManagement.Models.UserSummary>> ExecuteWithTransactionAsync(
-        AppDbContext context,
-        DisableUserCommandHandler handler,
-        DisableUserCommand command,
-        CancellationToken cancellationToken)
+    private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.UserManagement.Models.UserSummary>> ExecuteWithTransactionAsync( AppDbContext context, DisableUserCommandHandler handler, DisableUserCommand command, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var result = await handler.HandleAsync(command, cancellationToken);

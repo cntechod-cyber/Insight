@@ -1,9 +1,15 @@
-using Insight.Application.Modules.Auth.Options;
+﻿using Insight.Application.Modules.Auth.Options;
 
 namespace Insight.Infrastructure.Services.Security;
 
+/// <summary>
+/// 类型定义。
+/// </summary>
 public static class PasswordPolicy
 {
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public static bool IsValid(string password, AuthSecurityOptions options)
     {
         if (string.IsNullOrWhiteSpace(password))

@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Modules.RoleManagement.Commands;
 using Insight.Application.Modules.RoleManagement.Models;
 using Insight.Infrastructure.Data;
@@ -50,9 +50,7 @@ public sealed class CopyRoleCommandHandler : ICommandHandler<CopyRoleCommand, Ro
     /// <param name="command">复制角色命令。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>角色摘要结果。</returns>
-    public async Task<IResult<RoleSummary>> HandleAsync(
-        CopyRoleCommand command,
-        CancellationToken cancellationToken = default)
+    public async Task<IResult<RoleSummary>> HandleAsync( CopyRoleCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.SourceRoleName))
         {

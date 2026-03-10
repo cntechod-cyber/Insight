@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Modules.AuditManagement.Models;
 using Insight.Application.Modules.AuditManagement.Queries;
 using Insight.Infrastructure.Data;
@@ -11,6 +11,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
+/// <summary>
+/// 类型定义。
+/// </summary>
 public sealed class GetRoleAuditLogsQueryHandler : IQueryHandler<GetRoleAuditLogsQuery, IPaginatedResult<AuditLogSummary>>
 {
     private static readonly string[] RoleEventPrefixes =
@@ -23,16 +26,23 @@ public sealed class GetRoleAuditLogsQueryHandler : IQueryHandler<GetRoleAuditLog
         "CopyRoleCommand"
     ];
 
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly AppDbContext _dbContext;
 
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public GetRoleAuditLogsQueryHandler(AppDbContext dbContext)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
     }
 
-    public async Task<IResult<IPaginatedResult<AuditLogSummary>>> HandleAsync(
-        GetRoleAuditLogsQuery query,
-        CancellationToken cancellationToken = default)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IResult<IPaginatedResult<AuditLogSummary>>> HandleAsync( GetRoleAuditLogsQuery query, CancellationToken cancellationToken = default)
     {
         IQueryable<SecurityAuditLog> source = _dbContext.SecurityAuditLogs.AsNoTracking()
             .Where(log => RoleEventPrefixes.Any(prefix => log.EventType.StartsWith(prefix)));

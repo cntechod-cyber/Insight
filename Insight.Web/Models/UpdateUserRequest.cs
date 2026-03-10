@@ -1,4 +1,4 @@
-namespace Insight.Web.Models;
+﻿namespace Insight.Web.Models;
 
 /// <summary>
 /// 更新用户请求模型。
@@ -20,9 +20,18 @@ public sealed class UpdateUserRequest
     /// </summary>
     public IReadOnlyCollection<string>? Roles { get; init; }
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public string? PhoneNumber { get; init; }
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public string? AvatarUrl { get; init; }
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public int? DepartmentId { get; init; }
 }

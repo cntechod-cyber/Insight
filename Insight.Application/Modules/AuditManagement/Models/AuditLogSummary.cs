@@ -1,4 +1,4 @@
-namespace Insight.Application.Modules.AuditManagement.Models;
+﻿namespace Insight.Application.Modules.AuditManagement.Models;
 
 /// <summary>
 /// 审计日志摘要信息。
@@ -13,14 +13,4 @@ namespace Insight.Application.Modules.AuditManagement.Models;
 /// <param name="ChainHash">链哈希。</param>
 /// <param name="Signature">签名内容。</param>
 /// <param name="SignatureAlgorithm">签名算法。</param>
-public sealed record AuditLogSummary(
-    int Id,
-    int OutboxId,
-    string EventType,
-    string Payload,
-    DateTime LoggedAtUtc,
-    string PayloadHash,
-    string PreviousChainHash,
-    string ChainHash,
-    string Signature,
-    string SignatureAlgorithm);
+public sealed record AuditLogSummary( int Id, int OutboxId, string EventType, string Payload, DateTime LoggedAtUtc, string PayloadHash, string PreviousChainHash, string ChainHash, string Signature, string SignatureAlgorithm);

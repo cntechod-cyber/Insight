@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Models;
 using Insight.Application.Modules.Auth.Options;
@@ -17,20 +17,40 @@ using System.Security.Cryptography;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
+/// <summary>
+/// 类型定义。
+/// </summary>
 public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, LoginResult>
 {
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly AppDbContext _dbContext;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IUserPermissionSessionVersionStore _sessionVersionStore;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly AuthSecurityOptions _options;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IRepository<UserAccount, int> _userRepository;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IRepository<UserSession, int> _sessionRepository;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IRepository<LoginChallenge, int> _challengeRepository;
 
-    public LoginUserCommandHandler(
-        AppDbContext dbContext,
-        IUnitOfWork unitOfWork,
-        IUserPermissionSessionVersionStore sessionVersionStore,
-        IOptions<AuthSecurityOptions>? options = null)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public LoginUserCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IOptions<AuthSecurityOptions>? options = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _sessionVersionStore = sessionVersionStore ?? throw new ArgumentNullException(nameof(sessionVersionStore));
@@ -41,6 +61,9 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
         _challengeRepository = resolvedUnitOfWork.GetRepository<LoginChallenge, int>();
     }
 
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IResult<LoginResult>> HandleAsync(LoginUserCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.UserId) || string.IsNullOrWhiteSpace(command.Password))
@@ -150,11 +173,7 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
             .ToArray();
     }
 
-    private async Task<bool> ValidateChallengeAsync(
-        string userId,
-        string? token,
-        string? code,
-        CancellationToken cancellationToken)
+    private async Task<bool> ValidateChallengeAsync( string userId, string? token, string? code, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(code))
         {

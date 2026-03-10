@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Models;
 using Insight.Infrastructure.Data;
@@ -28,6 +28,9 @@ public sealed class RevokeRolePermissionCommandHandler : ICommandHandler<RevokeR
     /// 模块权限注册表。
     /// </summary>
     private readonly IModulePermissionRegistry _modulePermissionRegistry;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IUserPermissionSessionVersionStore _sessionVersionStore;
 
     /// <summary>
@@ -36,11 +39,7 @@ public sealed class RevokeRolePermissionCommandHandler : ICommandHandler<RevokeR
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="modulePermissionRegistry">模块权限注册表。</param>
-    public RevokeRolePermissionCommandHandler(
-        AppDbContext dbContext,
-        IUnitOfWork unitOfWork,
-        IModulePermissionRegistry modulePermissionRegistry,
-        IUserPermissionSessionVersionStore sessionVersionStore)
+    public RevokeRolePermissionCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IModulePermissionRegistry modulePermissionRegistry, IUserPermissionSessionVersionStore sessionVersionStore)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _bindingRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<RolePermissionBinding, int>();
@@ -133,9 +132,7 @@ public sealed class RevokeRolePermissionCommandHandler : ICommandHandler<RevokeR
         }
     }
 
-    private async Task<string[]> ResolvePermissionNamesAsync(
-        IReadOnlyCollection<RolePermissionBinding> bindings,
-        CancellationToken cancellationToken)
+    private async Task<string[]> ResolvePermissionNamesAsync( IReadOnlyCollection<RolePermissionBinding> bindings, CancellationToken cancellationToken)
     {
         int[] resourceIds = bindings
             .Where(item => item.ResourceId.HasValue)

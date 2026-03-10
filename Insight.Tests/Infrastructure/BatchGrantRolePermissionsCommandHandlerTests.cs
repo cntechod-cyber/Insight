@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Modules.PermissionManagement.Commands;
@@ -516,9 +516,7 @@ public class BatchGrantRolePermissionsCommandHandlerTests
         context.RolePermissionBindings.Should().NotContain(item => item.PermissionName == "users.delete");
     }
 
-    private static BatchGrantRolePermissionsCommandHandler CreateHandler(
-        AppDbContext context,
-        IEnumerable<string> permissions)
+    private static BatchGrantRolePermissionsCommandHandler CreateHandler( AppDbContext context, IEnumerable<string> permissions)
     {
         var unitOfWork = new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
         var registry = new Mock<IModulePermissionRegistry>();

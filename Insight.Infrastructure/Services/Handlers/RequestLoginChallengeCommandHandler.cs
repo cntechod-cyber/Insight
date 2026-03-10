@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Models;
 using Insight.Application.Modules.Auth.Options;
@@ -15,12 +15,27 @@ using System.Security.Cryptography;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
+/// <summary>
+/// 类型定义。
+/// </summary>
 public sealed class RequestLoginChallengeCommandHandler : ICommandHandler<RequestLoginChallengeCommand, LoginChallengeResult>
 {
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly AppDbContext _dbContext;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly AuthSecurityOptions _options;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IRepository<LoginChallenge, int> _challengeRepository;
 
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public RequestLoginChallengeCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IOptions<AuthSecurityOptions>? options = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
@@ -28,6 +43,9 @@ public sealed class RequestLoginChallengeCommandHandler : ICommandHandler<Reques
         _challengeRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<LoginChallenge, int>();
     }
 
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IResult<LoginChallengeResult>> HandleAsync(RequestLoginChallengeCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.UserId))

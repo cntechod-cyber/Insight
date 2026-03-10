@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Microsoft.Extensions.Logging;
 
 namespace Insight.Application.Behaviors;
@@ -51,10 +51,7 @@ public class AuthenticationBehavior<TRequest, TResponse> : IPipelineBehavior<TRe
     /// <param name="logger">日志记录器</param>
     /// <param name="requestContextAccessor">请求上下文访问器</param>
     /// <param name="sessionVersionStore">用户权限会话版本存储</param>
-    public AuthenticationBehavior(
-        ILogger<AuthenticationBehavior<TRequest, TResponse>> logger,
-        IRequestContextAccessor requestContextAccessor,
-        IUserPermissionSessionVersionStore sessionVersionStore)
+    public AuthenticationBehavior( ILogger<AuthenticationBehavior<TRequest, TResponse>> logger, IRequestContextAccessor requestContextAccessor, IUserPermissionSessionVersionStore sessionVersionStore)
     {
         _logger = logger;
         _requestContextAccessor = requestContextAccessor;
@@ -68,10 +65,7 @@ public class AuthenticationBehavior<TRequest, TResponse> : IPipelineBehavior<TRe
     /// <param name="next">下一个处理程序的委托</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>表示异步操作的响应结果</returns>
-    public async Task<TResponse> Handle(
-        TRequest request,
-        RequestHandlerDelegate<TResponse> next,
-        CancellationToken cancellationToken)
+    public async Task<TResponse> Handle( TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
         _logger.LogDebug("AuthenticationBehavior running for {RequestType}", typeof(TRequest).Name);
         if (request is IAuthenticatedRequest authenticatedRequest && authenticatedRequest.RequireAuthentication)

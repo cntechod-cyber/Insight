@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Modules.Auth.Options;
 using Insight.Application.Modules.UserManagement.Commands;
 using Insight.Application.Modules.UserManagement.Models;
@@ -16,12 +16,27 @@ using Microsoft.Extensions.Options;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
+/// <summary>
+/// 类型定义。
+/// </summary>
 public sealed class ImportUsersCommandHandler : ICommandHandler<ImportUsersCommand, IReadOnlyCollection<UserSummary>>
 {
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly AppDbContext _dbContext;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly AuthSecurityOptions _options;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IRepository<UserAccount, int> _userRepository;
 
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public ImportUsersCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IOptions<AuthSecurityOptions>? options = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
@@ -29,9 +44,10 @@ public sealed class ImportUsersCommandHandler : ICommandHandler<ImportUsersComma
         _userRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserAccount, int>();
     }
 
-    public async Task<IResult<IReadOnlyCollection<UserSummary>>> HandleAsync(
-        ImportUsersCommand command,
-        CancellationToken cancellationToken = default)
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IResult<IReadOnlyCollection<UserSummary>>> HandleAsync( ImportUsersCommand command, CancellationToken cancellationToken = default)
     {
         if (command.Users.Count == 0)
         {

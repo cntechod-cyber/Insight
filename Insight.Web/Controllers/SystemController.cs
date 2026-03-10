@@ -1,4 +1,4 @@
-using Insight.Application.Commands;
+﻿using Insight.Application.Commands;
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Queries;
@@ -44,6 +44,9 @@ public class SystemController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>恢复结果。</returns>
     [HttpPost("recover")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> RecoverAsync([FromBody] RecoverSystemRequest request, CancellationToken cancellationToken)
     {
         RecoverSystemCommand command = request.ToCommand();
@@ -58,6 +61,9 @@ public class SystemController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>系统状态摘要。</returns>
     [HttpGet("status")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> GetStatusAsync(CancellationToken cancellationToken)
     {
         SystemStatusSummary? summary = await _queryBus.SendAsync<GetSystemStatusQuery, SystemStatusSummary>(

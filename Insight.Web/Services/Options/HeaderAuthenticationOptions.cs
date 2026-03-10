@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authentication;
+﻿using Microsoft.AspNetCore.Authentication;
 
 namespace Insight.Web.Services.Options;
 
@@ -37,6 +37,9 @@ public sealed class HeaderAuthenticationOptions : AuthenticationSchemeOptions
     /// </summary>
     public string PermissionVersionHeaderName { get; set; } = "X-Permission-Version";
 
+    /// <summary>
+    /// 属性定义。
+    /// </summary>
     public string SessionTokenHeaderName { get; set; } = "X-Session-Token";
 
     /// <summary>

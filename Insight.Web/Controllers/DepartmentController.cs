@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Modules.DepartmentManagement.Commands;
 using Insight.Application.Modules.DepartmentManagement.Models;
 using Insight.Application.Modules.DepartmentManagement.Queries;
@@ -12,11 +12,23 @@ namespace Insight.Web.Controllers;
 [ApiExplorerSettings(GroupName = "v1")]
 [Route("api/v1/departments")]
 [Route("api/departments")]
+/// <summary>
+/// 类型定义。
+/// </summary>
 public sealed class DepartmentController : ControllerBase
 {
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly ICommandBus _commandBus;
+    /// <summary>
+    /// 私有字段。
+    /// </summary>
     private readonly IQueryBus _queryBus;
 
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public DepartmentController(ICommandBus commandBus, IQueryBus queryBus)
     {
         _commandBus = commandBus ?? throw new ArgumentNullException(nameof(commandBus));
@@ -24,6 +36,9 @@ public sealed class DepartmentController : ControllerBase
     }
 
     [HttpGet]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> GetDepartmentsAsync([FromQuery] bool includeInactive, CancellationToken cancellationToken)
     {
         IReadOnlyCollection<DepartmentSummary>? result = await _queryBus.SendAsync<
@@ -35,6 +50,9 @@ public sealed class DepartmentController : ControllerBase
     }
 
     [HttpPost]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> CreateDepartmentAsync([FromBody] CreateDepartmentRequest request, CancellationToken cancellationToken)
     {
         CreateDepartmentCommand command = new()
@@ -48,6 +66,9 @@ public sealed class DepartmentController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> UpdateDepartmentAsync([FromRoute] int id, [FromBody] UpdateDepartmentRequest request, CancellationToken cancellationToken)
     {
         UpdateDepartmentCommand command = new()
@@ -62,6 +83,9 @@ public sealed class DepartmentController : ControllerBase
     }
 
     [HttpPost("{id:int}/enable")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> EnableDepartmentAsync([FromRoute] int id, CancellationToken cancellationToken)
     {
         EnableDepartmentCommand command = new() { Id = id };
@@ -70,6 +94,9 @@ public sealed class DepartmentController : ControllerBase
     }
 
     [HttpPost("{id:int}/disable")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
     public async Task<IActionResult> DisableDepartmentAsync([FromRoute] int id, CancellationToken cancellationToken)
     {
         DisableDepartmentCommand command = new() { Id = id };
