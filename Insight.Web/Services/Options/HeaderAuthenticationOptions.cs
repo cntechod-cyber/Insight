@@ -37,6 +37,8 @@ public sealed class HeaderAuthenticationOptions : AuthenticationSchemeOptions
     /// </summary>
     public string PermissionVersionHeaderName { get; set; } = "X-Permission-Version";
 
+    public string SessionTokenHeaderName { get; set; } = "X-Session-Token";
+
     /// <summary>
     /// 服务端认证密钥。
     /// </summary>

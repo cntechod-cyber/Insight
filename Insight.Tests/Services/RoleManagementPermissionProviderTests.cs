@@ -14,10 +14,11 @@ public class RoleManagementPermissionProviderTests
 
         var permissions = provider.GetPermissions();
 
-        permissions.Should().HaveCount(6);
+        permissions.Should().HaveCount(7);
         permissions.Should().Contain(item => item.Name == "roles.read" && item.Module == "RoleManagement");
         permissions.Should().Contain(item => item.Name == "roles.create" && item.Module == "RoleManagement");
         permissions.Should().Contain(item => item.Name == "roles.update" && item.Module == "RoleManagement");
+        permissions.Should().Contain(item => item.Name == "roles.enable" && item.Module == "RoleManagement");
         permissions.Should().Contain(item => item.Name == "roles.disable" && item.Module == "RoleManagement");
         permissions.Should().Contain(item => item.Name == "roles.delete" && item.Module == "RoleManagement");
         permissions.Should().Contain(item => item.Name == "roles.copy" && item.Module == "RoleManagement");

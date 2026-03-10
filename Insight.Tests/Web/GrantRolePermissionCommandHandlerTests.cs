@@ -5,6 +5,7 @@ using Insight.Infrastructure.Services.Handlers;
 using Insight.Models.Entities;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Moq;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;
@@ -28,10 +29,14 @@ public class GrantRolePermissionCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
+        var sessionStore = new Mock<Insight.Application.Interfaces.IUserPermissionSessionVersionStore>();
+        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("ver-001");
         var handler = new GrantRolePermissionCommandHandler(
             context,
             new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
-            new global::Insight.Application.Services.ModulePermissionRegistry(new global::Insight.Application.Services.ModulePermissionScanner()));
+            new global::Insight.Application.Services.ModulePermissionRegistry(new global::Insight.Application.Services.ModulePermissionScanner()),
+            sessionStore.Object);
         var command = new GrantRolePermissionCommand
         {
             RoleName = "admin",
@@ -60,10 +65,14 @@ public class GrantRolePermissionCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
+        var sessionStore = new Mock<Insight.Application.Interfaces.IUserPermissionSessionVersionStore>();
+        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("ver-001");
         var handler = new GrantRolePermissionCommandHandler(
             context,
             new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
-            new global::Insight.Application.Services.ModulePermissionRegistry(new global::Insight.Application.Services.ModulePermissionScanner()));
+            new global::Insight.Application.Services.ModulePermissionRegistry(new global::Insight.Application.Services.ModulePermissionScanner()),
+            sessionStore.Object);
 
         var result = await ExecuteWithTransactionAsync(context, handler, new GrantRolePermissionCommand
         {

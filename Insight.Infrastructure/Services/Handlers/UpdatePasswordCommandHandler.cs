@@ -1,0 +1,79 @@
+using Insight.Application.Interfaces;
+using Insight.Application.Modules.Auth.Commands;
+using Insight.Application.Modules.Auth.Options;
+using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Services.Security;
+using Insight.Models.Entities;
+using Insight.Shared.Repositories.Interfaces;
+using Insight.Shared.Cryptography;
+using Insight.Shared.Results.Interfaces;
+using Insight.Shared.Results.Models;
+using Insight.Shared.UnitOfWork.Interfaces;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace Insight.Infrastructure.Services.Handlers;
+
+public sealed class UpdatePasswordCommandHandler : ICommandHandler<UpdatePasswordCommand, bool>
+{
+    private readonly AppDbContext _dbContext;
+    private readonly AuthSecurityOptions _options;
+    private readonly IRepository<UserAccount, int> _userRepository;
+
+    public UpdatePasswordCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IOptions<AuthSecurityOptions>? options = null)
+    {
+        _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+        _options = options?.Value ?? new AuthSecurityOptions();
+        _userRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserAccount, int>();
+    }
+
+    public async Task<IResult<bool>> HandleAsync(UpdatePasswordCommand command, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(command.UserId))
+        {
+            return Result<bool>.Fail("用户标识不能为空。", "USER_ID_REQUIRED");
+        }
+
+        if (string.IsNullOrWhiteSpace(command.CurrentPassword) || string.IsNullOrWhiteSpace(command.NewPassword))
+        {
+            return Result<bool>.Fail("密码不能为空。", "PASSWORD_REQUIRED");
+        }
+
+        if (!PasswordPolicy.IsValid(command.NewPassword, _options))
+        {
+            return Result<bool>.Fail("密码强度不足。", "PASSWORD_WEAK");
+        }
+
+        string userId = command.UserId.Trim();
+        UserAccount? user = await _dbContext.UserAccounts.FirstOrDefaultAsync(
+            item => item.UserId == userId && !item.IsDeleted,
+            cancellationToken);
+        if (user == null)
+        {
+            return Result<bool>.Fail("用户不存在。", "USER_NOT_FOUND");
+        }
+
+        if (string.IsNullOrWhiteSpace(user.PasswordHash) || string.IsNullOrWhiteSpace(user.PasswordSalt))
+        {
+            return Result<bool>.Fail("账号未设置密码。", "PASSWORD_NOT_SET");
+        }
+
+        bool ok = HashHelper.VerifyPassword(command.CurrentPassword, user.PasswordSalt, user.PasswordHash);
+        if (!ok)
+        {
+            return Result<bool>.Fail("原密码不正确。", "PASSWORD_INVALID");
+        }
+
+        string salt = HashHelper.GenerateSalt(16);
+        string hash = HashHelper.HashPassword(command.NewPassword, salt);
+        DateTime now = DateTime.UtcNow;
+        user.PasswordSalt = salt;
+        user.PasswordHash = hash;
+        user.FailedLoginCount = 0;
+        user.LockedUntilUtc = null;
+        user.UpdatedAt = now;
+        user.UpdatedBy = "system";
+        await _userRepository.UpdateAsync(user, cancellationToken);
+        return Result<bool>.Success(true);
+    }
+}

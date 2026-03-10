@@ -5,6 +5,7 @@ using Insight.Infrastructure.Services.Handlers;
 using Insight.Models.Entities;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Moq;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;
@@ -30,10 +31,14 @@ public class RevokeRolePermissionCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
+        var sessionStore = new Mock<Insight.Application.Interfaces.IUserPermissionSessionVersionStore>();
+        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("ver-001");
         var handler = new RevokeRolePermissionCommandHandler(
             context,
             new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
-            new global::Insight.Application.Services.ModulePermissionRegistry(new global::Insight.Application.Services.ModulePermissionScanner()));
+            new global::Insight.Application.Services.ModulePermissionRegistry(new global::Insight.Application.Services.ModulePermissionScanner()),
+            sessionStore.Object);
 
         var result = await ExecuteWithTransactionAsync(context, handler, new RevokeRolePermissionCommand
         {

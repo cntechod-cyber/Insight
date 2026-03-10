@@ -17,6 +17,11 @@
 - `inverseSelection=true`：目标集合按资源范围求补集后参与 `mode` 计算。
 - `inverseSelection=true` 且 `resourceKeys` 为空时，返回 `RESOURCE_SCOPE_REQUIRED`。
 - `mode` 非法值不再回退，返回 `MODE_NOT_SUPPORTED`。
+- `resourceKeys` 支持 `module:`、`menu:`、`button:`、`data:`、`permission:` 前缀资源。
+
+## 资源配置说明
+
+- 按钮/数据资源可通过 `POST /api/v1/permissions/resources` 进行配置。
 
 ## 推荐前端交互映射
 

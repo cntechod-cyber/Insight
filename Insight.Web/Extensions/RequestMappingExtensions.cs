@@ -85,7 +85,11 @@ public static class RequestMappingExtensions
             UserId = request.UserId,
             DisplayName = request.DisplayName,
             Email = request.Email,
-            Roles = request.Roles
+            Roles = request.Roles,
+            PhoneNumber = request.PhoneNumber,
+            AvatarUrl = request.AvatarUrl,
+            DepartmentId = request.DepartmentId,
+            Password = request.Password
         };
     }
 
@@ -102,7 +106,19 @@ public static class RequestMappingExtensions
             UserId = userId,
             DisplayName = request.DisplayName,
             Email = request.Email,
-            Roles = request.Roles
+            Roles = request.Roles,
+            PhoneNumber = request.PhoneNumber,
+            AvatarUrl = request.AvatarUrl,
+            DepartmentId = request.DepartmentId
+        };
+    }
+
+    public static UnassignUserRoleCommand ToCommand(this UnassignUserRoleRequest request, string userId)
+    {
+        return new UnassignUserRoleCommand
+        {
+            UserId = userId,
+            RoleName = request.RoleName
         };
     }
 
@@ -129,6 +145,16 @@ public static class RequestMappingExtensions
         return new GetUserListQuery
         {
             ActiveOnly = activeOnly
+        };
+    }
+
+    public static GetUserListQuery ToGetUserListQuery(this bool activeOnly, int? departmentId, string? keyword)
+    {
+        return new GetUserListQuery
+        {
+            ActiveOnly = activeOnly,
+            DepartmentId = departmentId,
+            Keyword = keyword
         };
     }
 
@@ -177,6 +203,20 @@ public static class RequestMappingExtensions
         {
             RoleName = request.RoleName,
             PermissionName = request.PermissionName
+        };
+    }
+
+    public static UpsertPermissionResourceCommand ToCommand(this UpsertPermissionResourceRequest request)
+    {
+        return new UpsertPermissionResourceCommand
+        {
+            ResourceKey = request.ResourceKey,
+            Name = request.Name,
+            DisplayName = request.DisplayName,
+            ResourceType = request.ResourceType,
+            Module = request.Module,
+            PermissionName = request.PermissionName,
+            ParentResourceKey = request.ParentResourceKey
         };
     }
 

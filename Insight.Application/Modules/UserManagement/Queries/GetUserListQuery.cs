@@ -13,6 +13,10 @@ public sealed class GetUserListQuery : BaseQuery, IAuthenticatedRequest, IAuthor
     /// </summary>
     public bool ActiveOnly { get; init; }
 
+    public int? DepartmentId { get; init; }
+
+    public string? Keyword { get; init; }
+
     /// <summary>
     /// 是否要求认证。
     /// </summary>

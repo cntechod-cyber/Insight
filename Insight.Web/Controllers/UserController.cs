@@ -4,6 +4,7 @@ using Insight.Application.Modules.UserManagement.Models;
 using Insight.Application.Modules.UserManagement.Queries;
 using Insight.Web.Extensions;
 using Insight.Web.Models;
+using System.Text;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Insight.Web.Controllers;
@@ -60,6 +61,17 @@ public class UserController : ControllerBase
         return this.ToCommandActionResult<UserSummary>(result, "update user failed");
     }
 
+    [HttpPost("{userId}/roles/unassign")]
+    public async Task<IActionResult> UnassignRoleAsync(
+        [FromRoute] string userId,
+        [FromBody] UnassignUserRoleRequest request,
+        CancellationToken cancellationToken)
+    {
+        UnassignUserRoleCommand command = request.ToCommand(userId);
+        object result = await _commandBus.SendAsync<UnassignUserRoleCommand, UserSummary>(command, cancellationToken);
+        return this.ToCommandActionResult<UserSummary>(result, "unassign user role failed");
+    }
+
     [HttpPost("{userId}/disable")]
     public async Task<IActionResult> DisableAsync([FromRoute] string userId, CancellationToken cancellationToken)
     {
@@ -80,6 +92,66 @@ public class UserController : ControllerBase
         };
         object result = await _commandBus.SendAsync<DeleteUserCommand, UserSummary>(command, cancellationToken);
         return this.ToCommandActionResult<UserSummary>(result, "delete user failed");
+    }
+
+    [HttpPost("batch/enable")]
+    public async Task<IActionResult> BatchEnableAsync([FromBody] BatchUserIdsRequest request, CancellationToken cancellationToken)
+    {
+        BatchEnableUsersCommand command = new()
+        {
+            UserIds = request.UserIds
+        };
+        object result = await _commandBus.SendAsync<BatchEnableUsersCommand, int>(command, cancellationToken);
+        return this.ToCommandActionResult<int>(result, "batch enable users failed");
+    }
+
+    [HttpPost("batch/disable")]
+    public async Task<IActionResult> BatchDisableAsync([FromBody] BatchUserIdsRequest request, CancellationToken cancellationToken)
+    {
+        BatchDisableUsersCommand command = new()
+        {
+            UserIds = request.UserIds
+        };
+        object result = await _commandBus.SendAsync<BatchDisableUsersCommand, int>(command, cancellationToken);
+        return this.ToCommandActionResult<int>(result, "batch disable users failed");
+    }
+
+    [HttpPost("import")]
+    public async Task<IActionResult> ImportAsync([FromBody] ImportUsersRequest request, CancellationToken cancellationToken)
+    {
+        ImportUsersCommand command = new()
+        {
+            Users = request.Users.Select(item => new ImportUserItem(
+                item.UserId,
+                item.DisplayName,
+                item.Email,
+                item.Roles,
+                item.PhoneNumber,
+                item.AvatarUrl,
+                item.DepartmentId,
+                item.Password)).ToArray()
+        };
+        object result = await _commandBus.SendAsync<ImportUsersCommand, IReadOnlyCollection<UserSummary>>(command, cancellationToken);
+        return this.ToCommandActionResult<IReadOnlyCollection<UserSummary>>(result, "import users failed");
+    }
+
+    [HttpGet("export")]
+    public async Task<IActionResult> ExportAsync(
+        [FromQuery] bool activeOnly,
+        [FromQuery] int? departmentId,
+        [FromQuery] string? keyword,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyList<UserSummary>? users = await _queryBus.SendAsync<GetUserListQuery, IReadOnlyList<UserSummary>>(
+            activeOnly.ToGetUserListQuery(departmentId, keyword),
+            cancellationToken);
+        string csv = BuildUserCsv(users ?? Array.Empty<UserSummary>());
+        byte[] preamble = Encoding.UTF8.GetPreamble();
+        byte[] csvBytes = Encoding.UTF8.GetBytes(csv);
+        byte[] content = new byte[preamble.Length + csvBytes.Length];
+        Buffer.BlockCopy(preamble, 0, content, 0, preamble.Length);
+        Buffer.BlockCopy(csvBytes, 0, content, preamble.Length, csvBytes.Length);
+        return File(content, "text/csv", "users.csv");
     }
 
     /// <summary>
@@ -108,11 +180,46 @@ public class UserController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>用户列表。</returns>
     [HttpGet]
-    public async Task<IActionResult> GetListAsync([FromQuery] bool activeOnly, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetListAsync(
+        [FromQuery] bool activeOnly,
+        [FromQuery] int? departmentId,
+        [FromQuery] string? keyword,
+        CancellationToken cancellationToken)
     {
         IReadOnlyList<UserSummary>? users = await _queryBus.SendAsync<GetUserListQuery, IReadOnlyList<UserSummary>>(
-            activeOnly.ToGetUserListQuery(),
+            activeOnly.ToGetUserListQuery(departmentId, keyword),
             cancellationToken);
         return this.OkApiResponse(users);
+    }
+
+    private static string BuildUserCsv(IReadOnlyCollection<UserSummary> users)
+    {
+        var builder = new StringBuilder();
+        builder.AppendLine("UserId,DisplayName,Email,Status,Roles,CreatedAtUtc");
+        foreach (UserSummary user in users)
+        {
+            string roles = string.Join("|", user.Roles);
+            builder.Append(EscapeCsv(user.UserId)).Append(',')
+                .Append(EscapeCsv(user.DisplayName)).Append(',')
+                .Append(EscapeCsv(user.Email)).Append(',')
+                .Append(EscapeCsv(user.Status)).Append(',')
+                .Append(EscapeCsv(roles)).Append(',')
+                .Append(user.CreatedAtUtc.ToString("O"))
+                .AppendLine();
+        }
+
+        return builder.ToString();
+    }
+
+    private static string EscapeCsv(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return string.Empty;
+        }
+
+        bool mustQuote = value.Contains(',') || value.Contains('"') || value.Contains('\r') || value.Contains('\n');
+        string escaped = value.Replace("\"", "\"\"");
+        return mustQuote ? $"\"{escaped}\"" : escaped;
     }
 }

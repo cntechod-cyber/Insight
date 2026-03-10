@@ -103,7 +103,10 @@ public class GrantRolePermissionCommandHandlerTests
         var unitOfWork = new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
         var registry = new Mock<IModulePermissionRegistry>();
         registry.Setup(x => x.GetAll()).Returns(new[] { new PermissionDefinition(permissionName, "desc", "module") });
-        return new GrantRolePermissionCommandHandler(context, unitOfWork, registry.Object);
+        var sessionStore = new Mock<IUserPermissionSessionVersionStore>();
+        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("ver-001");
+        return new GrantRolePermissionCommandHandler(context, unitOfWork, registry.Object, sessionStore.Object);
     }
 
     private static AppDbContext CreateContext(string name)

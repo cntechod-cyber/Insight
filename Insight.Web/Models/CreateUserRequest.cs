@@ -24,4 +24,12 @@ public sealed class CreateUserRequest
     /// 角色集合。
     /// </summary>
     public IReadOnlyCollection<string> Roles { get; init; } = Array.Empty<string>();
+
+    public string? PhoneNumber { get; init; }
+
+    public string? AvatarUrl { get; init; }
+
+    public int? DepartmentId { get; init; }
+
+    public string? Password { get; init; }
 }

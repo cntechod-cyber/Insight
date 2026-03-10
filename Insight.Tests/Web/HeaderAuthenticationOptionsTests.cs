@@ -17,6 +17,7 @@ public class HeaderAuthenticationOptionsTests
         options.ApiKeyHeaderName.Should().Be("X-Auth-Key");
         options.UserIdHeaderName.Should().Be("X-User-Id");
         options.UserRolesHeaderName.Should().Be("X-User-Roles");
+        options.SessionTokenHeaderName.Should().Be("X-Session-Token");
         options.ApiKey.Should().BeEmpty();
     }
 }

@@ -77,6 +77,19 @@ public sealed class PermissionController : ControllerBase
             "revoke permission failed");
     }
 
+    [HttpPost("resources")]
+    public async Task<IActionResult> UpsertResourceAsync(
+        [FromBody] UpsertPermissionResourceRequest request,
+        CancellationToken cancellationToken)
+    {
+        object result = await _commandBus.SendAsync<UpsertPermissionResourceCommand, PermissionResourceSummary>(
+            request.ToCommand(),
+            cancellationToken);
+        return this.ToCommandActionResult<PermissionResourceSummary>(
+            result,
+            "upsert permission resource failed");
+    }
+
     /// <summary>
     /// 批量授予角色权限。
     /// </summary>

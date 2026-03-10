@@ -32,6 +32,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
     /// 模块权限注册表。
     /// </summary>
     private readonly IModulePermissionRegistry _modulePermissionRegistry;
+    private readonly IUserPermissionSessionVersionStore _sessionVersionStore;
 
     /// <summary>
     /// 初始化批量授予角色权限命令处理器实例。
@@ -42,13 +43,15 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
     public BatchGrantRolePermissionsCommandHandler(
         AppDbContext dbContext,
         IUnitOfWork unitOfWork,
-        IModulePermissionRegistry modulePermissionRegistry)
+        IModulePermissionRegistry modulePermissionRegistry,
+        IUserPermissionSessionVersionStore sessionVersionStore)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         var resolvedUnitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _bindingRepository = resolvedUnitOfWork.GetRepository<RolePermissionBinding, int>();
         _modulePermissionRegistry = modulePermissionRegistry ??
             throw new ArgumentNullException(nameof(modulePermissionRegistry));
+        _sessionVersionStore = sessionVersionStore ?? throw new ArgumentNullException(nameof(sessionVersionStore));
     }
 
     /// <summary>
@@ -180,8 +183,26 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
                 return Result<RolePermissionSummary>.Fail("分配模式不支持。", "MODE_NOT_SUPPORTED");
         }
 
+        await RefreshRoleSessionsAsync(normalizedRoleName, cancellationToken);
         return Result<RolePermissionSummary>.Success(
             new RolePermissionSummary(normalizedRoleName, finalPermissions, DateTime.UtcNow));
+    }
+
+    private async Task RefreshRoleSessionsAsync(string roleName, CancellationToken cancellationToken)
+    {
+        List<string> userIds = await _dbContext.UserAccounts
+            .AsNoTracking()
+            .Where(user => !user.IsDeleted &&
+                           (user.Roles == roleName ||
+                            EF.Functions.Like(user.Roles, $"{roleName},%") ||
+                            EF.Functions.Like(user.Roles, $"%,{roleName},%") ||
+                            EF.Functions.Like(user.Roles, $"%,{roleName}")))
+            .Select(user => user.UserId)
+            .ToListAsync(cancellationToken);
+        foreach (string userId in userIds.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            await _sessionVersionStore.RefreshAsync(userId, cancellationToken);
+        }
     }
 
     private async Task ApplyReplaceModeAsync(

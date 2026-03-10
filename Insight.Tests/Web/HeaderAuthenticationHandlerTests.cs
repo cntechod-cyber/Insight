@@ -1,8 +1,11 @@
 using FluentAssertions;
+using Insight.Infrastructure.Data;
 using Insight.Web.Services.Authentication;
 using Insight.Web.Services.Options;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -118,10 +121,18 @@ public class HeaderAuthenticationHandlerTests
         var monitor = new Mock<IOptionsMonitor<HeaderAuthenticationOptions>>();
         monitor.Setup(x => x.CurrentValue).Returns(options);
         monitor.Setup(x => x.Get(It.IsAny<string>())).Returns(options);
+        var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var dbOptions = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        var dbContext = new AppDbContext(dbOptions);
+        dbContext.Database.EnsureCreated();
         var handler = new HeaderAuthenticationHandler(
             monitor.Object,
             NullLoggerFactory.Instance,
-            UrlEncoder.Default);
+            UrlEncoder.Default,
+            dbContext);
         var scheme = new AuthenticationScheme(
             HeaderAuthenticationOptions.SchemeName,
             null,

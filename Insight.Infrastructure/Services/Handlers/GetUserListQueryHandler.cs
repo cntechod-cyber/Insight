@@ -43,6 +43,17 @@ public sealed class GetUserListQueryHandler : IQueryHandler<GetUserListQuery, IR
             source = source.Where(item => item.Status == UserStatus.Active);
         }
 
+        if (query.DepartmentId.HasValue)
+        {
+            source = source.Where(item => item.DepartmentId == query.DepartmentId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Keyword))
+        {
+            string keyword = query.Keyword.Trim();
+            source = source.Where(item => item.UserId.Contains(keyword) || item.DisplayName.Contains(keyword) || item.Email.Contains(keyword));
+        }
+
         List<UserSummary> users = await source
             .OrderBy(item => item.UserId)
             .Select(entity => new UserSummary(

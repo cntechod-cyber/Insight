@@ -4,6 +4,9 @@ using Insight.Application.Modules.UserManagement.Models;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
+using Insight.Shared.Cryptography;
+using Insight.Application.Modules.Auth.Options;
+using Insight.Infrastructure.Services.Security;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
@@ -100,14 +103,43 @@ public sealed class CreateUserCommandHandler : ICommandHandler<CreateUserCommand
             return Result<UserSummary>.Fail("邮箱地址已存在。", "USER_EMAIL_CONFLICT");
         }
 
+        if (command.DepartmentId.HasValue)
+        {
+            bool departmentExists = await _dbContext.Departments.AnyAsync(
+                item => item.Id == command.DepartmentId.Value && item.IsActive && !item.IsDeleted,
+                cancellationToken);
+            if (!departmentExists)
+            {
+                return Result<UserSummary>.Fail("部门不存在或已禁用。", "DEPARTMENT_NOT_FOUND");
+            }
+        }
+
+        string? passwordSalt = null;
+        string? passwordHash = null;
+        if (!string.IsNullOrWhiteSpace(command.Password))
+        {
+            if (!PasswordPolicy.IsValid(command.Password, new AuthSecurityOptions()))
+            {
+                return Result<UserSummary>.Fail("密码强度不足。", "PASSWORD_WEAK");
+            }
+
+            passwordSalt = HashHelper.GenerateSalt(16);
+            passwordHash = HashHelper.HashPassword(command.Password, passwordSalt);
+        }
+
         DateTime utcNow = DateTime.UtcNow;
         UserAccount entity = new()
         {
             UserId = normalizedUserId,
             DisplayName = normalizedDisplayName,
             Email = normalizedEmail,
+            PhoneNumber = command.PhoneNumber?.Trim(),
+            AvatarUrl = command.AvatarUrl?.Trim(),
+            DepartmentId = command.DepartmentId,
             Roles = SerializeRoles(normalizedRoles),
             Status = UserStatus.Active,
+            PasswordHash = passwordHash,
+            PasswordSalt = passwordSalt,
             CreatedAt = utcNow,
             CreatedBy = "system"
         };
@@ -128,4 +160,6 @@ public sealed class CreateUserCommandHandler : ICommandHandler<CreateUserCommand
     {
         return string.Join(",", roles);
     }
+
+    
 }

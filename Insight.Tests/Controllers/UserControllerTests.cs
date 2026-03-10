@@ -122,7 +122,7 @@ public class UserControllerTests
             }
         };
 
-        var result = await controller.GetListAsync(true, CancellationToken.None);
+        var result = await controller.GetListAsync(true, null, null, CancellationToken.None);
 
         var ok = result.Should().BeOfType<OkObjectResult>().Subject;
         var response = ok.Value.Should().BeOfType<ApiResponse>().Subject;

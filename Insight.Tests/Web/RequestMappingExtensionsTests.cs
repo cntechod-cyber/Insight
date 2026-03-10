@@ -201,6 +201,45 @@ public class RequestMappingExtensionsTests
     }
 
     [Test]
+    public void Should_MapUnassignUserRoleCommand_When_RequestConverted()
+    {
+        UnassignUserRoleRequest request = new()
+        {
+            RoleName = "operator"
+        };
+
+        var command = request.ToCommand("u-009");
+
+        command.UserId.Should().Be("u-009");
+        command.RoleName.Should().Be("operator");
+    }
+
+    [Test]
+    public void Should_MapUpsertPermissionResourceCommand_When_RequestConverted()
+    {
+        UpsertPermissionResourceRequest request = new()
+        {
+            ResourceKey = "button:users.export",
+            Name = "users.export",
+            DisplayName = "导出",
+            ResourceType = Insight.Application.Modules.PermissionManagement.Enums.PermissionResourceType.Button,
+            Module = "UserManagement",
+            PermissionName = "users.export",
+            ParentResourceKey = "menu:users"
+        };
+
+        var command = request.ToCommand();
+
+        command.ResourceKey.Should().Be("button:users.export");
+        command.Name.Should().Be("users.export");
+        command.DisplayName.Should().Be("导出");
+        command.ResourceType.Should().Be(Insight.Application.Modules.PermissionManagement.Enums.PermissionResourceType.Button);
+        command.Module.Should().Be("UserManagement");
+        command.PermissionName.Should().Be("users.export");
+        command.ParentResourceKey.Should().Be("menu:users");
+    }
+
+    [Test]
     public void Should_MapRevokeRolePermissionCommand_When_RevokeRequestConverted()
     {
         RevokeRolePermissionRequest request = new()

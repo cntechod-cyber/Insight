@@ -50,7 +50,8 @@ public sealed class UpdateUserCommandHandler : ICommandHandler<UpdateUserCommand
             return Result<UserSummary>.Fail("用户标识不能为空。", "USER_ID_REQUIRED");
         }
 
-        if (command.DisplayName == null && command.Email == null && command.Roles == null)
+        if (command.DisplayName == null && command.Email == null && command.Roles == null
+            && command.PhoneNumber == null && command.AvatarUrl == null && command.DepartmentId == null)
         {
             return Result<UserSummary>.Fail("未提供任何可更新字段。", "USER_UPDATE_EMPTY");
         }
@@ -117,6 +118,33 @@ public sealed class UpdateUserCommandHandler : ICommandHandler<UpdateUserCommand
             }
 
             entity.Roles = SerializeRoles(normalizedRoles);
+        }
+
+        if (command.PhoneNumber != null)
+        {
+            entity.PhoneNumber = string.IsNullOrWhiteSpace(command.PhoneNumber)
+                ? null
+                : command.PhoneNumber.Trim();
+        }
+
+        if (command.AvatarUrl != null)
+        {
+            entity.AvatarUrl = string.IsNullOrWhiteSpace(command.AvatarUrl)
+                ? null
+                : command.AvatarUrl.Trim();
+        }
+
+        if (command.DepartmentId.HasValue)
+        {
+            bool departmentExists = await _dbContext.Departments.AnyAsync(
+                item => item.Id == command.DepartmentId.Value && item.IsActive && !item.IsDeleted,
+                cancellationToken);
+            if (!departmentExists)
+            {
+                return Result<UserSummary>.Fail("部门不存在或已禁用。", "DEPARTMENT_NOT_FOUND");
+            }
+
+            entity.DepartmentId = command.DepartmentId;
         }
 
         entity.UpdatedAt = DateTime.UtcNow;

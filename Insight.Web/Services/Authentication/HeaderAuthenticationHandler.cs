@@ -1,5 +1,9 @@
+using Insight.Infrastructure.Data;
+using Insight.Models.Enums;
+using Insight.Shared.Cryptography;
 using Insight.Web.Services.Options;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -13,6 +17,8 @@ namespace Insight.Web.Services.Authentication;
 /// </summary>
 public sealed class HeaderAuthenticationHandler : AuthenticationHandler<HeaderAuthenticationOptions>
 {
+    private readonly AppDbContext _dbContext;
+
     /// <summary>
     /// 初始化请求头认证处理器实例。
     /// </summary>
@@ -22,40 +28,48 @@ public sealed class HeaderAuthenticationHandler : AuthenticationHandler<HeaderAu
     public HeaderAuthenticationHandler(
         IOptionsMonitor<HeaderAuthenticationOptions> options,
         ILoggerFactory logger,
-        UrlEncoder encoder)
+        UrlEncoder encoder,
+        AppDbContext dbContext)
         : base(options, logger, encoder)
     {
+        _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
     }
 
     /// <summary>
     /// 执行当前请求的认证流程并返回认证结果。
     /// </summary>
     /// <returns>认证结果</returns>
-    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
+        if (Request.Headers.TryGetValue(Options.SessionTokenHeaderName, out var incomingSessionToken)
+            && !string.IsNullOrWhiteSpace(incomingSessionToken.ToString()))
+        {
+            return await AuthenticateBySessionAsync(incomingSessionToken.ToString());
+        }
+
         if (string.IsNullOrWhiteSpace(Options.ApiKey))
         {
-            return Task.FromResult(AuthenticateResult.Fail("authentication api key is not configured"));
+            return AuthenticateResult.Fail("authentication api key is not configured");
         }
 
         if (!Request.Headers.TryGetValue(Options.ApiKeyHeaderName, out var incomingApiKey))
         {
-            return Task.FromResult(AuthenticateResult.NoResult());
+            return AuthenticateResult.NoResult();
         }
 
         string incomingApiKeyValue = incomingApiKey.ToString();
         if (!IsApiKeyMatch(incomingApiKeyValue, Options.ApiKey))
         {
-            return Task.FromResult(AuthenticateResult.NoResult());
+            return AuthenticateResult.NoResult();
         }
 
         if (!Request.Headers.TryGetValue(Options.UserIdHeaderName, out var incomingUserId)
             || string.IsNullOrWhiteSpace(incomingUserId.ToString()))
         {
-            return Task.FromResult(AuthenticateResult.Fail("user id header is missing"));
+            return AuthenticateResult.Fail("user id header is missing");
         }
 
-        var claims = new List<Claim>
+        List<Claim> claims = new()
         {
             new("sub", incomingUserId.ToString()),
             new("user_id", incomingUserId.ToString()),
@@ -84,7 +98,7 @@ public sealed class HeaderAuthenticationHandler : AuthenticationHandler<HeaderAu
         var identity = new ClaimsIdentity(claims, HeaderAuthenticationOptions.SchemeName);
         var principal = new ClaimsPrincipal(identity);
         var ticket = new AuthenticationTicket(principal, HeaderAuthenticationOptions.SchemeName);
-        return Task.FromResult(AuthenticateResult.Success(ticket));
+        return AuthenticateResult.Success(ticket);
     }
 
     private static bool IsApiKeyMatch(string incomingApiKey, string expectedApiKey)
@@ -92,5 +106,57 @@ public sealed class HeaderAuthenticationHandler : AuthenticationHandler<HeaderAu
         byte[] incomingBytes = Encoding.UTF8.GetBytes(incomingApiKey);
         byte[] expectedBytes = Encoding.UTF8.GetBytes(expectedApiKey);
         return CryptographicOperations.FixedTimeEquals(incomingBytes, expectedBytes);
+    }
+
+    private async Task<AuthenticateResult> AuthenticateBySessionAsync(string rawToken)
+    {
+        string tokenHash = HashHelper.Sha256(rawToken);
+        DateTime now = DateTime.UtcNow;
+        var session = await _dbContext.UserSessions.AsNoTracking()
+            .FirstOrDefaultAsync(item => item.TokenHash == tokenHash && item.RevokedAtUtc == null && item.ExpiresAtUtc > now);
+        if (session == null)
+        {
+            return AuthenticateResult.Fail("session token is invalid");
+        }
+
+        var user = await _dbContext.UserAccounts.AsNoTracking()
+            .FirstOrDefaultAsync(item => item.UserId == session.UserId && !item.IsDeleted);
+        if (user == null || user.Status != UserStatus.Active)
+        {
+            return AuthenticateResult.Fail("user is invalid");
+        }
+
+        List<Claim> claims = new()
+        {
+            new("sub", user.UserId),
+            new("user_id", user.UserId),
+            new(ClaimTypes.NameIdentifier, user.UserId),
+            new("permission_version", session.SessionVersion)
+        };
+
+        foreach (string role in DeserializeRoles(user.Roles))
+        {
+            claims.Add(new Claim("role", role));
+            claims.Add(new Claim(ClaimTypes.Role, role));
+        }
+
+        var identity = new ClaimsIdentity(claims, HeaderAuthenticationOptions.SchemeName);
+        var principal = new ClaimsPrincipal(identity);
+        var ticket = new AuthenticationTicket(principal, HeaderAuthenticationOptions.SchemeName);
+        return AuthenticateResult.Success(ticket);
+    }
+
+    private static IReadOnlyCollection<string> DeserializeRoles(string serializedRoles)
+    {
+        if (string.IsNullOrWhiteSpace(serializedRoles))
+        {
+            return Array.Empty<string>();
+        }
+
+        return serializedRoles
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(role => !string.IsNullOrWhiteSpace(role))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
     }
 }

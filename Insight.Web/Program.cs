@@ -10,6 +10,7 @@ using OpenTelemetry.Trace;
 using Insight.Application.Behaviors;
 using Insight.Application.Extensions;
 using Insight.Application.Interfaces;
+using Insight.Application.Modules.Auth.Options;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Extensions;
 using Insight.Infrastructure.Options;
@@ -185,6 +186,8 @@ builder.Services.AddScoped<IRequestContextAccessor, HttpRequestContextAccessor>(
 builder.Services.AddScoped<IClientIpAccessor, HttpClientIpAccessor>();
 // 绑定 HTTP 头认证选项
 builder.Services.Configure<HeaderAuthenticationOptions>(builder.Configuration.GetSection(HeaderAuthenticationOptions.SectionName));
+builder.Services.Configure<AuthSecurityOptions>(builder.Configuration.GetSection("AuthSecurity"));
+builder.Services.Configure<SsoOptions>(builder.Configuration.GetSection("Sso"));
 builder.Services.AddSingleton<StartupSecurityConfigurationValidator>();
 // 添加 HTTP 头认证服务
 builder.Services

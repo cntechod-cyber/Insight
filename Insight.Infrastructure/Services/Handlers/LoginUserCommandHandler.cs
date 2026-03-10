@@ -1,0 +1,193 @@
+using Insight.Application.Interfaces;
+using Insight.Application.Modules.Auth.Commands;
+using Insight.Application.Modules.Auth.Models;
+using Insight.Application.Modules.Auth.Options;
+using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Services.Security;
+using Insight.Models.Entities;
+using Insight.Models.Enums;
+using Insight.Shared.Repositories.Interfaces;
+using Insight.Shared.Cryptography;
+using Insight.Shared.Results.Interfaces;
+using Insight.Shared.Results.Models;
+using Insight.Shared.UnitOfWork.Interfaces;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using System.Security.Cryptography;
+
+namespace Insight.Infrastructure.Services.Handlers;
+
+public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, LoginResult>
+{
+    private readonly AppDbContext _dbContext;
+    private readonly IUserPermissionSessionVersionStore _sessionVersionStore;
+    private readonly AuthSecurityOptions _options;
+    private readonly IRepository<UserAccount, int> _userRepository;
+    private readonly IRepository<UserSession, int> _sessionRepository;
+    private readonly IRepository<LoginChallenge, int> _challengeRepository;
+
+    public LoginUserCommandHandler(
+        AppDbContext dbContext,
+        IUnitOfWork unitOfWork,
+        IUserPermissionSessionVersionStore sessionVersionStore,
+        IOptions<AuthSecurityOptions>? options = null)
+    {
+        _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+        _sessionVersionStore = sessionVersionStore ?? throw new ArgumentNullException(nameof(sessionVersionStore));
+        _options = options?.Value ?? new AuthSecurityOptions();
+        var resolvedUnitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
+        _userRepository = resolvedUnitOfWork.GetRepository<UserAccount, int>();
+        _sessionRepository = resolvedUnitOfWork.GetRepository<UserSession, int>();
+        _challengeRepository = resolvedUnitOfWork.GetRepository<LoginChallenge, int>();
+    }
+
+    public async Task<IResult<LoginResult>> HandleAsync(LoginUserCommand command, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(command.UserId) || string.IsNullOrWhiteSpace(command.Password))
+        {
+            return Result<LoginResult>.Fail("账号或密码不能为空。", "LOGIN_REQUIRED");
+        }
+
+        string userId = command.UserId.Trim();
+        UserAccount? account = await _dbContext.UserAccounts.FirstOrDefaultAsync(
+            item => item.UserId == userId && !item.IsDeleted,
+            cancellationToken);
+        if (account == null)
+        {
+            return Result<LoginResult>.Fail("账号或密码错误。", "LOGIN_FAILED");
+        }
+
+        if (account.Status != UserStatus.Active)
+        {
+            return Result<LoginResult>.Fail("账号已禁用。", "USER_DISABLED");
+        }
+
+        DateTime now = DateTime.UtcNow;
+        if (account.LockedUntilUtc.HasValue && account.LockedUntilUtc.Value > now)
+        {
+            return Result<LoginResult>.Fail("账号已锁定。", "USER_LOCKED");
+        }
+
+        if (_options.RequireCaptchaAfterFailures > 0 && account.FailedLoginCount >= _options.RequireCaptchaAfterFailures)
+        {
+            if (!await ValidateChallengeAsync(account.UserId, command.CaptchaToken, command.CaptchaCode, cancellationToken))
+            {
+                return Result<LoginResult>.Fail("验证码无效。", "CAPTCHA_INVALID");
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(account.PasswordHash) || string.IsNullOrWhiteSpace(account.PasswordSalt))
+        {
+            return Result<LoginResult>.Fail("账号未设置密码。", "PASSWORD_NOT_SET");
+        }
+
+        bool passwordOk = HashHelper.VerifyPassword(command.Password, account.PasswordSalt, account.PasswordHash);
+        if (!passwordOk)
+        {
+            account.FailedLoginCount += 1;
+            if (account.FailedLoginCount >= _options.MaxFailedLoginAttempts)
+            {
+                account.LockedUntilUtc = now.AddMinutes(_options.LockoutMinutes);
+            }
+
+            account.UpdatedAt = now;
+            account.UpdatedBy = "system";
+            await _userRepository.UpdateAsync(account, cancellationToken);
+            return Result<LoginResult>.Fail("账号或密码错误。", "LOGIN_FAILED");
+        }
+
+        account.FailedLoginCount = 0;
+        account.LockedUntilUtc = null;
+        account.LastLoginAtUtc = now;
+        account.UpdatedAt = now;
+        account.UpdatedBy = "system";
+
+        if (!string.IsNullOrWhiteSpace(command.CaptchaToken))
+        {
+            await ConsumeChallengeAsync(account.UserId, command.CaptchaToken, cancellationToken);
+        }
+
+        string sessionVersion = await _sessionVersionStore.GetOrCreateAsync(userId, cancellationToken);
+        string token = CreateToken();
+        string tokenHash = HashHelper.Sha256(token);
+        UserSession session = new()
+        {
+            UserId = userId,
+            TokenHash = tokenHash,
+            TokenSalt = string.Empty,
+            SessionVersion = sessionVersion,
+            ExpiresAtUtc = now.AddHours(_options.SessionLifetimeHours),
+            UserAgent = command.UserAgent,
+            ClientIp = command.ClientIp,
+            CreatedAt = now,
+            CreatedBy = "system"
+        };
+        await _userRepository.UpdateAsync(account, cancellationToken);
+        await _sessionRepository.AddAsync(session, cancellationToken);
+
+        IReadOnlyCollection<string> roles = DeserializeRoles(account.Roles);
+        LoginResult result = new(userId, token, session.ExpiresAtUtc, roles, sessionVersion);
+        return Result<LoginResult>.Success(result);
+    }
+
+    private static string CreateToken()
+    {
+        byte[] bytes = RandomNumberGenerator.GetBytes(48);
+        return Convert.ToBase64String(bytes);
+    }
+
+    private static IReadOnlyCollection<string> DeserializeRoles(string serializedRoles)
+    {
+        if (string.IsNullOrWhiteSpace(serializedRoles))
+        {
+            return Array.Empty<string>();
+        }
+
+        return serializedRoles
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(role => !string.IsNullOrWhiteSpace(role))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
+    private async Task<bool> ValidateChallengeAsync(
+        string userId,
+        string? token,
+        string? code,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(code))
+        {
+            return false;
+        }
+
+        string tokenHash = HashHelper.Sha256(token.Trim());
+        string codeHash = HashHelper.Sha256(code.Trim());
+        DateTime now = DateTime.UtcNow;
+        LoginChallenge? challenge = await _dbContext.LoginChallenges.FirstOrDefaultAsync(
+            item => item.UserId == userId && item.TokenHash == tokenHash && item.ConsumedAtUtc == null,
+            cancellationToken);
+        if (challenge == null || challenge.ExpiresAtUtc <= now)
+        {
+            return false;
+        }
+
+        return string.Equals(challenge.CodeHash, codeHash, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task ConsumeChallengeAsync(string userId, string token, CancellationToken cancellationToken)
+    {
+        string tokenHash = HashHelper.Sha256(token.Trim());
+        DateTime now = DateTime.UtcNow;
+        List<LoginChallenge> challenges = await _dbContext.LoginChallenges
+            .Where(item => item.UserId == userId && item.TokenHash == tokenHash && item.ConsumedAtUtc == null)
+            .ToListAsync(cancellationToken);
+        foreach (LoginChallenge challenge in challenges)
+        {
+            challenge.ConsumedAtUtc = now;
+            challenge.UpdatedAt = now;
+            challenge.UpdatedBy = "system";
+            await _challengeRepository.UpdateAsync(challenge, cancellationToken);
+        }
+    }
+}

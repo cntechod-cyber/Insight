@@ -28,6 +28,14 @@ public sealed class CreateUserCommand : BaseCommand, IAuthenticatedRequest, IAut
     /// </summary>
     public IReadOnlyCollection<string> Roles { get; init; } = Array.Empty<string>();
 
+    public string? PhoneNumber { get; init; }
+
+    public string? AvatarUrl { get; init; }
+
+    public int? DepartmentId { get; init; }
+
+    public string? Password { get; init; }
+
     /// <summary>
     /// 是否要求认证。
     /// </summary>

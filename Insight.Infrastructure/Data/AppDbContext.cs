@@ -56,6 +56,14 @@ namespace Insight.Infrastructure.Data
         /// </summary>
         public DbSet<UserAccount> UserAccounts { get; set; } = null!;
 
+        public DbSet<UserSession> UserSessions { get; set; } = null!;
+
+        public DbSet<PasswordResetToken> PasswordResetTokens { get; set; } = null!;
+
+        public DbSet<Department> Departments { get; set; } = null!;
+
+        public DbSet<LoginChallenge> LoginChallenges { get; set; } = null!;
+
         /// <summary>
         /// 角色权限绑定集合。
         /// </summary>
@@ -161,11 +169,66 @@ namespace Insight.Infrastructure.Data
                 builder.Property(entity => entity.UserId).IsRequired().HasMaxLength(64);
                 builder.Property(entity => entity.DisplayName).IsRequired().HasMaxLength(128);
                 builder.Property(entity => entity.Email).IsRequired().HasMaxLength(256);
+                builder.Property(entity => entity.PhoneNumber).HasMaxLength(32);
+                builder.Property(entity => entity.AvatarUrl).HasMaxLength(512);
                 builder.Property(entity => entity.Roles).IsRequired().HasMaxLength(512);
+                builder.Property(entity => entity.PasswordHash).HasMaxLength(256);
+                builder.Property(entity => entity.PasswordSalt).HasMaxLength(128);
                 builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
                 builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
                 builder.HasIndex(entity => entity.UserId).IsUnique();
                 builder.HasIndex(entity => entity.Email).IsUnique();
+                builder.HasIndex(entity => entity.DepartmentId);
+            });
+
+            modelBuilder.Entity<UserSession>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.UserId).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.TokenHash).IsRequired().HasMaxLength(256);
+                builder.Property(entity => entity.TokenSalt).IsRequired().HasMaxLength(128);
+                builder.Property(entity => entity.SessionVersion).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.UserAgent).HasMaxLength(256);
+                builder.Property(entity => entity.ClientIp).HasMaxLength(64);
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.HasIndex(entity => entity.UserId);
+                builder.HasIndex(entity => entity.TokenHash).IsUnique();
+            });
+
+            modelBuilder.Entity<PasswordResetToken>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.UserId).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.TokenHash).IsRequired().HasMaxLength(256);
+                builder.Property(entity => entity.TokenSalt).IsRequired().HasMaxLength(128);
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.HasIndex(entity => entity.UserId);
+                builder.HasIndex(entity => entity.TokenHash).IsUnique();
+            });
+
+            modelBuilder.Entity<LoginChallenge>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.UserId).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.TokenHash).IsRequired().HasMaxLength(256);
+                builder.Property(entity => entity.CodeHash).IsRequired().HasMaxLength(256);
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.HasIndex(entity => entity.UserId);
+                builder.HasIndex(entity => entity.TokenHash).IsUnique();
+            });
+
+            modelBuilder.Entity<Department>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.DepartmentCode).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.Name).IsRequired().HasMaxLength(128);
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.HasIndex(entity => entity.DepartmentCode).IsUnique();
+                builder.HasIndex(entity => entity.ParentId);
             });
 
             modelBuilder.Entity<RolePermissionBinding>(builder =>

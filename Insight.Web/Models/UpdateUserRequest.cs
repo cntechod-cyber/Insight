@@ -19,4 +19,10 @@ public sealed class UpdateUserRequest
     /// 用户角色集合。
     /// </summary>
     public IReadOnlyCollection<string>? Roles { get; init; }
+
+    public string? PhoneNumber { get; init; }
+
+    public string? AvatarUrl { get; init; }
+
+    public int? DepartmentId { get; init; }
 }

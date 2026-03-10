@@ -133,6 +133,25 @@ public sealed class RoleController : ControllerBase
     }
 
     /// <summary>
+    /// 启用指定角色。
+    /// </summary>
+    /// <param name="roleName">目标角色名称。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>启用结果。</returns>
+    [HttpPost("{roleName}/enable")]
+    public async Task<IActionResult> EnableAsync([FromRoute] string roleName, CancellationToken cancellationToken)
+    {
+        EnableRoleCommand command = new()
+        {
+            RoleName = roleName
+        };
+        object result = await _commandBus.SendAsync<EnableRoleCommand, RoleSummary>(
+            command,
+            cancellationToken);
+        return this.ToCommandActionResult<RoleSummary>(result, "enable role failed");
+    }
+
+    /// <summary>
     /// 禁用指定角色。
     /// </summary>
     /// <param name="roleName">目标角色名称。</param>

@@ -28,6 +28,7 @@ public sealed class RevokeRolePermissionCommandHandler : ICommandHandler<RevokeR
     /// 模块权限注册表。
     /// </summary>
     private readonly IModulePermissionRegistry _modulePermissionRegistry;
+    private readonly IUserPermissionSessionVersionStore _sessionVersionStore;
 
     /// <summary>
     /// 初始化撤销角色权限命令处理器实例。
@@ -35,11 +36,16 @@ public sealed class RevokeRolePermissionCommandHandler : ICommandHandler<RevokeR
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="modulePermissionRegistry">模块权限注册表。</param>
-    public RevokeRolePermissionCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IModulePermissionRegistry modulePermissionRegistry)
+    public RevokeRolePermissionCommandHandler(
+        AppDbContext dbContext,
+        IUnitOfWork unitOfWork,
+        IModulePermissionRegistry modulePermissionRegistry,
+        IUserPermissionSessionVersionStore sessionVersionStore)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _bindingRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<RolePermissionBinding, int>();
         _modulePermissionRegistry = modulePermissionRegistry ?? throw new ArgumentNullException(nameof(modulePermissionRegistry));
+        _sessionVersionStore = sessionVersionStore ?? throw new ArgumentNullException(nameof(sessionVersionStore));
     }
 
     /// <summary>
@@ -105,8 +111,26 @@ public sealed class RevokeRolePermissionCommandHandler : ICommandHandler<RevokeR
             roleBindings.Where(item => item.Id != binding.Id).ToList(),
             cancellationToken);
 
+        await RefreshRoleSessionsAsync(normalizedRoleName, cancellationToken);
         return Result<RolePermissionSummary>.Success(
             new RolePermissionSummary(normalizedRoleName, permissions, DateTime.UtcNow));
+    }
+
+    private async Task RefreshRoleSessionsAsync(string roleName, CancellationToken cancellationToken)
+    {
+        List<string> userIds = await _dbContext.UserAccounts
+            .AsNoTracking()
+            .Where(user => !user.IsDeleted &&
+                           (user.Roles == roleName ||
+                            EF.Functions.Like(user.Roles, $"{roleName},%") ||
+                            EF.Functions.Like(user.Roles, $"%,{roleName},%") ||
+                            EF.Functions.Like(user.Roles, $"%,{roleName}")))
+            .Select(user => user.UserId)
+            .ToListAsync(cancellationToken);
+        foreach (string userId in userIds.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            await _sessionVersionStore.RefreshAsync(userId, cancellationToken);
+        }
     }
 
     private async Task<string[]> ResolvePermissionNamesAsync(

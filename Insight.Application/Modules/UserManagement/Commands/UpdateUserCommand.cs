@@ -28,6 +28,12 @@ public sealed class UpdateUserCommand : BaseCommand, IAuthenticatedRequest, IAut
     /// </summary>
     public IReadOnlyCollection<string>? Roles { get; init; }
 
+    public string? PhoneNumber { get; init; }
+
+    public string? AvatarUrl { get; init; }
+
+    public int? DepartmentId { get; init; }
+
     /// <summary>
     /// 获取一个值，指示当前请求是否需要认证。
     /// </summary>

@@ -84,6 +84,49 @@ public class PermissionControllerTests
         response.TraceId.Should().Be("trace-perm-revoke");
     }
 
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_UpsertResourceSucceeded()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<UpsertPermissionResourceCommand, PermissionResourceSummary>(
+                It.IsAny<UpsertPermissionResourceCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<PermissionResourceSummary>.Success(
+                new PermissionResourceSummary(
+                    "button:users.export",
+                    "users.export",
+                    "导出",
+                    PermissionResourceType.Button,
+                    "UserManagement",
+                    "users.export",
+                    "menu:users",
+                    DateTime.UtcNow)));
+        var controller = new PermissionController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-perm-resource" }
+            }
+        };
+
+        var result = await controller.UpsertResourceAsync(new UpsertPermissionResourceRequest
+        {
+            ResourceKey = "button:users.export",
+            Name = "users.export",
+            DisplayName = "导出",
+            ResourceType = PermissionResourceType.Button,
+            Module = "UserManagement",
+            PermissionName = "users.export",
+            ParentResourceKey = "menu:users"
+        }, CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-perm-resource");
+    }
+
     /// <summary>
     /// 测试批量授予角色权限成功时返回成功响应。
     /// </summary>
