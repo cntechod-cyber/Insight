@@ -152,6 +152,26 @@ public sealed class RoleController : ControllerBase
     }
 
     /// <summary>
+    /// 复制指定角色。
+    /// </summary>
+    /// <param name="roleName">源角色名称。</param>
+    /// <param name="request">复制角色请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>复制结果。</returns>
+    [HttpPost("{roleName}/copy")]
+    public async Task<IActionResult> CopyAsync(
+        [FromRoute] string roleName,
+        [FromBody] CopyRoleRequest request,
+        CancellationToken cancellationToken)
+    {
+        CopyRoleCommand command = request.ToCommand(roleName);
+        object result = await _commandBus.SendAsync<CopyRoleCommand, RoleSummary>(
+            command,
+            cancellationToken);
+        return this.ToCommandActionResult<RoleSummary>(result, "copy role failed");
+    }
+
+    /// <summary>
     /// 删除指定角色。
     /// </summary>
     /// <param name="roleName">目标角色名称。</param>

@@ -1,11 +1,13 @@
 using FluentAssertions;
 using Insight.Application.Interfaces;
+using Insight.Application.Modules.RoleManagement.Commands;
 using Insight.Application.Modules.RoleManagement.Models;
 using Insight.Application.Modules.RoleManagement.Queries;
 using Insight.Shared.Pagination.Interfaces;
 using Insight.Shared.Pagination.Models;
 using Insight.Shared.Results.Models;
 using Insight.Web.Controllers;
+using Insight.Web.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -89,5 +91,35 @@ public class RoleControllerTests
         var response = ok.Value.Should().BeOfType<ApiResponse>().Subject;
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-role-users");
+    }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_RoleCopied()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<CopyRoleCommand, RoleSummary>(
+                It.IsAny<CopyRoleCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<RoleSummary>.Success(
+                new RoleSummary("admin-copy", "Active", "复制角色", DateTime.UtcNow)));
+        var controller = new RoleController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-role-copy" }
+            }
+        };
+
+        var result = await controller.CopyAsync("admin", new CopyRoleRequest
+        {
+            NewRoleName = "admin-copy",
+            Description = "复制角色"
+        }, CancellationToken.None);
+
+        var ok = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = ok.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-role-copy");
     }
 }

@@ -73,6 +73,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITransactionManager, TransactionManager>();
         services.AddScoped<IAdminKeyService, AdminKeyService>();
         services.AddScoped<IRolePermissionChecker, RolePermissionChecker>();
+        services.AddScoped<IUserPermissionSessionVersionStore, UserPermissionSessionVersionStore>();
         services.AddSingleton<IRolePermissionSeedStatusStore, RolePermissionSeedStatusStore>();
         services.AddScoped<RolePermissionSeedInitializer>();
         services.AddSingleton<IFailureCounter, InMemoryFailureCounter>();

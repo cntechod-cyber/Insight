@@ -1,4 +1,6 @@
 using Insight.Application.Interfaces;
+using Insight.Application.Models;
+using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
 using Insight.Shared.Repositories.Interfaces;
@@ -24,6 +26,7 @@ public sealed class RolePermissionSeedInitializer
     /// </summary>
     private readonly IRepository<RolePermissionBinding, int> _rolePermissionRepository;
     private readonly IRepository<RoleDefinition, int> _roleRepository;
+    private readonly IRepository<PermissionResource, int> _permissionResourceRepository;
 
     /// <summary>
     /// 工作单元。
@@ -62,6 +65,7 @@ public sealed class RolePermissionSeedInitializer
         _statusStore = statusStore ?? throw new ArgumentNullException(nameof(statusStore));
         _rolePermissionRepository = _unitOfWork.GetRepository<RolePermissionBinding, int>();
         _roleRepository = _unitOfWork.GetRepository<RoleDefinition, int>();
+        _permissionResourceRepository = _unitOfWork.GetRepository<PermissionResource, int>();
     }
 
     /// <summary>
@@ -72,8 +76,12 @@ public sealed class RolePermissionSeedInitializer
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
         var stopwatch = Stopwatch.StartNew();
-        IReadOnlyCollection<string> allPermissions = _modulePermissionRegistry
+        IReadOnlyCollection<PermissionDefinition> permissionDefinitions = _modulePermissionRegistry
             .GetAll()
+            .GroupBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First())
+            .ToArray();
+        IReadOnlyCollection<string> allPermissions = permissionDefinitions
             .Select(item => item.Name)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
@@ -92,6 +100,7 @@ public sealed class RolePermissionSeedInitializer
 
         int addedCount = 0;
         int roleAddedCount = 0;
+        int permissionResourceChangedCount = 0;
         DateTime utcNow = DateTime.UtcNow;
         HashSet<string> roleNames = targetBindings.Keys
             .Concat(new[] { "user" })
@@ -138,11 +147,21 @@ public sealed class RolePermissionSeedInitializer
             }
         }
 
-        if (addedCount > 0 || roleAddedCount > 0)
+        permissionResourceChangedCount = await SeedPermissionResourcesAsync(
+            permissionDefinitions,
+            utcNow,
+            cancellationToken);
+
+        if (addedCount > 0 || roleAddedCount > 0 || permissionResourceChangedCount > 0)
         {
             await _unitOfWork.CommitAsync(cancellationToken);
             stopwatch.Stop();
-            _logger.LogInformation("角色权限初始化完成，新增绑定 {AddedCount} 条，耗时 {DurationMs}ms。", addedCount, stopwatch.ElapsedMilliseconds);
+            _logger.LogInformation(
+                "角色权限初始化完成，新增绑定 {AddedCount} 条，新增角色 {RoleAddedCount} 个，权限资源变更 {PermissionResourceChangedCount} 条，耗时 {DurationMs}ms。",
+                addedCount,
+                roleAddedCount,
+                permissionResourceChangedCount,
+                stopwatch.ElapsedMilliseconds);
             _statusStore.Report("seeded", addedCount, "ok", stopwatch.ElapsedMilliseconds);
             return;
         }
@@ -161,5 +180,132 @@ public sealed class RolePermissionSeedInitializer
                 .ToHashSet(StringComparer.OrdinalIgnoreCase)
         };
         return mappings;
+    }
+
+    private async Task<int> SeedPermissionResourcesAsync(
+        IReadOnlyCollection<PermissionDefinition> definitions,
+        DateTime utcNow,
+        CancellationToken cancellationToken)
+    {
+        int changedCount = 0;
+        Dictionary<string, PermissionResource> existingByKey = (await _dbContext.PermissionResources
+            .Where(item => !item.IsDeleted)
+            .ToListAsync(cancellationToken))
+            .ToDictionary(item => item.ResourceKey, StringComparer.OrdinalIgnoreCase);
+        List<IGrouping<string, PermissionDefinition>> moduleGroups = definitions
+            .GroupBy(item => item.Module ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        Dictionary<string, PermissionResource> moduleResources = new(StringComparer.OrdinalIgnoreCase);
+        foreach (IGrouping<string, PermissionDefinition> moduleGroup in moduleGroups)
+        {
+            string moduleName = moduleGroup.Key;
+            string moduleKey = $"module:{moduleName}";
+            (PermissionResource moduleResource, bool moduleChanged) = await GetOrCreateResourceAsync(
+                existingByKey,
+                moduleKey,
+                moduleName,
+                moduleName,
+                (int)PermissionResourceType.Menu,
+                moduleName,
+                null,
+                null,
+                utcNow,
+                cancellationToken);
+            if (moduleChanged)
+            {
+                changedCount++;
+            }
+            moduleResources[moduleName] = moduleResource;
+        }
+
+        if (moduleResources.Values.Any(item => item.Id == 0))
+        {
+            await _unitOfWork.CommitAsync(cancellationToken);
+        }
+
+        foreach (IGrouping<string, PermissionDefinition> moduleGroup in moduleGroups)
+        {
+            string moduleName = moduleGroup.Key;
+            foreach (PermissionDefinition definition in moduleGroup
+                         .OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                string permissionKey = $"permission:{definition.Name}";
+                int? parentId = moduleResources.TryGetValue(moduleName, out PermissionResource? parentResource)
+                    && parentResource.Id > 0
+                    ? parentResource.Id
+                    : null;
+                var (_, permissionChanged) = await GetOrCreateResourceAsync(
+                    existingByKey,
+                    permissionKey,
+                    definition.Name,
+                    definition.Description,
+                    (int)PermissionResourceType.Api,
+                    moduleName,
+                    definition.Name,
+                    parentId,
+                    utcNow,
+                    cancellationToken);
+                if (permissionChanged)
+                {
+                    changedCount++;
+                }
+            }
+        }
+
+        return changedCount;
+    }
+
+    private async Task<(PermissionResource Resource, bool Changed)> GetOrCreateResourceAsync(
+        Dictionary<string, PermissionResource> existingByKey,
+        string resourceKey,
+        string name,
+        string displayName,
+        int resourceType,
+        string module,
+        string? permissionName,
+        int? parentId,
+        DateTime utcNow,
+        CancellationToken cancellationToken)
+    {
+        if (existingByKey.TryGetValue(resourceKey, out PermissionResource? existing))
+        {
+            bool changed = false;
+            if (!string.Equals(existing.Name, name, StringComparison.Ordinal)
+                || !string.Equals(existing.DisplayName, displayName, StringComparison.Ordinal)
+                || existing.ResourceType != resourceType
+                || !string.Equals(existing.Module, module, StringComparison.Ordinal)
+                || !string.Equals(existing.PermissionName, permissionName, StringComparison.Ordinal)
+                || existing.ParentId != parentId)
+            {
+                existing.Name = name;
+                existing.DisplayName = displayName;
+                existing.ResourceType = resourceType;
+                existing.Module = module;
+                existing.PermissionName = permissionName;
+                existing.ParentId = parentId;
+                existing.UpdatedAt = utcNow;
+                existing.UpdatedBy = "seed";
+                changed = true;
+            }
+
+            return (existing, changed);
+        }
+
+        PermissionResource created = new()
+        {
+            ResourceKey = resourceKey,
+            Name = name,
+            DisplayName = displayName,
+            ResourceType = resourceType,
+            Module = module,
+            PermissionName = permissionName,
+            ParentId = parentId,
+            CreatedAt = utcNow,
+            CreatedBy = "seed"
+        };
+        await _permissionResourceRepository.AddAsync(created, cancellationToken);
+        existingByKey[resourceKey] = created;
+        return (created, true);
     }
 }

@@ -75,6 +75,7 @@ public class HttpRequestContextAccessorTests
         nullAccessor.TraceId.Should().BeEmpty();
         nullAccessor.UserId.Should().BeNull();
         nullAccessor.Roles.Should().BeEmpty();
+        nullAccessor.SessionPermissionVersion.Should().BeNull();
         nullAccessor.IsAuthenticated.Should().BeFalse();
     }
 
@@ -107,6 +108,30 @@ public class HttpRequestContextAccessorTests
         var accessor = new HttpRequestContextAccessor(new HttpContextAccessor { HttpContext = context });
 
         accessor.Roles.Should().BeEmpty();
+    }
+
+    [Test]
+    public void Should_ReadSessionPermissionVersionFromClaimBeforeHeader()
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Headers["X-Permission-Version"] = "header-version";
+        context.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim("permission_version", "claim-version")
+        }, "header-auth"));
+        var accessor = new HttpRequestContextAccessor(new HttpContextAccessor { HttpContext = context });
+
+        accessor.SessionPermissionVersion.Should().Be("claim-version");
+    }
+
+    [Test]
+    public void Should_FallbackSessionPermissionVersionToHeader_When_ClaimMissing()
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Headers["X-Permission-Version"] = "header-version";
+        var accessor = new HttpRequestContextAccessor(new HttpContextAccessor { HttpContext = context });
+
+        accessor.SessionPermissionVersion.Should().Be("header-version");
     }
 
     [Test]

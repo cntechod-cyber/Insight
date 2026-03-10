@@ -2,6 +2,7 @@ using FluentAssertions;
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Modules.PermissionManagement.Commands;
+using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Application.Modules.PermissionManagement.Models;
 using Insight.Application.Modules.PermissionManagement.Queries;
 using Insight.Shared.Results.Models;
@@ -84,6 +85,71 @@ public class PermissionControllerTests
     }
 
     /// <summary>
+    /// 测试批量授予角色权限成功时返回成功响应。
+    /// </summary>
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_BatchGrantSucceeded()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<BatchGrantRolePermissionsCommand, RolePermissionSummary>(
+                It.IsAny<BatchGrantRolePermissionsCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<RolePermissionSummary>.Success(
+                new RolePermissionSummary("admin", new[] { "users.read", "roles.read" }, DateTime.UtcNow)));
+        var controller = new PermissionController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-perm-batch" }
+            }
+        };
+
+        var result = await controller.BatchGrantAsync("admin", new BatchGrantRolePermissionsRequest
+        {
+            PermissionNames = new[] { "users.read", "roles.read" }
+        }, CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-perm-batch");
+    }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_RefreshSucceeded()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<RefreshUserPermissionsCommand, UserEffectivePermissionSummary>(
+                It.IsAny<RefreshUserPermissionsCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<UserEffectivePermissionSummary>.Success(
+                new UserEffectivePermissionSummary(
+                    "u-1",
+                    new[] { "admin" },
+                    new[] { "users.read", "roles.read" },
+                    DateTime.UtcNow)));
+        var controller = new PermissionController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-perm-refresh" }
+            }
+        };
+
+        var result = await controller.RefreshAsync(new RefreshUserPermissionsRequest
+        {
+            UserId = "u-1"
+        }, CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-perm-refresh");
+    }
+
+    /// <summary>
     /// 测试查询权限目录成功时返回成功响应。
     /// </summary>
     [Test]
@@ -112,6 +178,47 @@ public class PermissionControllerTests
         var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-perm-catalog");
+    }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_PermissionTreeQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetPermissionTreeQuery, IReadOnlyList<PermissionTreeNode>>(
+                It.IsAny<GetPermissionTreeQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[]
+            {
+                new PermissionTreeNode(
+                    "module:PermissionManagement",
+                    "PermissionManagement",
+                    "PermissionManagement",
+                    PermissionResourceType.Menu,
+                    new[]
+                    {
+                        new PermissionTreeNode(
+                            "permission:permissions.read",
+                            "permissions.read",
+                            "读取权限配置",
+                            PermissionResourceType.Api,
+                            Array.Empty<PermissionTreeNode>())
+                    })
+            });
+        var controller = new PermissionController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-perm-tree" }
+            }
+        };
+
+        var result = await controller.GetTreeAsync(CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-perm-tree");
     }
 
     [Test]

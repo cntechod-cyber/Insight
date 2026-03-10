@@ -44,6 +44,8 @@ public class RolePermissionSeedInitializerTests
         context.RolePermissionBindings.Should().Contain(item => item.RoleName == "admin" && item.PermissionName == "users.create");
         context.RolePermissionBindings.Should().Contain(item => item.RoleName == "operator" && item.PermissionName == "users.read");
         context.RolePermissionBindings.Should().NotContain(item => item.RoleName == "operator" && item.PermissionName == "users.create");
+        context.PermissionResources.Should().Contain(item => item.ResourceKey == "module:PermissionManagement");
+        context.PermissionResources.Should().Contain(item => item.ResourceKey == "permission:permissions.grant");
     }
 
     /// <summary>
@@ -75,6 +77,12 @@ public class RolePermissionSeedInitializerTests
             .Distinct()
             .CountAsync();
         totalCount.Should().Be(distinctCount);
+        int totalResourceCount = await context.PermissionResources.CountAsync();
+        int distinctResourceCount = await context.PermissionResources
+            .Select(item => item.ResourceKey)
+            .Distinct()
+            .CountAsync();
+        totalResourceCount.Should().Be(distinctResourceCount);
     }
 
     [Test]

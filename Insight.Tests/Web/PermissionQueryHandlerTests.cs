@@ -1,4 +1,6 @@
 using FluentAssertions;
+using Insight.Application.Modules.PermissionManagement.Enums;
+using Insight.Application.Modules.PermissionManagement.Models;
 using Insight.Application.Modules.PermissionManagement.Queries;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services.Handlers;
@@ -34,7 +36,9 @@ public class PermissionQueryHandlerTests
         await context.SaveChangesAsync();
         var handler = new GetRolePermissionsQueryHandler(context);
 
-        var result = await handler.HandleAsync(new GetRolePermissionsQuery { RoleName = "operator" }, CancellationToken.None);
+        var result = await handler.HandleAsync(
+            new GetRolePermissionsQuery { RoleName = "operator" },
+            CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().NotBeNull();
@@ -48,7 +52,8 @@ public class PermissionQueryHandlerTests
     public async Task Should_ReturnPermissionCatalog_When_ScannerProvidesDefinitions()
     {
         var handler = new GetPermissionCatalogQueryHandler(
-            new global::Insight.Application.Services.ModulePermissionRegistry(new global::Insight.Application.Services.ModulePermissionScanner()));
+            new global::Insight.Application.Services.ModulePermissionRegistry(
+                new global::Insight.Application.Services.ModulePermissionScanner()));
 
         var result = await handler.HandleAsync(new GetPermissionCatalogQuery(), CancellationToken.None);
 
@@ -56,5 +61,78 @@ public class PermissionQueryHandlerTests
         result.Value.Should().NotBeNull();
         result.Value!.Should().Contain(item => item.Name == "users.read");
         result.Value.Should().Contain(item => item.Name == "permissions.grant");
+    }
+
+    /// <summary>
+    /// 测试扫描器可返回权限树定义。
+    /// </summary>
+    [Test]
+    public async Task Should_ReturnPermissionTree_When_ScannerProvidesDefinitions()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase("get-permission-tree-scanner")
+            .Options;
+        await using var context = new AppDbContext(options);
+        var handler = new GetPermissionTreeQueryHandler(
+            context,
+            new global::Insight.Application.Services.ModulePermissionRegistry(
+                new global::Insight.Application.Services.ModulePermissionScanner()));
+
+        var result = await handler.HandleAsync(new GetPermissionTreeQuery(), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().NotBeNull();
+        IReadOnlyList<PermissionTreeNode> tree = result.Value!;
+        tree.Should().NotBeEmpty();
+        tree.Should().Contain(item => item.ResourceType == PermissionResourceType.Menu);
+        tree.SelectMany(item => item.Children)
+            .Should()
+            .Contain(item => item.ResourceType == PermissionResourceType.Api);
+    }
+
+    [Test]
+    public async Task Should_ReturnPermissionTreeFromResources_When_ResourcesExist()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase("get-permission-tree-resources")
+            .Options;
+        await using var context = new AppDbContext(options);
+        PermissionResource moduleResource = new()
+        {
+            ResourceKey = "module:UserManagement",
+            Name = "UserManagement",
+            DisplayName = "UserManagement",
+            ResourceType = (int)PermissionResourceType.Menu,
+            Module = "UserManagement",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        };
+        context.PermissionResources.Add(moduleResource);
+        await context.SaveChangesAsync();
+        context.PermissionResources.Add(new PermissionResource
+        {
+            ResourceKey = "permission:users.read",
+            Name = "users.read",
+            DisplayName = "读取用户",
+            ResourceType = (int)PermissionResourceType.Api,
+            Module = "UserManagement",
+            PermissionName = "users.read",
+            ParentId = moduleResource.Id,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var handler = new GetPermissionTreeQueryHandler(
+            context,
+            new global::Insight.Application.Services.ModulePermissionRegistry(
+                new global::Insight.Application.Services.ModulePermissionScanner()));
+
+        var result = await handler.HandleAsync(new GetPermissionTreeQuery(), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().NotBeNull();
+        IReadOnlyList<PermissionTreeNode> tree = result.Value!;
+        tree.Should().ContainSingle(item => item.Id == "module:UserManagement");
+        tree.Single().Children.Should().ContainSingle(item => item.Id == "permission:users.read");
     }
 }

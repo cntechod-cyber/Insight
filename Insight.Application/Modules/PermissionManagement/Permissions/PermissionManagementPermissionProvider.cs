@@ -18,7 +18,8 @@ public sealed class PermissionManagementPermissionProvider : IModulePermissionPr
         [
             new PermissionDefinition("permissions.read", "读取权限配置", "PermissionManagement"),
             new PermissionDefinition("permissions.grant", "授予角色权限", "PermissionManagement"),
-            new PermissionDefinition("permissions.revoke", "撤销角色权限", "PermissionManagement")
+            new PermissionDefinition("permissions.revoke", "撤销角色权限", "PermissionManagement"),
+            new PermissionDefinition("permissions.refresh", "刷新用户权限", "PermissionManagement")
         ];
     }
 }

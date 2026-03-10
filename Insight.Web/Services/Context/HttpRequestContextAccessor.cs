@@ -36,13 +36,16 @@ public class HttpRequestContextAccessor : IRequestContextAccessor
                 return null;
             }
 
-            string? userIdFromClaim = context.User?.FindFirst("sub")?.Value ?? context.User?.FindFirst("user_id")?.Value;
+            string? userIdFromClaim = context.User?.FindFirst("sub")?.Value ??
+                context.User?.FindFirst("user_id")?.Value;
             if (!string.IsNullOrWhiteSpace(userIdFromClaim))
             {
                 return userIdFromClaim;
             }
 
-            return context.Request.Headers.TryGetValue("X-User-Id", out var value) ? value.ToString() : null;
+            return context.Request.Headers.TryGetValue("X-User-Id", out var value)
+                ? value.ToString()
+                : null;
         }
     }
 
@@ -64,7 +67,10 @@ public class HttpRequestContextAccessor : IRequestContextAccessor
                 .Select(c => c.Value) ?? Array.Empty<string>();
             if (claimRoles.Any())
             {
-                return claimRoles.Where(r => !string.IsNullOrWhiteSpace(r)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                return claimRoles
+                    .Where(r => !string.IsNullOrWhiteSpace(r))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
             }
 
             if (!context.Request.Headers.TryGetValue("X-User-Roles", out var header))
@@ -77,6 +83,31 @@ public class HttpRequestContextAccessor : IRequestContextAccessor
                 .Where(role => !string.IsNullOrWhiteSpace(role))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
+        }
+    }
+
+    /// <summary>
+    /// 当前请求的权限会话版本。
+    /// </summary>
+    public string? SessionPermissionVersion
+    {
+        get
+        {
+            HttpContext? context = _httpContextAccessor.HttpContext;
+            if (context == null)
+            {
+                return null;
+            }
+
+            string? versionFromClaim = context.User?.FindFirst("permission_version")?.Value;
+            if (!string.IsNullOrWhiteSpace(versionFromClaim))
+            {
+                return versionFromClaim;
+            }
+
+            return context.Request.Headers.TryGetValue("X-Permission-Version", out var value)
+                ? value.ToString()
+                : null;
         }
     }
 

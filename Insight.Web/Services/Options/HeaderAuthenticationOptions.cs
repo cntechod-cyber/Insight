@@ -33,6 +33,11 @@ public sealed class HeaderAuthenticationOptions : AuthenticationSchemeOptions
     public string UserRolesHeaderName { get; set; } = "X-User-Roles";
 
     /// <summary>
+    /// 权限会话版本请求头名称。
+    /// </summary>
+    public string PermissionVersionHeaderName { get; set; } = "X-Permission-Version";
+
+    /// <summary>
     /// 服务端认证密钥。
     /// </summary>
     public string ApiKey { get; set; } = string.Empty;

@@ -78,6 +78,47 @@ public sealed class PermissionController : ControllerBase
     }
 
     /// <summary>
+    /// 批量授予角色权限。
+    /// </summary>
+    /// <param name="roleName">角色名称。</param>
+    /// <param name="request">批量授予角色权限请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>授予结果。</returns>
+    [HttpPost("roles/{roleName}/batch")]
+    public async Task<IActionResult> BatchGrantAsync(
+        [FromRoute] string roleName,
+        [FromBody] BatchGrantRolePermissionsRequest request,
+        CancellationToken cancellationToken)
+    {
+        BatchGrantRolePermissionsCommand command = request.ToCommand(roleName);
+        object result = await _commandBus.SendAsync<BatchGrantRolePermissionsCommand, RolePermissionSummary>(
+            command,
+            cancellationToken);
+        return this.ToCommandActionResult<RolePermissionSummary>(
+            result,
+            "batch grant permission failed");
+    }
+
+    /// <summary>
+    /// 刷新用户权限。
+    /// </summary>
+    /// <param name="request">刷新用户权限请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>刷新结果。</returns>
+    [HttpPost("refresh")]
+    public async Task<IActionResult> RefreshAsync(
+        [FromBody] RefreshUserPermissionsRequest request,
+        CancellationToken cancellationToken)
+    {
+        object result = await _commandBus.SendAsync<RefreshUserPermissionsCommand, UserEffectivePermissionSummary>(
+            request.ToCommand(),
+            cancellationToken);
+        return this.ToCommandActionResult<UserEffectivePermissionSummary>(
+            result,
+            "refresh user permissions failed");
+    }
+
+    /// <summary>
     /// 查询权限目录。
     /// </summary>
     /// <param name="cancellationToken">取消令牌。</param>
@@ -91,6 +132,22 @@ public sealed class PermissionController : ControllerBase
             new GetPermissionCatalogQuery(),
             cancellationToken);
         return this.OkApiResponse(catalog);
+    }
+
+    /// <summary>
+    /// 查询权限树。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>权限树。</returns>
+    [HttpGet("tree")]
+    public async Task<IActionResult> GetTreeAsync(CancellationToken cancellationToken)
+    {
+        IReadOnlyList<PermissionTreeNode>? tree = await _queryBus.SendAsync<
+            GetPermissionTreeQuery,
+            IReadOnlyList<PermissionTreeNode>>(
+            new GetPermissionTreeQuery(),
+            cancellationToken);
+        return this.OkApiResponse(tree);
     }
 
     /// <summary>

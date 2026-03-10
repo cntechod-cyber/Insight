@@ -86,6 +86,7 @@ public class HeaderAuthenticationHandlerTests
         context.Request.Headers["X-Auth-Key"] = "expected-key";
         context.Request.Headers["X-User-Id"] = "user-001";
         context.Request.Headers["X-User-Roles"] = "admin, Admin,ops";
+        context.Request.Headers["X-Permission-Version"] = "pv-1";
         HeaderAuthenticationHandler handler = CreateHandler(new HeaderAuthenticationOptions
         {
             ApiKey = "expected-key"
@@ -99,17 +100,32 @@ public class HeaderAuthenticationHandlerTests
         principal.FindFirstValue("sub").Should().Be("user-001");
         principal.FindFirstValue("user_id").Should().Be("user-001");
         principal.FindFirstValue(ClaimTypes.NameIdentifier).Should().Be("user-001");
-        principal.Claims.Where(c => c.Type == "role").Select(c => c.Value).Should().BeEquivalentTo(new[] { "admin", "ops" });
-        principal.Claims.Where(c => c.Type == ClaimTypes.Role).Select(c => c.Value).Should().BeEquivalentTo(new[] { "admin", "ops" });
+        principal.Claims.Where(c => c.Type == "role")
+            .Select(c => c.Value)
+            .Should()
+            .BeEquivalentTo(new[] { "admin", "ops" });
+        principal.Claims.Where(c => c.Type == ClaimTypes.Role)
+            .Select(c => c.Value)
+            .Should()
+            .BeEquivalentTo(new[] { "admin", "ops" });
+        principal.FindFirstValue("permission_version").Should().Be("pv-1");
     }
 
-    private static HeaderAuthenticationHandler CreateHandler(HeaderAuthenticationOptions options, HttpContext context)
+    private static HeaderAuthenticationHandler CreateHandler(
+        HeaderAuthenticationOptions options,
+        HttpContext context)
     {
         var monitor = new Mock<IOptionsMonitor<HeaderAuthenticationOptions>>();
         monitor.Setup(x => x.CurrentValue).Returns(options);
         monitor.Setup(x => x.Get(It.IsAny<string>())).Returns(options);
-        var handler = new HeaderAuthenticationHandler(monitor.Object, NullLoggerFactory.Instance, UrlEncoder.Default);
-        var scheme = new AuthenticationScheme(HeaderAuthenticationOptions.SchemeName, null, typeof(HeaderAuthenticationHandler));
+        var handler = new HeaderAuthenticationHandler(
+            monitor.Object,
+            NullLoggerFactory.Instance,
+            UrlEncoder.Default);
+        var scheme = new AuthenticationScheme(
+            HeaderAuthenticationOptions.SchemeName,
+            null,
+            typeof(HeaderAuthenticationHandler));
         handler.InitializeAsync(scheme, context).GetAwaiter().GetResult();
         return handler;
     }

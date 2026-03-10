@@ -1,0 +1,34 @@
+using Insight.Application.Commands;
+using Insight.Application.Interfaces;
+
+namespace Insight.Application.Modules.PermissionManagement.Commands;
+
+/// <summary>
+/// 刷新用户权限命令。
+/// </summary>
+public sealed class RefreshUserPermissionsCommand :
+    BaseCommand,
+    IAuthenticatedRequest,
+    IAuthorizedRequest,
+    IRequiredPermissionRequest
+{
+    /// <summary>
+    /// 用户标识。
+    /// </summary>
+    public string UserId { get; init; } = string.Empty;
+
+    /// <summary>
+    /// 获取一个值，指示当前请求是否需要认证。
+    /// </summary>
+    public bool RequireAuthentication => true;
+
+    /// <summary>
+    /// 获取执行请求所需角色集合。
+    /// </summary>
+    public IReadOnlyCollection<string> RequiredRoles { get; } = Array.Empty<string>();
+
+    /// <summary>
+    /// 获取执行请求所需权限集合。
+    /// </summary>
+    public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "permissions.refresh" };
+}

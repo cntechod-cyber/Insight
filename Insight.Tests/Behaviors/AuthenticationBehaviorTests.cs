@@ -47,6 +47,7 @@ public class AuthenticationBehaviorTests
         var contextAccessor = new Mock<IRequestContextAccessor>();
         contextAccessor.SetupGet(x => x.IsAuthenticated).Returns(true);
         contextAccessor.SetupGet(x => x.UserId).Returns((string?)null);
+        contextAccessor.SetupGet(x => x.SessionPermissionVersion).Returns((string?)null);
         var behavior = new AuthenticationBehavior<IAuthenticatedRequest, string>(logger.Object, contextAccessor.Object);
         var request = new Mock<IAuthenticatedRequest>();
         request.SetupGet(x => x.RequireAuthentication).Returns(true);
@@ -64,6 +65,7 @@ public class AuthenticationBehaviorTests
         var contextAccessor = new Mock<IRequestContextAccessor>();
         contextAccessor.SetupGet(x => x.IsAuthenticated).Returns(false);
         contextAccessor.SetupGet(x => x.UserId).Returns("user-1");
+        contextAccessor.SetupGet(x => x.SessionPermissionVersion).Returns((string?)null);
         var behavior = new AuthenticationBehavior<IAuthenticatedRequest, string>(logger.Object, contextAccessor.Object);
         var request = new Mock<IAuthenticatedRequest>();
         request.SetupGet(x => x.RequireAuthentication).Returns(true);
@@ -72,5 +74,52 @@ public class AuthenticationBehaviorTests
         var action = async () => await behavior.Handle(request.Object, next, CancellationToken.None);
 
         await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+    }
+
+    [Test]
+    public async Task Should_ThrowException_When_SessionPermissionVersionStale()
+    {
+        var logger = new Mock<ILogger<AuthenticationBehavior<IAuthenticatedRequest, string>>>();
+        var contextAccessor = new Mock<IRequestContextAccessor>();
+        contextAccessor.SetupGet(x => x.IsAuthenticated).Returns(true);
+        contextAccessor.SetupGet(x => x.UserId).Returns("user-1");
+        contextAccessor.SetupGet(x => x.SessionPermissionVersion).Returns("v-old");
+        var store = new Mock<IUserPermissionSessionVersionStore>();
+        store.Setup(x => x.GetOrCreateAsync("user-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync("v-new");
+        var behavior = new AuthenticationBehavior<IAuthenticatedRequest, string>(
+            logger.Object,
+            contextAccessor.Object,
+            store.Object);
+        var request = new Mock<IAuthenticatedRequest>();
+        request.SetupGet(x => x.RequireAuthentication).Returns(true);
+
+        RequestHandlerDelegate<string> next = () => Task.FromResult("ok");
+        var action = async () => await behavior.Handle(request.Object, next, CancellationToken.None);
+
+        await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+    }
+
+    [Test]
+    public async Task Should_InvokeNext_When_SessionPermissionVersionMatched()
+    {
+        var logger = new Mock<ILogger<AuthenticationBehavior<IAuthenticatedRequest, string>>>();
+        var contextAccessor = new Mock<IRequestContextAccessor>();
+        contextAccessor.SetupGet(x => x.IsAuthenticated).Returns(true);
+        contextAccessor.SetupGet(x => x.UserId).Returns("user-1");
+        contextAccessor.SetupGet(x => x.SessionPermissionVersion).Returns("v-1");
+        var store = new Mock<IUserPermissionSessionVersionStore>();
+        store.Setup(x => x.GetOrCreateAsync("user-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync("v-1");
+        var behavior = new AuthenticationBehavior<IAuthenticatedRequest, string>(
+            logger.Object,
+            contextAccessor.Object,
+            store.Object);
+        var request = new Mock<IAuthenticatedRequest>();
+        request.SetupGet(x => x.RequireAuthentication).Returns(true);
+
+        var result = await behavior.Handle(request.Object, () => Task.FromResult("ok"), CancellationToken.None);
+
+        result.Should().Be("ok");
     }
 }

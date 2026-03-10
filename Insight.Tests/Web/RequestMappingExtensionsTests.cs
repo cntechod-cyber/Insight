@@ -117,6 +117,20 @@ public class RequestMappingExtensionsTests
     }
 
     [Test]
+    public void Should_MapBatchGrantRolePermissionsCommand_When_BatchRequestConverted()
+    {
+        BatchGrantRolePermissionsRequest request = new()
+        {
+            PermissionNames = new[] { "users.read", "roles.read" }
+        };
+
+        var command = request.ToCommand("admin");
+
+        command.RoleName.Should().Be("admin");
+        command.PermissionNames.Should().BeEquivalentTo("users.read", "roles.read");
+    }
+
+    [Test]
     public void Should_MapGetRolePermissionsQuery_When_RoleNameConverted()
     {
         var query = "admin".ToGetRolePermissionsQuery();
@@ -155,6 +169,19 @@ public class RequestMappingExtensionsTests
 
         command.RoleName.Should().Be("operator");
         command.PermissionName.Should().Be("users.read");
+    }
+
+    [Test]
+    public void Should_MapRefreshUserPermissionsCommand_When_RefreshRequestConverted()
+    {
+        RefreshUserPermissionsRequest request = new()
+        {
+            UserId = "u-100"
+        };
+
+        var command = request.ToCommand();
+
+        command.UserId.Should().Be("u-100");
     }
 
     [Test]
@@ -229,5 +256,21 @@ public class RequestMappingExtensionsTests
         command.RoleName.Should().Be("auditor");
         command.NewRoleName.Should().Be("auditor-new");
         command.Description.Should().Be("更新描述");
+    }
+
+    [Test]
+    public void Should_MapCopyRoleCommand_When_CopyRoleRequestConverted()
+    {
+        CopyRoleRequest request = new()
+        {
+            NewRoleName = "auditor-copy",
+            Description = "复制角色"
+        };
+
+        var command = request.ToCommand("auditor");
+
+        command.SourceRoleName.Should().Be("auditor");
+        command.NewRoleName.Should().Be("auditor-copy");
+        command.Description.Should().Be("复制角色");
     }
 }

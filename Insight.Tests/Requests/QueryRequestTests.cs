@@ -49,6 +49,17 @@ public class QueryRequestTests
     }
 
     [Test]
+    public void Should_ExposePermissionTreeQueryProperties()
+    {
+        var query = new GetPermissionTreeQuery();
+
+        query.RequireAuthentication.Should().BeTrue();
+        query.RequiredRoles.Should().BeEmpty();
+        query.RequiredPermissions.Should().ContainSingle(item => item == "permissions.read");
+        query.RequestId.Should().NotBeNullOrWhiteSpace();
+    }
+
+    [Test]
     public void Should_ExposeRolePermissionsQueryProperties()
     {
         var query = new GetRolePermissionsQuery { RoleName = "admin" };

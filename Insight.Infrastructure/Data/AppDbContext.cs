@@ -67,6 +67,11 @@ namespace Insight.Infrastructure.Data
         public DbSet<RoleDefinition> RoleDefinitions { get; set; } = null!;
 
         /// <summary>
+        /// 权限资源集合。
+        /// </summary>
+        public DbSet<PermissionResource> PermissionResources { get; set; } = null!;
+
+        /// <summary>
         /// 配置实体模型映射。
         /// </summary>
         /// <param name="modelBuilder">模型构建器</param>
@@ -181,6 +186,21 @@ namespace Insight.Infrastructure.Data
                 builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
                 builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
                 builder.HasIndex(entity => entity.RoleName).IsUnique();
+            });
+
+            modelBuilder.Entity<PermissionResource>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.ResourceKey).IsRequired().HasMaxLength(128);
+                builder.Property(entity => entity.Name).IsRequired().HasMaxLength(128);
+                builder.Property(entity => entity.DisplayName).IsRequired().HasMaxLength(256);
+                builder.Property(entity => entity.Module).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.PermissionName).HasMaxLength(128);
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.HasIndex(entity => entity.ResourceKey).IsUnique();
+                builder.HasIndex(entity => new { entity.Module, entity.ResourceType });
+                builder.HasIndex(entity => entity.ParentId);
             });
 
             base.OnModelCreating(modelBuilder);

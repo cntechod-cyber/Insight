@@ -1,6 +1,6 @@
 # 开发实现进度文档（用户/角色/权限模块）
 
-更新时间：2026-03-09  
+更新时间：2026-03-10（已纳入 Iteration A 完成 + Iteration B 持续推进）  
 适用范围：`Insight.Web`、`Insight.Application`、`Insight.Infrastructure` 中用户、角色、权限相关能力
 
 ## 1. 总览结论
@@ -8,15 +8,15 @@
 - 当前三大模块状态：可用但未全面完善。
 - 核心 RBAC 主链路（用户-角色-权限）已实现并可运行。
 - 企业级账号安全、登录认证体系、组织部门能力、批量导入导出能力存在明显缺口。
-- 按目标能力清单评估，整体覆盖约 50%~60%。
+- 按目标能力清单评估，整体覆盖约 60%~70%。
 
 ## 2. 模块进度概览
 
 | 模块 | 当前状态 | 覆盖判断 |
 |---|---|---|
 | 用户模块 | 已具备新增、查询、编辑、禁用、删除、列表能力 | 中等 |
-| 角色模块 | 已具备新增、编辑、禁用、删除、列表能力 | 中高 |
-| 权限模块 | 已具备权限目录查询、授予角色权限、撤销角色权限、角色权限查询 | 中高 |
+| 角色模块 | 已具备新增、编辑、禁用、删除、列表、角色反查用户能力 | 中高 |
+| 权限模块 | 已具备权限目录、权限树、授予/撤销、角色权限、用户最终权限查询 | 中高 |
 
 ## 3. 能力清单覆盖（按业务目标）
 
@@ -43,16 +43,22 @@
 ### 4.2 角色管理
 
 - 控制器：`Insight.Web/Controllers/RoleController.cs`
-- 命令：`CreateRoleCommand`、`UpdateRoleCommand`、`DisableRoleCommand`、`DeleteRoleCommand`
-- 查询：`GetRoleListQuery`
+- 命令：`CreateRoleCommand`、`UpdateRoleCommand`、`DisableRoleCommand`、`DeleteRoleCommand`、
+  `CopyRoleCommand`
+- 查询：`GetRoleListQuery`、`GetRoleUsersQuery`
 - 处理器：`Insight.Infrastructure/Services/Handlers/*Role*Handler.cs`
 
 ### 4.3 权限管理
 
 - 控制器：`Insight.Web/Controllers/PermissionController.cs`
 - 命令：`GrantRolePermissionCommand`、`RevokeRolePermissionCommand`
-- 查询：`GetPermissionCatalogQuery`、`GetRolePermissionsQuery`
-- 处理器：`GrantRolePermissionCommandHandler`、`RevokeRolePermissionCommandHandler`、`GetPermissionCatalogQueryHandler`、`GetRolePermissionsQueryHandler`
+- 命令：`BatchGrantRolePermissionsCommand`、`RefreshUserPermissionsCommand`
+- 查询：`GetPermissionCatalogQuery`、`GetPermissionTreeQuery`
+- 查询：`GetRolePermissionsQuery`、`GetUserEffectivePermissionsQuery`
+- 处理器：`GrantRolePermissionCommandHandler`、`RevokeRolePermissionCommandHandler`
+- 处理器：`BatchGrantRolePermissionsCommandHandler`、`RefreshUserPermissionsCommandHandler`
+- 处理器：`GetPermissionCatalogQueryHandler`、`GetPermissionTreeQueryHandler`
+- 处理器：`GetRolePermissionsQueryHandler`、`GetUserEffectivePermissionsQueryHandler`
 
 ### 4.4 RBAC 校验链
 
@@ -114,31 +120,31 @@
 | 功能项 | 状态 | 进度说明 |
 |---|---|---|
 | 角色列表-查看所有角色 | 已实现 | 已提供角色列表接口 |
-| 角色列表-按名称筛选 | 未实现 | 当前仅支持 `activeOnly` |
-| 角色列表-按状态筛选 | 部分实现 | 仅支持启用状态筛选 |
-| 角色列表-按创建时间筛选 | 未实现 | 无创建时间过滤参数 |
-| 角色列表-分页 | 未实现 | 返回全量列表 |
-| 角色列表-搜索 | 未实现 | 无关键字搜索参数 |
+| 角色列表-按名称筛选 | 已实现 | `GET /api/v1/roles` 支持 `name` 参数 |
+| 角色列表-按状态筛选 | 已实现 | 支持 `status` 参数并校验枚举合法性 |
+| 角色列表-按创建时间筛选 | 已实现 | 支持 `createdFrom`、`createdTo` 参数 |
+| 角色列表-分页 | 已实现 | 支持 `page`、`pageSize` 参数并返回分页结果 |
+| 角色列表-搜索 | 已实现 | 支持 `keyword` 对名称/描述检索 |
 | 角色新增/编辑名称与描述 | 已实现 | 支持创建与更新名称/描述 |
 | 角色启用/禁用状态 | 部分实现 | 已有禁用，缺少显式启用接口 |
 | 角色数据范围（本部门/全部/仅自己） | 未实现 | 角色模型无数据范围字段 |
 | 角色删除（已关联用户不可删） | 已实现 | 已校验角色是否被用户引用 |
-| 角色复制 | 未实现 | 未见复制角色命令与接口 |
+| 角色复制 | 已实现 | 已提供 `POST /api/v1/roles/{roleName}/copy` |
 
 ### 8.2 权限管理功能
 
 | 功能项 | 状态 | 进度说明 |
 |---|---|---|
-| 权限资源定义-菜单权限 | 未实现 | 当前为扁平权限定义 |
-| 权限资源定义-按钮权限 | 未实现 | 无按钮级资源模型 |
-| 权限资源定义-接口/数据权限 | 部分实现 | 可定义权限名称，但无数据范围策略 |
+| 权限资源定义-菜单权限 | 部分实现 | 已有 `PermissionResource` 实体与模块资源初始化 |
+| 权限资源定义-按钮权限 | 部分实现 | 已定义类型枚举，按钮级分配链路待补齐 |
+| 权限资源定义-接口/数据权限 | 部分实现 | 已支持接口资源落库，数据范围策略待完善 |
 | 给角色勾选权限 | 已实现 | 已有授予/撤销角色权限接口 |
-| 权限分配全选/反选 | 未实现 | 无批量选择能力 |
-| 树形菜单+按钮展示 | 未实现 | 无树形结构接口模型 |
+| 权限分配全选/反选 | 部分实现 | 已提供批量分配接口，前端全选/反选待联动 |
+| 树形菜单+按钮展示 | 部分实现 | 已支持从 `PermissionResources` 输出树结构，按钮层待补齐 |
 | 权限修改后实时生效 | 部分实现 | 角色权限绑定更新后新请求可生效 |
-| 在线用户重新加载权限 | 未实现 | 无在线会话刷新机制 |
+| 在线用户重新加载权限 | 已实现（基础） | 已提供刷新接口 + 会话版本校验，待补充下线通知链路 |
 | 查看角色权限 | 已实现 | 已提供按角色查询权限接口 |
-| 查看用户最终权限 | 未实现 | 无按用户聚合权限查询接口 |
+| 查看用户最终权限 | 已实现 | 已提供 `GET /api/v1/permissions/users/{userId}/effective` |
 
 ### 8.3 用户与角色关联
 
@@ -146,10 +152,10 @@
 |---|---|---|
 | 给用户分配角色 | 已实现 | 用户创建/更新支持角色集合 |
 | 一个用户多角色 | 已实现 | 角色字符串可存多值 |
-| 权限自动合并（并集） | 部分实现 | 角色权限校验基于角色集合；缺少用户维度权限汇总接口 |
+| 权限自动合并（并集） | 已实现（查询能力） | 已提供用户维度权限并集汇总查询接口 |
 | 取消用户角色 | 部分实现 | 可通过更新角色集合移除；无独立解绑接口 |
-| 解绑后权限立即失效 | 未实现 | 缺少会话刷新或强制下线机制 |
-| 按角色查看用户 | 未实现 | 无角色反查用户接口 |
+| 解绑后权限立即失效 | 部分实现 | 已支持会话版本失效校验，仍缺少主动下线机制 |
+| 按角色查看用户 | 已实现 | 已提供 `GET /api/v1/roles/{roleName}/users` 分页查询 |
 
 ### 8.4 日志与安全
 
@@ -161,15 +167,15 @@
 ### 8.5 本次专项结论
 
 - 角色与权限基础 CRUD/RBAC 主链路可用，但管理端体验能力不足。
-- 缺口主要集中在筛选分页搜索、资源模型细粒度、用户权限汇总、会话刷新与审计可检索化。
+- 缺口主要集中在资源模型细粒度、会话刷新与审计可检索化。
 - 建议优先级：
-  1. P0：角色列表筛选分页搜索、用户最终权限查询、角色反查用户。
-  2. P1：菜单/按钮/数据权限模型、批量分配（全选/反选）、会话刷新机制。
-  3. P1：角色操作与权限变更审计查询接口。
+  1. P1：菜单/按钮/数据权限模型、批量分配（全选/反选）、会话刷新机制。
+  2. P1：角色操作与权限变更审计查询接口。
+  3. P2：组织部门与导入导出、企业 SSO。
 
 ## 9. 角色权限能力实施清单（可直接排期）
 
-### 9.1 Iteration A（P0，建议 5~7 人天）
+### 9.1 Iteration A（P0，建议 5~7 人天，已完成）
 
 | 项目 | 交付项 | 预计工作量 |
 |---|---|---|
@@ -177,6 +183,12 @@
 | 用户最终权限查询 | 新增按用户聚合权限查询接口（角色权限并集） | 1.5 人天 |
 | 按角色查看用户 | 新增角色反查用户列表接口（支持分页） | 1.5 人天 |
 | 测试与文档 | 单元测试、控制器测试、接口说明更新 | 1~2 人天 |
+
+**实施状态**
+
+- 已完成时间：2026-03-09
+- 交付结论：4/4 项交付已落地（接口、应用层、处理器、测试均已覆盖）
+- 验证结果：`dotnet build` 通过，`dotnet test` 全绿（679 通过，0 失败）
 
 **接口变更清单**
 
@@ -204,7 +216,15 @@
   - `UserAccounts(Roles)`（可选，字符串检索场景）
   - `RoleDefinitions(CreatedAt, Status)`（列表筛选场景）
 
-### 9.2 Iteration B（P1，建议 8~10 人天）
+**测试落地清单（Iteration A）**
+
+- 控制器测试：`Insight.Tests/Controllers/RoleControllerTests.cs`、`Insight.Tests/Controllers/PermissionControllerTests.cs`
+- 处理器测试：`Insight.Tests/Web/GetRoleListQueryHandlerTests.cs`、
+  `Insight.Tests/Infrastructure/GetRoleUsersQueryHandlerTests.cs`、
+  `Insight.Tests/Infrastructure/GetUserEffectivePermissionsQueryHandlerTests.cs`
+- 映射测试：`Insight.Tests/Web/RequestMappingExtensionsTests.cs`
+
+### 9.2 Iteration B（P1，建议 8~10 人天，进行中）
 
 | 项目 | 交付项 | 预计工作量 |
 |---|---|---|
@@ -214,9 +234,19 @@
 | 会话权限刷新 | 权限变更后在线会话刷新机制 | 1.5 人天 |
 | 测试与文档 | 集成测试、迁移脚本、API 文档更新 | 1~2 人天 |
 
+**实施状态（当前）**
+
+- 已启动时间：2026-03-09
+- 当前进度：4/5 项进入可用状态
+- 当前交付：权限树查询、批量授权、角色复制、权限刷新接口已交付
+- 当前交付：权限资源实体、初始化流程与树查询落库读取能力已补齐
+- 当前交付：权限刷新链路已支持会话版本刷新与旧会话失效校验
+- 待完善项：按钮/数据权限分配链路与主动下线通知机制
+- 验证结果：`dotnet build` 通过，`dotnet test` 全绿（708 通过，0 失败）
+
 **接口变更清单**
 
-- `GET /api/v1/permissions/tree`：返回菜单+按钮树
+- `GET /api/v1/permissions/tree`：返回权限树（当前模块+接口两层，后续扩展菜单+按钮）
 - `POST /api/v1/permissions/roles/{roleName}/batch`：批量分配权限
 - `POST /api/v1/roles/{roleName}/copy`：复制角色
 - `POST /api/v1/permissions/refresh`：触发在线权限刷新
@@ -230,13 +260,13 @@
 **基础设施层变更清单**
 
 - 新增批量授权、角色复制、权限刷新处理器
-- 调整权限目录查询处理器，支持层级结构输出
+- 增加权限资源初始化流程并扩展权限树查询落库读取
 
 **数据库变更清单**
 
-- 新增 `PermissionResources` 表（资源定义）
-- 新增 `RolePermissionBindings` 与 `PermissionResources` 关联字段（如 `ResourceId`）
-- 新增唯一约束避免重复绑定
+- 已新增 `PermissionResource` 实体与上下文映射（迁移脚本待补齐）
+- `RolePermissionBindings` 与 `PermissionResources` 关联字段（如 `ResourceId`）待补齐
+- 资源绑定唯一约束与层级约束待补齐
 
 ### 9.3 Iteration C（P1，建议 6~8 人天）
 
@@ -274,3 +304,19 @@
 2. `dotnet test` 全绿
 3. 新增接口具备控制器测试、处理器测试、权限校验测试
 4. 涉及迁移时，执行迁移更新与回滚验证
+
+## 10. 未完成内容（按当前优先级）
+
+### 10.1 P1（建议优先执行）
+
+1. 权限资源模型升级：已补齐资源实体与树查询落库读取，待补齐按钮/数据权限分配链路。
+2. 批量授权能力：已提供批量分配接口，待全选/反选与树形联动能力。
+3. 角色复制能力：已提供角色复制接口，待前端联动与审计记录完善。
+4. 在线权限刷新：已支持会话版本失效校验，待补齐主动下线通知机制。
+5. 审计检索能力：角色操作日志与权限变更日志的可检索接口。
+
+### 10.2 P2（可排期）
+
+1. 组织/部门模型与数据隔离策略。
+2. 批量导入导出能力（CSV/Excel）。
+3. 企业 SSO 集成能力。

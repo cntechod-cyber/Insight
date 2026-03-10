@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Insight.Application.Commands;
 using Insight.Application.Modules.PermissionManagement.Commands;
+using Insight.Application.Modules.RoleManagement.Commands;
 using Insight.Application.Modules.UserManagement.Commands;
 using NUnit.Framework;
 
@@ -69,6 +70,54 @@ public class CommandRequestTests
         command.RequireAuthentication.Should().BeTrue();
         command.RequiredRoles.Should().BeEmpty();
         command.RequiredPermissions.Should().ContainSingle(item => item == "permissions.grant");
+    }
+
+    [Test]
+    public void Should_ExposeBatchGrantRolePermissionsCommandProperties()
+    {
+        var command = new BatchGrantRolePermissionsCommand
+        {
+            RoleName = "admin",
+            PermissionNames = new[] { "permissions.grant", "users.read" }
+        };
+
+        command.RoleName.Should().Be("admin");
+        command.PermissionNames.Should().BeEquivalentTo("permissions.grant", "users.read");
+        command.RequireAuthentication.Should().BeTrue();
+        command.RequiredRoles.Should().BeEmpty();
+        command.RequiredPermissions.Should().ContainSingle(item => item == "permissions.grant");
+    }
+
+    [Test]
+    public void Should_ExposeRefreshUserPermissionsCommandProperties()
+    {
+        var command = new RefreshUserPermissionsCommand
+        {
+            UserId = "u-200"
+        };
+
+        command.UserId.Should().Be("u-200");
+        command.RequireAuthentication.Should().BeTrue();
+        command.RequiredRoles.Should().BeEmpty();
+        command.RequiredPermissions.Should().ContainSingle(item => item == "permissions.refresh");
+    }
+
+    [Test]
+    public void Should_ExposeCopyRoleCommandProperties()
+    {
+        var command = new CopyRoleCommand
+        {
+            SourceRoleName = "admin",
+            NewRoleName = "admin-copy",
+            Description = "复制角色"
+        };
+
+        command.SourceRoleName.Should().Be("admin");
+        command.NewRoleName.Should().Be("admin-copy");
+        command.Description.Should().Be("复制角色");
+        command.RequireAuthentication.Should().BeTrue();
+        command.RequiredRoles.Should().BeEmpty();
+        command.RequiredPermissions.Should().ContainSingle(item => item == "roles.copy");
     }
 
     [Test]

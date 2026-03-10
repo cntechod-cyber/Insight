@@ -146,6 +146,23 @@ public static class RequestMappingExtensions
     }
 
     /// <summary>
+    /// 将批量授予角色权限请求模型转换为批量授予角色权限命令。
+    /// </summary>
+    /// <param name="request">批量授予角色权限请求模型。</param>
+    /// <param name="roleName">角色名称。</param>
+    /// <returns>批量授予角色权限命令。</returns>
+    public static BatchGrantRolePermissionsCommand ToCommand(
+        this BatchGrantRolePermissionsRequest request,
+        string roleName)
+    {
+        return new BatchGrantRolePermissionsCommand
+        {
+            RoleName = roleName,
+            PermissionNames = request.PermissionNames
+        };
+    }
+
+    /// <summary>
     /// 将撤销角色权限请求模型转换为撤销角色权限命令。
     /// </summary>
     /// <param name="request">撤销角色权限请求模型。</param>
@@ -156,6 +173,19 @@ public static class RequestMappingExtensions
         {
             RoleName = request.RoleName,
             PermissionName = request.PermissionName
+        };
+    }
+
+    /// <summary>
+    /// 将刷新用户权限请求模型转换为刷新用户权限命令。
+    /// </summary>
+    /// <param name="request">刷新用户权限请求模型。</param>
+    /// <returns>刷新用户权限命令。</returns>
+    public static RefreshUserPermissionsCommand ToCommand(this RefreshUserPermissionsRequest request)
+    {
+        return new RefreshUserPermissionsCommand
+        {
+            UserId = request.UserId
         };
     }
 
@@ -275,6 +305,22 @@ public static class RequestMappingExtensions
         return new UpdateRoleCommand
         {
             RoleName = roleName,
+            NewRoleName = request.NewRoleName,
+            Description = request.Description
+        };
+    }
+
+    /// <summary>
+    /// 将复制角色请求模型转换为复制角色命令。
+    /// </summary>
+    /// <param name="request">复制角色请求模型。</param>
+    /// <param name="roleName">源角色名称。</param>
+    /// <returns>复制角色命令。</returns>
+    public static CopyRoleCommand ToCommand(this CopyRoleRequest request, string roleName)
+    {
+        return new CopyRoleCommand
+        {
+            SourceRoleName = roleName,
             NewRoleName = request.NewRoleName,
             Description = request.Description
         };

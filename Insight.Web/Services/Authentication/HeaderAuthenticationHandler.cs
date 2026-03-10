@@ -19,7 +19,10 @@ public sealed class HeaderAuthenticationHandler : AuthenticationHandler<HeaderAu
     /// <param name="options">认证配置监视器</param>
     /// <param name="logger">日志工厂</param>
     /// <param name="encoder">URL 编码器</param>
-    public HeaderAuthenticationHandler(IOptionsMonitor<HeaderAuthenticationOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+    public HeaderAuthenticationHandler(
+        IOptionsMonitor<HeaderAuthenticationOptions> options,
+        ILoggerFactory logger,
+        UrlEncoder encoder)
         : base(options, logger, encoder)
     {
     }
@@ -61,12 +64,21 @@ public sealed class HeaderAuthenticationHandler : AuthenticationHandler<HeaderAu
 
         if (Request.Headers.TryGetValue(Options.UserRolesHeaderName, out var incomingRoles))
         {
-            string[] roles = incomingRoles.ToString().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            foreach (string role in roles.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase))
+            string[] roles = incomingRoles.ToString()
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            foreach (string role in roles
+                         .Where(x => !string.IsNullOrWhiteSpace(x))
+                         .Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 claims.Add(new Claim("role", role));
                 claims.Add(new Claim(ClaimTypes.Role, role));
             }
+        }
+
+        if (Request.Headers.TryGetValue(Options.PermissionVersionHeaderName, out var permissionVersion)
+            && !string.IsNullOrWhiteSpace(permissionVersion.ToString()))
+        {
+            claims.Add(new Claim("permission_version", permissionVersion.ToString()));
         }
 
         var identity = new ClaimsIdentity(claims, HeaderAuthenticationOptions.SchemeName);

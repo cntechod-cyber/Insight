@@ -21,6 +21,11 @@ public class AuthenticationBehavior<TRequest, TResponse> : IPipelineBehavior<TRe
     private readonly IRequestContextAccessor? _requestContextAccessor;
 
     /// <summary>
+    /// 用户权限会话版本存储。
+    /// </summary>
+    private readonly IUserPermissionSessionVersionStore? _sessionVersionStore;
+
+    /// <summary>
     /// 初始化认证行为实例。
     /// </summary>
     /// <param name="logger">日志记录器</param>
@@ -41,13 +46,32 @@ public class AuthenticationBehavior<TRequest, TResponse> : IPipelineBehavior<TRe
     }
 
     /// <summary>
+    /// 初始化认证行为实例。
+    /// </summary>
+    /// <param name="logger">日志记录器</param>
+    /// <param name="requestContextAccessor">请求上下文访问器</param>
+    /// <param name="sessionVersionStore">用户权限会话版本存储</param>
+    public AuthenticationBehavior(
+        ILogger<AuthenticationBehavior<TRequest, TResponse>> logger,
+        IRequestContextAccessor requestContextAccessor,
+        IUserPermissionSessionVersionStore sessionVersionStore)
+    {
+        _logger = logger;
+        _requestContextAccessor = requestContextAccessor;
+        _sessionVersionStore = sessionVersionStore;
+    }
+
+    /// <summary>
     /// 异步处理请求或调用下一个处理程序，验证用户身份。
     /// </summary>
     /// <param name="request">请求对象</param>
     /// <param name="next">下一个处理程序的委托</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>表示异步操作的响应结果</returns>
-    public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
+    public async Task<TResponse> Handle(
+        TRequest request,
+        RequestHandlerDelegate<TResponse> next,
+        CancellationToken cancellationToken)
     {
         _logger.LogDebug("AuthenticationBehavior running for {RequestType}", typeof(TRequest).Name);
         if (request is IAuthenticatedRequest authenticatedRequest && authenticatedRequest.RequireAuthentication)
@@ -57,6 +81,18 @@ public class AuthenticationBehavior<TRequest, TResponse> : IPipelineBehavior<TRe
                 || string.IsNullOrWhiteSpace(_requestContextAccessor.UserId))
             {
                 throw new Exceptions.ApplicationException("请求未通过认证。", "UNAUTHORIZED");
+            }
+
+            if (_sessionVersionStore != null)
+            {
+                string userId = _requestContextAccessor.UserId.Trim();
+                string currentVersion = await _sessionVersionStore.GetOrCreateAsync(userId, cancellationToken);
+                string? sessionVersion = _requestContextAccessor.SessionPermissionVersion?.Trim();
+                if (!string.IsNullOrWhiteSpace(sessionVersion)
+                    && !string.Equals(sessionVersion, currentVersion, StringComparison.Ordinal))
+                {
+                    throw new Exceptions.ApplicationException("会话权限已失效，请刷新会话。", "UNAUTHORIZED");
+                }
             }
         }
 

@@ -21,6 +21,11 @@ public interface IRequestContextAccessor
     IReadOnlyCollection<string> Roles { get; }
 
     /// <summary>
+    /// 当前请求的权限会话版本。
+    /// </summary>
+    string? SessionPermissionVersion { get; }
+
+    /// <summary>
     /// 当前请求的追踪标识。
     /// </summary>
     string TraceId { get; }

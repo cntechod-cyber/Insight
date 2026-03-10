@@ -14,9 +14,14 @@ public class PermissionManagementPermissionProviderTests
 
         var permissions = provider.GetPermissions();
 
-        permissions.Should().HaveCount(3);
-        permissions.Should().Contain(item => item.Name == "permissions.read" && item.Module == "PermissionManagement");
-        permissions.Should().Contain(item => item.Name == "permissions.grant" && item.Module == "PermissionManagement");
-        permissions.Should().Contain(item => item.Name == "permissions.revoke" && item.Module == "PermissionManagement");
+        permissions.Should().HaveCount(4);
+        permissions.Should().Contain(
+            item => item.Name == "permissions.read" && item.Module == "PermissionManagement");
+        permissions.Should().Contain(
+            item => item.Name == "permissions.grant" && item.Module == "PermissionManagement");
+        permissions.Should().Contain(
+            item => item.Name == "permissions.revoke" && item.Module == "PermissionManagement");
+        permissions.Should().Contain(
+            item => item.Name == "permissions.refresh" && item.Module == "PermissionManagement");
     }
 }

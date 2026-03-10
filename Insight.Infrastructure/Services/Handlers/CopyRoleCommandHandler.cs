@@ -1,0 +1,125 @@
+using Insight.Application.Interfaces;
+using Insight.Application.Modules.RoleManagement.Commands;
+using Insight.Application.Modules.RoleManagement.Models;
+using Insight.Infrastructure.Data;
+using Insight.Models.Entities;
+using Insight.Shared.Repositories.Interfaces;
+using Insight.Shared.Results.Interfaces;
+using Insight.Shared.Results.Models;
+using Insight.Shared.UnitOfWork.Interfaces;
+using Microsoft.EntityFrameworkCore;
+
+namespace Insight.Infrastructure.Services.Handlers;
+
+/// <summary>
+/// 复制角色命令处理器。
+/// </summary>
+public sealed class CopyRoleCommandHandler : ICommandHandler<CopyRoleCommand, RoleSummary>
+{
+    /// <summary>
+    /// 应用数据库上下文。
+    /// </summary>
+    private readonly AppDbContext _dbContext;
+
+    /// <summary>
+    /// 角色仓储。
+    /// </summary>
+    private readonly IRepository<RoleDefinition, int> _roleRepository;
+
+    /// <summary>
+    /// 角色权限绑定仓储。
+    /// </summary>
+    private readonly IRepository<RolePermissionBinding, int> _bindingRepository;
+
+    /// <summary>
+    /// 初始化复制角色命令处理器实例。
+    /// </summary>
+    /// <param name="dbContext">应用数据库上下文。</param>
+    /// <param name="unitOfWork">工作单元。</param>
+    public CopyRoleCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
+    {
+        _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+        var resolvedUnitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
+        _roleRepository = resolvedUnitOfWork.GetRepository<RoleDefinition, int>();
+        _bindingRepository = resolvedUnitOfWork.GetRepository<RolePermissionBinding, int>();
+    }
+
+    /// <summary>
+    /// 异步处理复制角色命令。
+    /// </summary>
+    /// <param name="command">复制角色命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>角色摘要结果。</returns>
+    public async Task<IResult<RoleSummary>> HandleAsync(
+        CopyRoleCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(command.SourceRoleName))
+        {
+            return Result<RoleSummary>.Fail("角色名称不能为空。", "ROLE_NAME_REQUIRED");
+        }
+
+        if (string.IsNullOrWhiteSpace(command.NewRoleName))
+        {
+            return Result<RoleSummary>.Fail("角色名称不能为空。", "ROLE_NAME_REQUIRED");
+        }
+
+        string normalizedSourceName = command.SourceRoleName.Trim();
+        string normalizedNewName = command.NewRoleName.Trim();
+        if (string.Equals(normalizedSourceName, normalizedNewName, StringComparison.OrdinalIgnoreCase))
+        {
+            return Result<RoleSummary>.Fail("角色已存在。", "ROLE_NAME_CONFLICT");
+        }
+
+        RoleDefinition? sourceRole = await _dbContext.RoleDefinitions.FirstOrDefaultAsync(
+            item => item.RoleName == normalizedSourceName && !item.IsDeleted,
+            cancellationToken);
+        if (sourceRole == null)
+        {
+            return Result<RoleSummary>.Fail("角色不存在。", "ROLE_NOT_FOUND");
+        }
+
+        bool targetExists = await _dbContext.RoleDefinitions.AnyAsync(
+            item => item.RoleName == normalizedNewName && !item.IsDeleted,
+            cancellationToken);
+        if (targetExists)
+        {
+            return Result<RoleSummary>.Fail("角色已存在。", "ROLE_NAME_CONFLICT");
+        }
+
+        DateTime utcNow = DateTime.UtcNow;
+        string? description = command.Description?.Trim();
+        RoleDefinition targetRole = new()
+        {
+            RoleName = normalizedNewName,
+            Description = string.IsNullOrWhiteSpace(description) ? sourceRole.Description : description,
+            Status = sourceRole.Status,
+            CreatedAt = utcNow,
+            CreatedBy = "system"
+        };
+        await _roleRepository.AddAsync(targetRole, cancellationToken);
+
+        string[] permissions = await _dbContext.RolePermissionBindings
+            .AsNoTracking()
+            .Where(item => item.RoleName == normalizedSourceName)
+            .Select(item => item.PermissionName)
+            .ToArrayAsync(cancellationToken);
+        foreach (string permission in permissions)
+        {
+            await _bindingRepository.AddAsync(new RolePermissionBinding
+            {
+                RoleName = normalizedNewName,
+                PermissionName = permission,
+                CreatedAt = utcNow,
+                CreatedBy = "system"
+            }, cancellationToken);
+        }
+
+        RoleSummary summary = new(
+            targetRole.RoleName,
+            targetRole.Status.ToString(),
+            targetRole.Description,
+            targetRole.CreatedAt);
+        return Result<RoleSummary>.Success(summary);
+    }
+}
