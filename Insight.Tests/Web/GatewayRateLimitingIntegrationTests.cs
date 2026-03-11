@@ -57,7 +57,9 @@ public class GatewayRateLimitingIntegrationTests
                 {
                     Dictionary<string, string?> values = new()
                     {
-                        ["Authentication:ApiKey"] = "integration-rate-limit-api-key"
+                        ["Authentication:ApiKey"] = "integration-rate-limit-api-key",
+                        ["Startup:ApplyMigrationsOnStartup"] = "false",
+                        ["Startup:FailOnPendingMigrations"] = "false"
                     };
                     configurationBuilder.AddInMemoryCollection(values);
                 });

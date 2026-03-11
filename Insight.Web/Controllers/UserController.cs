@@ -179,15 +179,16 @@ public class UserController : ControllerBase
     }
 
     [HttpPost("import/excel")]
+    [Consumes("multipart/form-data")]
     /// <summary>
     /// 从 Excel 文件导入用户数据。
     /// </summary>
-    /// <param name="file">导入文件。</param>
+    /// <param name="request">导入文件请求。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>导入结果。</returns>
-    public async Task<IActionResult> ImportExcelAsync([FromForm] IFormFile file, CancellationToken cancellationToken)
+    public async Task<IActionResult> ImportExcelAsync([FromForm] ImportUsersExcelRequest request, CancellationToken cancellationToken)
     {
-        if (file == null || file.Length == 0)
+        if (request?.File == null || request.File.Length == 0)
         {
             return this.BadRequestApiResponse("import file required", "IMPORT_FILE_REQUIRED");
         }
@@ -197,7 +198,7 @@ public class UserController : ControllerBase
         bool headerInvalid;
         try
         {
-            using Stream stream = file.OpenReadStream();
+            using Stream stream = request.File.OpenReadStream();
             items = ParseUserExcel(stream, out errors, out headerInvalid);
         }
         catch (Exception)

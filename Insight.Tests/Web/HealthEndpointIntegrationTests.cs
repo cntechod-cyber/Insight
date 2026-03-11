@@ -35,7 +35,9 @@ public class HealthEndpointIntegrationTests
                 {
                     Dictionary<string, string?> values = new()
                     {
-                        ["Authentication:ApiKey"] = string.Empty
+                        ["Authentication:ApiKey"] = string.Empty,
+                        ["Startup:ApplyMigrationsOnStartup"] = "false",
+                        ["Startup:FailOnPendingMigrations"] = "false"
                     };
                     configurationBuilder.AddInMemoryCollection(values);
                 });
@@ -57,7 +59,9 @@ public class HealthEndpointIntegrationTests
                     Dictionary<string, string?> values = new()
                     {
                         ["Authentication:ApiKey"] = "integration-test-api-key",
-                        ["FileIntegrityBaseline:Enabled"] = "false"
+                        ["FileIntegrityBaseline:Enabled"] = "false",
+                        ["Startup:ApplyMigrationsOnStartup"] = "false",
+                        ["Startup:FailOnPendingMigrations"] = "false"
                     };
                     configurationBuilder.AddInMemoryCollection(values);
                 });

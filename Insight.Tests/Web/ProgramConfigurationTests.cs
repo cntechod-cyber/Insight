@@ -27,7 +27,9 @@ public class ProgramConfigurationTests
                         ["OpenTelemetry:EnableMetrics"] = "true",
                         ["OpenTelemetry:UseConsoleExporter"] = "true",
                         ["OpenTelemetry:UseOtlpExporter"] = "false",
-                        ["OpenTelemetry:UseJaegerExporter"] = "false"
+                        ["OpenTelemetry:UseJaegerExporter"] = "false",
+                        ["Startup:ApplyMigrationsOnStartup"] = "false",
+                        ["Startup:FailOnPendingMigrations"] = "false"
                     });
                 });
             });
@@ -101,7 +103,9 @@ public class ProgramConfigurationTests
                         ["OpenTelemetry:EnableMetrics"] = "true",
                         ["OpenTelemetry:UseOtlpExporter"] = "true",
                         ["OpenTelemetry:OtlpEndpoint"] = "http://localhost:4317",
-                        ["OpenTelemetry:OtlpProtocol"] = "grpc"
+                        ["OpenTelemetry:OtlpProtocol"] = "grpc",
+                        ["Startup:ApplyMigrationsOnStartup"] = "false",
+                        ["Startup:FailOnPendingMigrations"] = "false"
                     });
                 });
             });
@@ -128,7 +132,9 @@ public class ProgramConfigurationTests
                         ["OpenTelemetry:EnableTracing"] = "true",
                         ["OpenTelemetry:UseJaegerExporter"] = "true",
                         ["OpenTelemetry:JaegerHost"] = "localhost",
-                        ["OpenTelemetry:JaegerPort"] = "6831"
+                        ["OpenTelemetry:JaegerPort"] = "6831",
+                        ["Startup:ApplyMigrationsOnStartup"] = "false",
+                        ["Startup:FailOnPendingMigrations"] = "false"
                     });
                 });
             });
@@ -154,7 +160,9 @@ public class ProgramConfigurationTests
                         // Set limits low so that if it WAS enabled, it would fail
                         ["GatewayRateLimiting:PermitLimit"] = "1",
                         ["GatewayRateLimiting:WindowSeconds"] = "60",
-                        ["GatewayRateLimiting:QueueLimit"] = "0"
+                        ["GatewayRateLimiting:QueueLimit"] = "0",
+                        ["Startup:ApplyMigrationsOnStartup"] = "false",
+                        ["Startup:FailOnPendingMigrations"] = "false"
                     });
                 });
             });

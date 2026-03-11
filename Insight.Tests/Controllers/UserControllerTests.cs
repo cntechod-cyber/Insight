@@ -211,7 +211,10 @@ public class UserControllerTests
         await using var stream = new MemoryStream(bytes);
         var file = new FormFile(stream, 0, bytes.Length, "file", "users.xls");
 
-        var result = await controller.ImportExcelAsync(file, CancellationToken.None);
+        var result = await controller.ImportExcelAsync(new ImportUsersExcelRequest
+        {
+            File = file
+        }, CancellationToken.None);
 
         var ok = result.Should().BeOfType<OkObjectResult>().Subject;
         ok.Value.Should().BeOfType<ApiResponse>();
