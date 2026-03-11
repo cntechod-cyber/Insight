@@ -167,6 +167,43 @@ public class UserControllerTests
     }
 
     [Test]
+    public async Task Should_ReturnCsvFile_When_UsersExportedWithDefaultFormat()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetUserListQuery, IReadOnlyList<UserSummary>>(
+                It.IsAny<GetUserListQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[]
+            {
+                new UserSummary("u-301", "导出,用户", "u301@test.local", "Active", new[] { "user", "auditor" }, DateTime.UtcNow)
+            });
+
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    TraceIdentifier = "trace-user-export-csv",
+                    Request = { QueryString = QueryString.Empty }
+                }
+            }
+        };
+
+        var result = await controller.ExportAsync(false, null, null, CancellationToken.None);
+
+        var file = result.Should().BeOfType<FileContentResult>().Subject;
+        file.ContentType.Should().Be("text/csv");
+        file.FileDownloadName.Should().Be("users.csv");
+        byte[] preamble = Encoding.UTF8.GetPreamble();
+        file.FileContents.Take(preamble.Length).Should().Equal(preamble);
+        string csv = Encoding.UTF8.GetString(file.FileContents);
+        csv.Should().Contain("UserId,DisplayName,Email,Status,Roles,CreatedAtUtc");
+        csv.Should().Contain("\"导出,用户\"");
+    }
+
+    [Test]
     public async Task Should_ImportUsersFromExcel_When_FileProvided()
     {
         var commandBus = new Mock<ICommandBus>();
@@ -227,6 +264,158 @@ public class UserControllerTests
         imported.Roles.Should().BeEquivalentTo("admin", "auditor");
         imported.PhoneNumber.Should().Be("13800000000");
         imported.DepartmentId.Should().Be(10);
+    }
+
+    [Test]
+    public async Task Should_ReturnBadRequest_When_ImportExcelFileMissing()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-user-import-missing" }
+            }
+        };
+
+        var result = await controller.ImportExcelAsync(new ImportUsersExcelRequest(), CancellationToken.None);
+
+        var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        var response = badRequest.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeFalse();
+        response.Code.Should().Be("IMPORT_FILE_REQUIRED");
+    }
+
+    [Test]
+    public async Task Should_ReturnBadRequest_When_ImportExcelHeaderInvalid()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-user-import-header" }
+            }
+        };
+
+        string xml = "<?xml version=\"1.0\"?>" +
+                     "<Workbook xmlns=\"urn:schemas-microsoft-com:office:spreadsheet\" xmlns:ss=\"urn:schemas-microsoft-com:office:spreadsheet\">" +
+                     "<Worksheet ss:Name=\"Users\"><Table>" +
+                     "<Row><Cell><Data ss:Type=\"String\">WrongHeader</Data></Cell></Row>" +
+                     "<Row><Cell><Data ss:Type=\"String\">value</Data></Cell></Row>" +
+                     "</Table></Worksheet></Workbook>";
+        byte[] bytes = Encoding.UTF8.GetBytes(xml);
+        await using var stream = new MemoryStream(bytes);
+        var file = new FormFile(stream, 0, bytes.Length, "file", "users.xls");
+
+        var result = await controller.ImportExcelAsync(new ImportUsersExcelRequest { File = file }, CancellationToken.None);
+
+        var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        var response = badRequest.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeFalse();
+        response.Code.Should().Be("USER_IMPORT_HEADERS_INVALID");
+    }
+
+    [Test]
+    public async Task Should_ReturnBadRequest_When_ImportExcelRowsInvalid()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-user-import-row" }
+            }
+        };
+
+        string xml = "<?xml version=\"1.0\"?>" +
+                     "<Workbook xmlns=\"urn:schemas-microsoft-com:office:spreadsheet\" xmlns:ss=\"urn:schemas-microsoft-com:office:spreadsheet\">" +
+                     "<Worksheet ss:Name=\"Users\"><Table>" +
+                     "<Row>" +
+                     "<Cell><Data ss:Type=\"String\">UserId</Data></Cell>" +
+                     "<Cell><Data ss:Type=\"String\">DisplayName</Data></Cell>" +
+                     "<Cell><Data ss:Type=\"String\">Email</Data></Cell>" +
+                     "<Cell><Data ss:Type=\"String\">DepartmentId</Data></Cell>" +
+                     "</Row>" +
+                     "<Row>" +
+                     "<Cell><Data ss:Type=\"String\">u-901</Data></Cell>" +
+                     "<Cell><Data ss:Type=\"String\">测试用户</Data></Cell>" +
+                     "<Cell><Data ss:Type=\"String\">u901@test.local</Data></Cell>" +
+                     "<Cell><Data ss:Type=\"String\">invalid</Data></Cell>" +
+                     "</Row>" +
+                     "</Table></Worksheet></Workbook>";
+        byte[] bytes = Encoding.UTF8.GetBytes(xml);
+        await using var stream = new MemoryStream(bytes);
+        var file = new FormFile(stream, 0, bytes.Length, "file", "users.xls");
+
+        var result = await controller.ImportExcelAsync(new ImportUsersExcelRequest { File = file }, CancellationToken.None);
+
+        var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        var response = badRequest.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeFalse();
+        response.Code.Should().Be("USER_IMPORT_ROWS_INVALID");
+    }
+
+    [Test]
+    public async Task Should_ReturnBadRequest_When_ImportExcelContainsNoUsers()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-user-import-empty" }
+            }
+        };
+
+        string xml = "<?xml version=\"1.0\"?>" +
+                     "<Workbook xmlns=\"urn:schemas-microsoft-com:office:spreadsheet\" xmlns:ss=\"urn:schemas-microsoft-com:office:spreadsheet\">" +
+                     "<Worksheet ss:Name=\"Users\"><Table>" +
+                     "<Row>" +
+                     "<Cell><Data ss:Type=\"String\">UserId</Data></Cell>" +
+                     "<Cell><Data ss:Type=\"String\">DisplayName</Data></Cell>" +
+                     "<Cell><Data ss:Type=\"String\">Email</Data></Cell>" +
+                     "</Row>" +
+                     "</Table></Worksheet></Workbook>";
+        byte[] bytes = Encoding.UTF8.GetBytes(xml);
+        await using var stream = new MemoryStream(bytes);
+        var file = new FormFile(stream, 0, bytes.Length, "file", "users.xls");
+
+        var result = await controller.ImportExcelAsync(new ImportUsersExcelRequest { File = file }, CancellationToken.None);
+
+        var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        var response = badRequest.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeFalse();
+        response.Code.Should().Be("USER_IMPORT_EMPTY");
+    }
+
+    [Test]
+    public async Task Should_ReturnBadRequest_When_ImportExcelFileInvalid()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-user-import-invalid" }
+            }
+        };
+
+        byte[] bytes = Encoding.UTF8.GetBytes("not-a-valid-excel-xml");
+        await using var stream = new MemoryStream(bytes);
+        var file = new FormFile(stream, 0, bytes.Length, "file", "users.xls");
+
+        var result = await controller.ImportExcelAsync(new ImportUsersExcelRequest { File = file }, CancellationToken.None);
+
+        var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        var response = badRequest.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeFalse();
+        response.Code.Should().Be("IMPORT_FILE_INVALID");
     }
 
     [Test]

@@ -23,7 +23,13 @@ public class LoginUserCommandHandlerTests
         await using var context = CreateContext("login-anomalous-ip-require-captcha");
         await SeedUserAsync(context, "tester", "P@ssw0rd");
         await SeedSessionAsync(context, "tester", "10.0.0.1", "ua-old");
-        var handler = CreateHandler(context);
+        var handler = CreateHandler(context, new AuthSecurityOptions
+        {
+            RequireCaptchaAfterFailures = 10,
+            MaxFailedLoginAttempts = 5,
+            LockoutMinutes = 15,
+            SessionLifetimeHours = 24
+        });
 
         var result = await handler.HandleAsync(new LoginUserCommand
         {
@@ -44,7 +50,13 @@ public class LoginUserCommandHandlerTests
         await SeedUserAsync(context, "tester", "P@ssw0rd");
         await SeedSessionAsync(context, "tester", "10.0.0.1", "ua-old");
         await SeedChallengeAsync(context, "tester", "captcha-token", "123456");
-        var handler = CreateHandler(context);
+        var handler = CreateHandler(context, new AuthSecurityOptions
+        {
+            RequireCaptchaAfterFailures = 10,
+            MaxFailedLoginAttempts = 5,
+            LockoutMinutes = 15,
+            SessionLifetimeHours = 24
+        });
 
         var result = await handler.HandleAsync(new LoginUserCommand
         {
@@ -108,13 +120,140 @@ public class LoginUserCommandHandlerTests
         result.Value!.UserId.Should().Be("tester");
     }
 
-    private static LoginUserCommandHandler CreateHandler(AppDbContext context)
+    [Test]
+    public async Task Should_ReturnRequired_When_UserIdOrPasswordMissing()
+    {
+        await using var context = CreateContext("login-required");
+        var handler = CreateHandler(context);
+
+        var result = await handler.HandleAsync(new LoginUserCommand
+        {
+            UserId = "tester",
+            Password = " "
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("LOGIN_REQUIRED");
+    }
+
+    [Test]
+    public async Task Should_ReturnDisabled_When_UserStatusNotActive()
+    {
+        await using var context = CreateContext("login-disabled");
+        await SeedUserAsync(context, "tester", "P@ssw0rd", UserStatus.Disabled);
+        var handler = CreateHandler(context);
+
+        var result = await handler.HandleAsync(new LoginUserCommand
+        {
+            UserId = "tester",
+            Password = "P@ssw0rd"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("USER_DISABLED");
+    }
+
+    [Test]
+    public async Task Should_ReturnLocked_When_UserStillLocked()
+    {
+        await using var context = CreateContext("login-locked");
+        await SeedUserAsync(context, "tester", "P@ssw0rd");
+        UserAccount account = await context.UserAccounts.SingleAsync(item => item.UserId == "tester");
+        account.LockedUntilUtc = DateTime.UtcNow.AddMinutes(5);
+        await context.SaveChangesAsync();
+        var handler = CreateHandler(context);
+
+        var result = await handler.HandleAsync(new LoginUserCommand
+        {
+            UserId = "tester",
+            Password = "P@ssw0rd"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("USER_LOCKED");
+    }
+
+    [Test]
+    public async Task Should_ReturnPasswordNotSet_When_PasswordDataMissing()
+    {
+        await using var context = CreateContext("login-password-not-set");
+        await SeedUserAsync(context, "tester", "P@ssw0rd");
+        UserAccount account = await context.UserAccounts.SingleAsync(item => item.UserId == "tester");
+        account.PasswordHash = null;
+        account.PasswordSalt = null;
+        await context.SaveChangesAsync();
+        var handler = CreateHandler(context);
+
+        var result = await handler.HandleAsync(new LoginUserCommand
+        {
+            UserId = "tester",
+            Password = "P@ssw0rd"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("PASSWORD_NOT_SET");
+    }
+
+    [Test]
+    public async Task Should_ReturnCaptchaInvalid_When_FailureCountReachedAndCaptchaWrong()
+    {
+        await using var context = CreateContext("login-captcha-invalid");
+        await SeedUserAsync(context, "tester", "P@ssw0rd");
+        UserAccount account = await context.UserAccounts.SingleAsync(item => item.UserId == "tester");
+        account.FailedLoginCount = 3;
+        await context.SaveChangesAsync();
+        var handler = CreateHandler(context);
+
+        var result = await handler.HandleAsync(new LoginUserCommand
+        {
+            UserId = "tester",
+            Password = "P@ssw0rd",
+            CaptchaToken = "token",
+            CaptchaCode = "wrong"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("CAPTCHA_INVALID");
+    }
+
+    [Test]
+    public async Task Should_IncreaseFailureAndLock_When_PasswordIncorrectAndThresholdReached()
+    {
+        await using var context = CreateContext("login-failed-lock");
+        await SeedUserAsync(context, "tester", "P@ssw0rd");
+        UserAccount account = await context.UserAccounts.SingleAsync(item => item.UserId == "tester");
+        account.FailedLoginCount = 4;
+        await context.SaveChangesAsync();
+        var handler = CreateHandler(context, new AuthSecurityOptions
+        {
+            RequireCaptchaAfterFailures = 10,
+            MaxFailedLoginAttempts = 5,
+            LockoutMinutes = 15,
+            SessionLifetimeHours = 24
+        });
+
+        var result = await handler.HandleAsync(new LoginUserCommand
+        {
+            UserId = "tester",
+            Password = "WrongP@ss"
+        }, CancellationToken.None);
+        await context.SaveChangesAsync();
+        UserAccount updated = await context.UserAccounts.SingleAsync(item => item.UserId == "tester");
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("LOGIN_FAILED");
+        updated.FailedLoginCount.Should().Be(5);
+        updated.LockedUntilUtc.Should().NotBeNull();
+        updated.LockedUntilUtc!.Value.Should().BeAfter(DateTime.UtcNow.AddMinutes(10));
+    }
+
+    private static LoginUserCommandHandler CreateHandler(AppDbContext context, AuthSecurityOptions? customOptions = null)
     {
         var sessionStore = new Mock<IUserPermissionSessionVersionStore>();
         sessionStore.Setup(item => item.GetOrCreateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("ver-001");
         var unitOfWork = new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
-        AuthSecurityOptions options = new()
+        AuthSecurityOptions options = customOptions ?? new AuthSecurityOptions
         {
             RequireCaptchaAfterFailures = 3,
             MaxFailedLoginAttempts = 5,
@@ -134,7 +273,7 @@ public class LoginUserCommandHandlerTests
         return context;
     }
 
-    private static async Task SeedUserAsync(AppDbContext context, string userId, string password)
+    private static async Task SeedUserAsync(AppDbContext context, string userId, string password, UserStatus status = UserStatus.Active)
     {
         string salt = HashHelper.GenerateSalt();
         string hash = HashHelper.HashPassword(password, salt);
@@ -144,7 +283,7 @@ public class LoginUserCommandHandlerTests
             DisplayName = "tester",
             Email = $"{userId}@example.com",
             Roles = "admin",
-            Status = UserStatus.Active,
+            Status = status,
             PasswordSalt = salt,
             PasswordHash = hash,
             CreatedAt = DateTime.UtcNow,

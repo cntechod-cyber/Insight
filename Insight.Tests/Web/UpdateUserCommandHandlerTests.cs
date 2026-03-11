@@ -204,6 +204,178 @@ public class UpdateUserCommandHandlerTests
         result.ErrorCode.Should().Be("DATA_SCOPE_FORBIDDEN");
     }
 
+    [Test]
+    public async Task Should_ReturnFail_When_UserIdMissing()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
+        {
+            UserId = " ",
+            DisplayName = "新用户"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("USER_ID_REQUIRED");
+    }
+
+    [Test]
+    public async Task Should_ReturnFail_When_UserNotFound()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
+        {
+            UserId = "u-not-found",
+            DisplayName = "新用户"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("USER_NOT_FOUND");
+    }
+
+    [Test]
+    public async Task Should_ReturnFail_When_DisplayNameWhitespace()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        context.UserAccounts.Add(new UserAccount
+        {
+            UserId = "u-100",
+            DisplayName = "旧用户",
+            Email = "u100@test.local",
+            Roles = "user",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
+        {
+            UserId = "u-100",
+            DisplayName = "   "
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("USER_DISPLAY_NAME_REQUIRED");
+    }
+
+    [Test]
+    public async Task Should_ReturnFail_When_EmailWhitespace()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        context.UserAccounts.Add(new UserAccount
+        {
+            UserId = "u-101",
+            DisplayName = "旧用户",
+            Email = "u101@test.local",
+            Roles = "user",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
+        {
+            UserId = "u-101",
+            Email = "  "
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("USER_EMAIL_REQUIRED");
+    }
+
+    [Test]
+    public async Task Should_ReturnFail_When_RolesEmptyAfterNormalization()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        context.UserAccounts.Add(new UserAccount
+        {
+            UserId = "u-102",
+            DisplayName = "旧用户",
+            Email = "u102@test.local",
+            Roles = "user",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
+        {
+            UserId = "u-102",
+            Roles = new[] { " ", string.Empty }
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("USER_ROLES_REQUIRED");
+    }
+
+    [Test]
+    public async Task Should_ReturnFail_When_DepartmentNotFound()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        context.UserAccounts.Add(new UserAccount
+        {
+            UserId = "u-103",
+            DisplayName = "旧用户",
+            Email = "u103@test.local",
+            Roles = "user",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
+        {
+            UserId = "u-103",
+            DepartmentId = 999
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("DEPARTMENT_NOT_FOUND");
+    }
+
     private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.UserManagement.Models.UserSummary>> ExecuteWithTransactionAsync(AppDbContext context, UpdateUserCommandHandler handler, UpdateUserCommand command, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
