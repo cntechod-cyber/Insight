@@ -65,7 +65,12 @@ public sealed class RedisCacheService : IRedisCacheService
         ValidateKey(key);
         cancellationToken.ThrowIfCancellationRequested();
         string payload = JsonSerializer.Serialize(value);
-        await _connectionMultiplexer.GetDatabase().StringSetAsync(key, payload, expiry);
+        IDatabase database = _connectionMultiplexer.GetDatabase();
+        await database.StringSetAsync(key, payload);
+        if (expiry.HasValue)
+        {
+            await database.KeyExpireAsync(key, expiry.Value);
+        }
     }
 
     /// <summary>

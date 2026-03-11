@@ -78,12 +78,13 @@ public class RedisCacheServiceTests
 
         await service.SetAsync("cache:set", payload, expiry, CancellationToken.None);
 
-        database.Verify(x => x.StringSetAsync(
+        var stringSetInvocation = database.Invocations.Single(x => x.Method.Name == nameof(IDatabase.StringSetAsync));
+        stringSetInvocation.Arguments[0].Should().Be((RedisKey)"cache:set");
+        stringSetInvocation.Arguments[1]!.ToString().Should().Be(JsonSerializer.Serialize(payload));
+        database.Verify(x => x.KeyExpireAsync(
             "cache:set",
-            It.Is<RedisValue>(value => value.ToString() == JsonSerializer.Serialize(payload)),
             expiry,
-            false,
-            When.Always,
+            ExpireWhen.Always,
             CommandFlags.None), Times.Once);
     }
 

@@ -5,6 +5,7 @@ using Insight.Infrastructure.Services.Handlers;
 using Insight.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
+using License = Insight.Models.Entities.License;
 
 namespace Insight.Tests.Web;
 

@@ -19,7 +19,7 @@ using Insight.Web.Services.Security;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
@@ -45,20 +45,6 @@ builder.Services.AddSwaggerGen(options =>
         Name = "X-Auth-Key",
         Type = SecuritySchemeType.ApiKey,
         In = ParameterLocation.Header
-    });
-    options.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
-        {
-            new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = HeaderAuthenticationOptions.SchemeName
-                }
-            },
-            Array.Empty<string>()
-        }
     });
     options.OperationFilter<SwaggerHeaderOperationFilter>();
 });
@@ -114,14 +100,6 @@ if (openTelemetryOptions.Enabled)
                 });
             }
 
-            if (openTelemetryOptions.UseJaegerExporter)
-            {
-                tracerProviderBuilder.AddJaegerExporter(options =>
-                {
-                    options.AgentHost = openTelemetryOptions.JaegerHost;
-                    options.AgentPort = openTelemetryOptions.JaegerPort;
-                });
-            }
         });
     }
 

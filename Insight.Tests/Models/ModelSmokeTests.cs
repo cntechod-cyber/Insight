@@ -3,6 +3,7 @@ using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Insight.Models.ValueObjects;
 using NUnit.Framework;
+using License = Insight.Models.Entities.License;
 
 namespace Insight.Tests.Models;
 

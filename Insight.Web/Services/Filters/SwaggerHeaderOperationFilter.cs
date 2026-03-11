@@ -1,4 +1,4 @@
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Swashbuckle.AspNetCore.SwaggerGen;
 
 namespace Insight.Web.Services.Filters;
@@ -15,7 +15,7 @@ public sealed class SwaggerHeaderOperationFilter : IOperationFilter
     /// <param name="context">操作过滤上下文。</param>
     public void Apply(OpenApiOperation operation, OperationFilterContext context)
     {
-        operation.Parameters ??= new List<OpenApiParameter>();
+        operation.Parameters ??= new List<IOpenApiParameter>();
 
         if (operation.Parameters.All(x => !string.Equals(x.Name, "X-User-Id", StringComparison.OrdinalIgnoreCase)))
         {
@@ -24,7 +24,7 @@ public sealed class SwaggerHeaderOperationFilter : IOperationFilter
                 Name = "X-User-Id",
                 In = ParameterLocation.Header,
                 Required = false,
-                Schema = new OpenApiSchema { Type = "string" }
+                Schema = new OpenApiSchema { Type = JsonSchemaType.String }
             });
         }
 
@@ -35,7 +35,7 @@ public sealed class SwaggerHeaderOperationFilter : IOperationFilter
                 Name = "X-User-Roles",
                 In = ParameterLocation.Header,
                 Required = false,
-                Schema = new OpenApiSchema { Type = "string" }
+                Schema = new OpenApiSchema { Type = JsonSchemaType.String }
             });
         }
     }

@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Insight.Web.Services.Filters;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;
@@ -14,7 +14,7 @@ public class SwaggerHeaderOperationFilterTests
         var filter = new SwaggerHeaderOperationFilter();
         var operation = new OpenApiOperation
         {
-            Parameters = new List<OpenApiParameter>()
+            Parameters = new List<IOpenApiParameter>()
         };
 
         filter.Apply(operation, null!);
@@ -29,10 +29,10 @@ public class SwaggerHeaderOperationFilterTests
         var filter = new SwaggerHeaderOperationFilter();
         var operation = new OpenApiOperation
         {
-            Parameters = new List<OpenApiParameter>
+            Parameters = new List<IOpenApiParameter>
             {
-                new() { Name = "X-User-Id", In = ParameterLocation.Header },
-                new() { Name = "X-User-Roles", In = ParameterLocation.Header }
+                new OpenApiParameter { Name = "X-User-Id", In = ParameterLocation.Header },
+                new OpenApiParameter { Name = "X-User-Roles", In = ParameterLocation.Header }
             }
         };
 

@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
+using License = Insight.Models.Entities.License;
 
 namespace Insight.Tests.Web;
 
