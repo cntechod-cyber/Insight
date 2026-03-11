@@ -64,7 +64,7 @@ public sealed class EnableRoleCommandHandler : ICommandHandler<EnableRoleCommand
         entity.UpdatedBy = "system";
         await _roleRepository.UpdateAsync(entity, cancellationToken);
 
-        RoleSummary summary = new(entity.RoleName, entity.Status.ToString(), entity.Description, entity.CreatedAt);
+        RoleSummary summary = new(entity.RoleName, entity.Status.ToString(), entity.DataScope.ToString(), entity.Description, entity.CreatedAt);
         return Result<RoleSummary>.Success(summary);
     }
 }

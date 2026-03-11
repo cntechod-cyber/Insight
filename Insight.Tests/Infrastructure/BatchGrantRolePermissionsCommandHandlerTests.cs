@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Modules.PermissionManagement.Commands;
@@ -79,6 +79,61 @@ public class BatchGrantRolePermissionsCommandHandlerTests
 
         result.IsSuccess.Should().BeFalse();
         result.ErrorCode.Should().Be("RESOURCE_NOT_FOUND");
+    }
+
+    [Test]
+    public async Task Should_ReturnFailure_When_ResourceScopeHasNoPermissions()
+    {
+        await using var context = CreateContext("batch-grant-resource-scope-empty");
+        context.PermissionResources.Add(new PermissionResource
+        {
+            ResourceKey = "module:EmptyModule",
+            Name = "EmptyModule",
+            DisplayName = "EmptyModule",
+            ResourceType = 1,
+            Module = "EmptyModule",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        });
+        await context.SaveChangesAsync();
+        var handler = CreateHandler(context, new[] { "perm.read" });
+
+        var result = await handler.HandleAsync(new BatchGrantRolePermissionsCommand
+        {
+            RoleName = "admin",
+            ResourceKeys = new[] { "module:EmptyModule" }
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("RESOURCE_SCOPE_EMPTY");
+    }
+
+    [Test]
+    public async Task Should_ReturnPermissionNotFound_When_InputPermissionUnknownAndScopeEmpty()
+    {
+        await using var context = CreateContext("batch-grant-scope-empty-with-unknown-permission");
+        context.PermissionResources.Add(new PermissionResource
+        {
+            ResourceKey = "module:EmptyModule",
+            Name = "EmptyModule",
+            DisplayName = "EmptyModule",
+            ResourceType = 1,
+            Module = "EmptyModule",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        });
+        await context.SaveChangesAsync();
+        var handler = CreateHandler(context, new[] { "perm.read" });
+
+        var result = await handler.HandleAsync(new BatchGrantRolePermissionsCommand
+        {
+            RoleName = "admin",
+            ResourceKeys = new[] { "module:EmptyModule" },
+            PermissionNames = new[] { "perm.unknown" }
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("PERMISSION_NOT_FOUND");
     }
 
     [Test]
@@ -514,6 +569,311 @@ public class BatchGrantRolePermissionsCommandHandlerTests
         context.RolePermissionBindings.Should().ContainSingle(item => item.PermissionName == "users.read");
         context.RolePermissionBindings.Should().NotContain(item => item.PermissionName == "users.update");
         context.RolePermissionBindings.Should().NotContain(item => item.PermissionName == "users.delete");
+    }
+
+    [Test]
+    public async Task Should_UnionPermissionNamesAndResourceKeys_When_ReplaceModeWithMixedInput()
+    {
+        await using var context = CreateContext("batch-grant-mixed-replace");
+        PermissionResource moduleResource = new()
+        {
+            ResourceKey = "module:UserManagement",
+            Name = "UserManagement",
+            DisplayName = "UserManagement",
+            ResourceType = 1,
+            Module = "UserManagement",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        };
+        context.PermissionResources.Add(moduleResource);
+        await context.SaveChangesAsync();
+        context.PermissionResources.AddRange(
+            new PermissionResource
+            {
+                ResourceKey = "permission:users.read",
+                Name = "users.read",
+                DisplayName = "users.read",
+                ResourceType = 3,
+                Module = "UserManagement",
+                PermissionName = "users.read",
+                ParentId = moduleResource.Id,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            },
+            new PermissionResource
+            {
+                ResourceKey = "permission:users.update",
+                Name = "users.update",
+                DisplayName = "users.update",
+                ResourceType = 3,
+                Module = "UserManagement",
+                PermissionName = "users.update",
+                ParentId = moduleResource.Id,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            });
+        context.RolePermissionBindings.Add(new RolePermissionBinding
+        {
+            RoleName = "admin",
+            PermissionName = "legacy.permission",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        });
+        await context.SaveChangesAsync();
+        var handler = CreateHandler(context, new[] { "users.read", "users.update", "reports.export" });
+
+        var result = await handler.HandleAsync(new BatchGrantRolePermissionsCommand
+        {
+            RoleName = "admin",
+            PermissionNames = new[] { "reports.export" },
+            ResourceKeys = new[] { "module:UserManagement" },
+            Mode = PermissionGrantMode.Replace
+        }, CancellationToken.None);
+        await context.SaveChangesAsync();
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().NotBeNull();
+        result.Value!.PermissionNames.Should().BeEquivalentTo("users.read", "users.update", "reports.export");
+        context.RolePermissionBindings.Should().ContainSingle(item => item.RoleName == "admin" && item.PermissionName == "users.read" && item.ResourceId.HasValue);
+        context.RolePermissionBindings.Should().ContainSingle(item => item.RoleName == "admin" && item.PermissionName == "users.update" && item.ResourceId.HasValue);
+        context.RolePermissionBindings.Should().ContainSingle(item => item.RoleName == "admin" && item.PermissionName == "reports.export" && !item.ResourceId.HasValue);
+        context.RolePermissionBindings.Should().NotContain(item => item.PermissionName == "legacy.permission");
+    }
+
+    [Test]
+    public async Task Should_UnionPermissionNamesAndResourceKeys_When_AddModeWithMixedInput()
+    {
+        await using var context = CreateContext("batch-grant-mixed-add");
+        PermissionResource moduleResource = new()
+        {
+            ResourceKey = "module:UserManagement",
+            Name = "UserManagement",
+            DisplayName = "UserManagement",
+            ResourceType = 1,
+            Module = "UserManagement",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        };
+        context.PermissionResources.Add(moduleResource);
+        await context.SaveChangesAsync();
+        context.PermissionResources.Add(new PermissionResource
+        {
+            ResourceKey = "permission:users.read",
+            Name = "users.read",
+            DisplayName = "users.read",
+            ResourceType = 3,
+            Module = "UserManagement",
+            PermissionName = "users.read",
+            ParentId = moduleResource.Id,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        });
+        context.RolePermissionBindings.Add(new RolePermissionBinding
+        {
+            RoleName = "admin",
+            PermissionName = "base.permission",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        });
+        await context.SaveChangesAsync();
+        var handler = CreateHandler(context, new[] { "users.read", "base.permission", "reports.export" });
+
+        var result = await handler.HandleAsync(new BatchGrantRolePermissionsCommand
+        {
+            RoleName = "admin",
+            PermissionNames = new[] { "reports.export" },
+            ResourceKeys = new[] { "module:UserManagement" },
+            Mode = PermissionGrantMode.Add
+        }, CancellationToken.None);
+        await context.SaveChangesAsync();
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().NotBeNull();
+        result.Value!.PermissionNames.Should().BeEquivalentTo("base.permission", "users.read", "reports.export");
+        context.RolePermissionBindings.Should().ContainSingle(item => item.PermissionName == "base.permission");
+        context.RolePermissionBindings.Should().ContainSingle(item => item.PermissionName == "users.read" && item.ResourceId.HasValue);
+        context.RolePermissionBindings.Should().ContainSingle(item => item.PermissionName == "reports.export" && !item.ResourceId.HasValue);
+    }
+
+    [Test]
+    public async Task Should_RemoveUnionOfPermissionNamesAndResourceKeys_When_RemoveModeWithMixedInput()
+    {
+        await using var context = CreateContext("batch-grant-mixed-remove");
+        PermissionResource moduleResource = new()
+        {
+            ResourceKey = "module:UserManagement",
+            Name = "UserManagement",
+            DisplayName = "UserManagement",
+            ResourceType = 1,
+            Module = "UserManagement",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        };
+        context.PermissionResources.Add(moduleResource);
+        await context.SaveChangesAsync();
+        context.PermissionResources.AddRange(
+            new PermissionResource
+            {
+                ResourceKey = "permission:users.read",
+                Name = "users.read",
+                DisplayName = "users.read",
+                ResourceType = 3,
+                Module = "UserManagement",
+                PermissionName = "users.read",
+                ParentId = moduleResource.Id,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            },
+            new PermissionResource
+            {
+                ResourceKey = "permission:users.update",
+                Name = "users.update",
+                DisplayName = "users.update",
+                ResourceType = 3,
+                Module = "UserManagement",
+                PermissionName = "users.update",
+                ParentId = moduleResource.Id,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            });
+        context.RolePermissionBindings.AddRange(
+            new RolePermissionBinding
+            {
+                RoleName = "admin",
+                PermissionName = "users.read",
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            },
+            new RolePermissionBinding
+            {
+                RoleName = "admin",
+                PermissionName = "users.update",
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            },
+            new RolePermissionBinding
+            {
+                RoleName = "admin",
+                PermissionName = "reports.export",
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            },
+            new RolePermissionBinding
+            {
+                RoleName = "admin",
+                PermissionName = "base.permission",
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            });
+        await context.SaveChangesAsync();
+        var handler = CreateHandler(context, new[] { "users.read", "users.update", "reports.export", "base.permission" });
+
+        var result = await handler.HandleAsync(new BatchGrantRolePermissionsCommand
+        {
+            RoleName = "admin",
+            PermissionNames = new[] { "reports.export" },
+            ResourceKeys = new[] { "module:UserManagement" },
+            Mode = PermissionGrantMode.Remove
+        }, CancellationToken.None);
+        await context.SaveChangesAsync();
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().NotBeNull();
+        result.Value!.PermissionNames.Should().BeEquivalentTo("base.permission");
+        context.RolePermissionBindings.Should().ContainSingle(item => item.PermissionName == "base.permission");
+        context.RolePermissionBindings.Should().NotContain(item => item.PermissionName == "users.read");
+        context.RolePermissionBindings.Should().NotContain(item => item.PermissionName == "users.update");
+        context.RolePermissionBindings.Should().NotContain(item => item.PermissionName == "reports.export");
+    }
+
+    [Test]
+    public async Task Should_MatchFrontendReplaySequence_When_SelectInverseAndUncheckNode()
+    {
+        await using var context = CreateContext("batch-grant-frontend-replay-sequence");
+        PermissionResource moduleResource = new()
+        {
+            ResourceKey = "module:UserManagement",
+            Name = "UserManagement",
+            DisplayName = "UserManagement",
+            ResourceType = 1,
+            Module = "UserManagement",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        };
+        context.PermissionResources.Add(moduleResource);
+        await context.SaveChangesAsync();
+        context.PermissionResources.AddRange(
+            new PermissionResource
+            {
+                ResourceKey = "permission:users.read",
+                Name = "users.read",
+                DisplayName = "users.read",
+                ResourceType = 3,
+                Module = "UserManagement",
+                PermissionName = "users.read",
+                ParentId = moduleResource.Id,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            },
+            new PermissionResource
+            {
+                ResourceKey = "permission:users.update",
+                Name = "users.update",
+                DisplayName = "users.update",
+                ResourceType = 3,
+                Module = "UserManagement",
+                PermissionName = "users.update",
+                ParentId = moduleResource.Id,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            },
+            new PermissionResource
+            {
+                ResourceKey = "permission:users.delete",
+                Name = "users.delete",
+                DisplayName = "users.delete",
+                ResourceType = 3,
+                Module = "UserManagement",
+                PermissionName = "users.delete",
+                ParentId = moduleResource.Id,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "seed"
+            });
+        await context.SaveChangesAsync();
+        var handler = CreateHandler(context, new[] { "users.read", "users.update", "users.delete" });
+
+        var step1 = await handler.HandleAsync(new BatchGrantRolePermissionsCommand
+        {
+            RoleName = "admin",
+            ResourceKeys = new[] { "module:UserManagement" },
+            Mode = PermissionGrantMode.Add
+        }, CancellationToken.None);
+        await context.SaveChangesAsync();
+        step1.IsSuccess.Should().BeTrue();
+        step1.Value!.PermissionNames.Should().BeEquivalentTo("users.read", "users.update", "users.delete");
+
+        var step2 = await handler.HandleAsync(new BatchGrantRolePermissionsCommand
+        {
+            RoleName = "admin",
+            ResourceKeys = new[] { "module:UserManagement" },
+            PermissionNames = new[] { "users.read" },
+            InverseSelection = true,
+            Mode = PermissionGrantMode.Replace
+        }, CancellationToken.None);
+        await context.SaveChangesAsync();
+        step2.IsSuccess.Should().BeTrue();
+        step2.Value!.PermissionNames.Should().BeEquivalentTo("users.update", "users.delete");
+
+        var step3 = await handler.HandleAsync(new BatchGrantRolePermissionsCommand
+        {
+            RoleName = "admin",
+            ResourceKeys = new[] { "module:UserManagement" },
+            Mode = PermissionGrantMode.Remove
+        }, CancellationToken.None);
+        await context.SaveChangesAsync();
+        step3.IsSuccess.Should().BeTrue();
+        step3.Value!.PermissionNames.Should().BeEmpty();
+        context.RolePermissionBindings.Should().BeEmpty();
     }
 
     private static BatchGrantRolePermissionsCommandHandler CreateHandler( AppDbContext context, IEnumerable<string> permissions)

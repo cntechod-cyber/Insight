@@ -26,7 +26,7 @@ public class RoleControllerTests
         IPaginatedResult<RoleSummary> paged = new PaginatedResult<RoleSummary>(
             new[]
             {
-                new RoleSummary("admin", "Active", "管理员", DateTime.UtcNow)
+                new RoleSummary("admin", "Active", "Department", "管理员", DateTime.UtcNow)
             },
             0,
             20,
@@ -47,6 +47,7 @@ public class RoleControllerTests
             true,
             "admin",
             "Active",
+            null,
             null,
             null,
             1,
@@ -102,7 +103,7 @@ public class RoleControllerTests
                 It.IsAny<CopyRoleCommand>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result<RoleSummary>.Success(
-                new RoleSummary("admin-copy", "Active", "复制角色", DateTime.UtcNow)));
+                new RoleSummary("admin-copy", "Active", "Department", "复制角色", DateTime.UtcNow)));
         var controller = new RoleController(commandBus.Object, queryBus.Object)
         {
             ControllerContext = new ControllerContext

@@ -95,6 +95,10 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
         {
             return Result<RolePermissionSummary>.Fail("权限不存在。", "PERMISSION_NOT_FOUND");
         }
+        if (normalizedResourceKeys.Length > 0 && permissionsFromResources.Length == 0)
+        {
+            return Result<RolePermissionSummary>.Fail("资源范围内未找到可分配权限。", "RESOURCE_SCOPE_EMPTY");
+        }
 
         string[] incomingPermissionNames = normalizedPermissions
             .Concat(permissionsFromResources)

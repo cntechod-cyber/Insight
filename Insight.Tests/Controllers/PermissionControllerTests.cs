@@ -196,6 +196,155 @@ public class PermissionControllerTests
     }
 
     [Test]
+    public async Task Should_ReturnBadRequest_When_BatchGrantRequestBodyMissing()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        var controller = new PermissionController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-perm-batch-null-body" }
+            }
+        };
+
+        var result = await controller.BatchGrantAsync("admin", null, CancellationToken.None);
+
+        var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        var response = badRequest.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeFalse();
+        response.TraceId.Should().Be("trace-perm-batch-null-body");
+        response.Error.Should().NotBeNull();
+        response.Error!.Code.Should().Be("REQUEST_BODY_REQUIRED");
+    }
+
+    [Test]
+    public async Task Should_DefaultToReplaceMode_When_BatchGrantModeEmpty()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        BatchGrantRolePermissionsCommand? capturedCommand = null;
+        commandBus.Setup(x => x.SendAsync<BatchGrantRolePermissionsCommand, RolePermissionSummary>(
+                It.IsAny<BatchGrantRolePermissionsCommand>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<BatchGrantRolePermissionsCommand, CancellationToken>((command, _) => capturedCommand = command)
+            .ReturnsAsync(Result<RolePermissionSummary>.Success(
+                new RolePermissionSummary("admin", Array.Empty<string>(), DateTime.UtcNow)));
+        var controller = new PermissionController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-perm-batch-empty-mode" }
+            }
+        };
+
+        await controller.BatchGrantAsync("admin", new BatchGrantRolePermissionsRequest
+        {
+            Mode = "   "
+        }, CancellationToken.None);
+
+        capturedCommand.Should().NotBeNull();
+        capturedCommand!.Mode.Should().Be(PermissionGrantMode.Replace);
+    }
+
+    [Test]
+    public async Task Should_ReturnBadRequestWithModeNotSupportedCode_When_BatchGrantModeInvalid()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        BatchGrantRolePermissionsCommand? capturedCommand = null;
+        commandBus.Setup(x => x.SendAsync<BatchGrantRolePermissionsCommand, RolePermissionSummary>(
+                It.IsAny<BatchGrantRolePermissionsCommand>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<BatchGrantRolePermissionsCommand, CancellationToken>((command, _) => capturedCommand = command)
+            .ReturnsAsync(Result<RolePermissionSummary>.Fail("分配模式不支持。", "MODE_NOT_SUPPORTED"));
+        var controller = new PermissionController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-perm-batch-invalid-mode" }
+            }
+        };
+
+        var result = await controller.BatchGrantAsync("admin", new BatchGrantRolePermissionsRequest
+        {
+            Mode = "unsupported"
+        }, CancellationToken.None);
+
+        capturedCommand.Should().NotBeNull();
+        capturedCommand!.Mode.Should().Be((PermissionGrantMode)0);
+        var objectResult = result.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(400);
+        var response = objectResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeFalse();
+        response.TraceId.Should().Be("trace-perm-batch-invalid-mode");
+        response.Error.Should().NotBeNull();
+        response.Error!.Code.Should().Be("MODE_NOT_SUPPORTED");
+    }
+
+    [Test]
+    public async Task Should_ReturnBadRequestWithResourceScopeEmptyCode_When_BatchGrantFailed()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<BatchGrantRolePermissionsCommand, RolePermissionSummary>(
+                It.IsAny<BatchGrantRolePermissionsCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<RolePermissionSummary>.Fail("资源范围内未找到可分配权限。", "RESOURCE_SCOPE_EMPTY"));
+        var controller = new PermissionController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-perm-batch-resource-empty" }
+            }
+        };
+
+        var result = await controller.BatchGrantAsync("admin", new BatchGrantRolePermissionsRequest
+        {
+            ResourceKeys = new[] { "module:EmptyModule" }
+        }, CancellationToken.None);
+
+        var objectResult = result.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(400);
+        var response = objectResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeFalse();
+        response.TraceId.Should().Be("trace-perm-batch-resource-empty");
+        response.Error.Should().NotBeNull();
+        response.Error!.Code.Should().Be("RESOURCE_SCOPE_EMPTY");
+    }
+
+    [Test]
+    public async Task Should_ReturnBadRequestWithPermissionNotFoundCode_When_BatchGrantFailed()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<BatchGrantRolePermissionsCommand, RolePermissionSummary>(
+                It.IsAny<BatchGrantRolePermissionsCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<RolePermissionSummary>.Fail("权限不存在。", "PERMISSION_NOT_FOUND"));
+        var controller = new PermissionController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-perm-batch-permission-missing" }
+            }
+        };
+
+        var result = await controller.BatchGrantAsync("admin", new BatchGrantRolePermissionsRequest
+        {
+            PermissionNames = new[] { "perm.unknown" }
+        }, CancellationToken.None);
+
+        var objectResult = result.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(400);
+        var response = objectResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeFalse();
+        response.TraceId.Should().Be("trace-perm-batch-permission-missing");
+        response.Error.Should().NotBeNull();
+        response.Error!.Code.Should().Be("PERMISSION_NOT_FOUND");
+    }
+
+    [Test]
     public async Task Should_ReturnOkApiResponse_When_RefreshSucceeded()
     {
         var commandBus = new Mock<ICommandBus>();
@@ -326,6 +475,218 @@ public class PermissionControllerTests
         var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-role-permissions");
+    }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_RolePermissionTreeQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetRolePermissionTreeQuery, IReadOnlyList<RolePermissionTreeNode>>(
+                It.IsAny<GetRolePermissionTreeQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[]
+            {
+                new RolePermissionTreeNode(
+                    "module:PermissionManagement",
+                    "PermissionManagement",
+                    "PermissionManagement",
+                    PermissionResourceType.Menu,
+                    false,
+                    true,
+                    new[]
+                    {
+                        new RolePermissionTreeNode(
+                            "permission:permissions.read",
+                            "permissions.read",
+                            "读取权限配置",
+                            PermissionResourceType.Api,
+                            true,
+                            false,
+                            Array.Empty<RolePermissionTreeNode>())
+                    })
+            });
+        var controller = new PermissionController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-role-permission-tree" }
+            }
+        };
+
+        var result = await controller.GetRolePermissionTreeAsync("operator", CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-role-permission-tree");
+    }
+
+    [Test]
+    public async Task Should_KeepTreeSelectionConsistent_When_TreeBatchGrantTreeReplayed()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        HashSet<string> selectedPermissions = new(StringComparer.OrdinalIgnoreCase);
+        string[] modulePermissions = ["users.read", "users.update"];
+        queryBus.Setup(x => x.SendAsync<GetRolePermissionTreeQuery, IReadOnlyList<RolePermissionTreeNode>>(
+                It.IsAny<GetRolePermissionTreeQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() =>
+            {
+                bool readSelected = selectedPermissions.Contains("users.read");
+                bool updateSelected = selectedPermissions.Contains("users.update");
+                bool anySelected = readSelected || updateSelected;
+                bool allSelected = readSelected && updateSelected;
+                return new[]
+                {
+                    new RolePermissionTreeNode(
+                        "module:UserManagement",
+                        "UserManagement",
+                        "UserManagement",
+                        PermissionResourceType.Menu,
+                        allSelected,
+                        anySelected && !allSelected,
+                        new[]
+                        {
+                            new RolePermissionTreeNode(
+                                "permission:users.read",
+                                "users.read",
+                                "读取用户",
+                                PermissionResourceType.Api,
+                                readSelected,
+                                false,
+                                Array.Empty<RolePermissionTreeNode>()),
+                            new RolePermissionTreeNode(
+                                "permission:users.update",
+                                "users.update",
+                                "更新用户",
+                                PermissionResourceType.Api,
+                                updateSelected,
+                                false,
+                                Array.Empty<RolePermissionTreeNode>())
+                        })
+                };
+            });
+        commandBus.Setup(x => x.SendAsync<BatchGrantRolePermissionsCommand, RolePermissionSummary>(
+                It.IsAny<BatchGrantRolePermissionsCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((BatchGrantRolePermissionsCommand command, CancellationToken _) =>
+            {
+                HashSet<string> normalizedPermissions = new(StringComparer.OrdinalIgnoreCase);
+                if (command.PermissionNames != null)
+                {
+                    foreach (string permission in command.PermissionNames.Where(item => !string.IsNullOrWhiteSpace(item)))
+                    {
+                        normalizedPermissions.Add(permission.Trim());
+                    }
+                }
+
+                HashSet<string> resourcePermissions = new(StringComparer.OrdinalIgnoreCase);
+                if (command.ResourceKeys != null && command.ResourceKeys.Count > 0)
+                {
+                    foreach (string permission in modulePermissions)
+                    {
+                        resourcePermissions.Add(permission);
+                    }
+                }
+
+                HashSet<string> incomingPermissions = new(normalizedPermissions, StringComparer.OrdinalIgnoreCase);
+                foreach (string permission in resourcePermissions)
+                {
+                    incomingPermissions.Add(permission);
+                }
+
+                if (command.InverseSelection)
+                {
+                    incomingPermissions = new HashSet<string>(
+                        resourcePermissions.Where(permission => !normalizedPermissions.Contains(permission)),
+                        StringComparer.OrdinalIgnoreCase);
+                }
+
+                if (command.Mode == PermissionGrantMode.Replace)
+                {
+                    selectedPermissions.Clear();
+                    foreach (string permission in incomingPermissions)
+                    {
+                        selectedPermissions.Add(permission);
+                    }
+                }
+                else if (command.Mode == PermissionGrantMode.Add)
+                {
+                    foreach (string permission in incomingPermissions)
+                    {
+                        selectedPermissions.Add(permission);
+                    }
+                }
+                else if (command.Mode == PermissionGrantMode.Remove)
+                {
+                    foreach (string permission in incomingPermissions)
+                    {
+                        selectedPermissions.Remove(permission);
+                    }
+                }
+
+                return Result<RolePermissionSummary>.Success(
+                    new RolePermissionSummary(
+                        command.RoleName,
+                        selectedPermissions.ToArray(),
+                        DateTime.UtcNow));
+            });
+        var controller = new PermissionController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-tree-batch-tree-consistency" }
+            }
+        };
+
+        var treeBeforeResult = await controller.GetRolePermissionTreeAsync("admin", CancellationToken.None);
+        var treeBeforeResponse = treeBeforeResult.Should().BeOfType<OkObjectResult>().Subject.Value.Should().BeOfType<ApiResponse>().Subject;
+        var treeBefore = treeBeforeResponse.Data.Should().BeAssignableTo<IReadOnlyList<RolePermissionTreeNode>>().Subject;
+        treeBefore.Single().Selected.Should().BeFalse();
+        treeBefore.Single().Indeterminate.Should().BeFalse();
+
+        await controller.BatchGrantAsync("admin", new BatchGrantRolePermissionsRequest
+        {
+            ResourceKeys = new[] { "module:UserManagement" },
+            Mode = "add"
+        }, CancellationToken.None);
+
+        var treeAfterSelectAllResult = await controller.GetRolePermissionTreeAsync("admin", CancellationToken.None);
+        var treeAfterSelectAllResponse = treeAfterSelectAllResult.Should().BeOfType<OkObjectResult>().Subject.Value.Should().BeOfType<ApiResponse>().Subject;
+        var treeAfterSelectAll = treeAfterSelectAllResponse.Data.Should().BeAssignableTo<IReadOnlyList<RolePermissionTreeNode>>().Subject;
+        treeAfterSelectAll.Single().Selected.Should().BeTrue();
+        treeAfterSelectAll.Single().Indeterminate.Should().BeFalse();
+
+        await controller.BatchGrantAsync("admin", new BatchGrantRolePermissionsRequest
+        {
+            ResourceKeys = new[] { "module:UserManagement" },
+            PermissionNames = new[] { "users.read" },
+            InverseSelection = true,
+            Mode = "replace"
+        }, CancellationToken.None);
+
+        var treeAfterInverseResult = await controller.GetRolePermissionTreeAsync("admin", CancellationToken.None);
+        var treeAfterInverseResponse = treeAfterInverseResult.Should().BeOfType<OkObjectResult>().Subject.Value.Should().BeOfType<ApiResponse>().Subject;
+        var treeAfterInverse = treeAfterInverseResponse.Data.Should().BeAssignableTo<IReadOnlyList<RolePermissionTreeNode>>().Subject;
+        treeAfterInverse.Single().Selected.Should().BeFalse();
+        treeAfterInverse.Single().Indeterminate.Should().BeTrue();
+        treeAfterInverse.Single().Children.Should().ContainSingle(item => item.Name == "users.read" && !item.Selected);
+        treeAfterInverse.Single().Children.Should().ContainSingle(item => item.Name == "users.update" && item.Selected);
+
+        await controller.BatchGrantAsync("admin", new BatchGrantRolePermissionsRequest
+        {
+            ResourceKeys = new[] { "module:UserManagement" },
+            Mode = "remove"
+        }, CancellationToken.None);
+
+        var treeAfterUncheckResult = await controller.GetRolePermissionTreeAsync("admin", CancellationToken.None);
+        var treeAfterUncheckResponse = treeAfterUncheckResult.Should().BeOfType<OkObjectResult>().Subject.Value.Should().BeOfType<ApiResponse>().Subject;
+        var treeAfterUncheck = treeAfterUncheckResponse.Data.Should().BeAssignableTo<IReadOnlyList<RolePermissionTreeNode>>().Subject;
+        treeAfterUncheck.Single().Selected.Should().BeFalse();
+        treeAfterUncheck.Single().Indeterminate.Should().BeFalse();
+        treeAfterUncheck.Single().Children.Should().OnlyContain(item => !item.Selected);
     }
 
     [Test]

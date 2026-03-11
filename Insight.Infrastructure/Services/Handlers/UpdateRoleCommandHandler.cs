@@ -3,6 +3,7 @@ using Insight.Application.Modules.RoleManagement.Commands;
 using Insight.Application.Modules.RoleManagement.Models;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
+using Insight.Models.Enums;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
@@ -55,7 +56,7 @@ public sealed class UpdateRoleCommandHandler : ICommandHandler<UpdateRoleCommand
             return Result<RoleSummary>.Fail("角色名称不能为空。", "ROLE_NAME_REQUIRED");
         }
 
-        if (command.NewRoleName == null && command.Description == null)
+        if (command.NewRoleName == null && command.Description == null && command.DataScope == null)
         {
             return Result<RoleSummary>.Fail("未提供任何可更新字段。", "ROLE_UPDATE_EMPTY");
         }
@@ -95,7 +96,8 @@ public sealed class UpdateRoleCommandHandler : ICommandHandler<UpdateRoleCommand
         }
 
         bool hasDescriptionChange = command.Description != null;
-        if (normalizedNewRoleName == null && !hasDescriptionChange)
+        bool hasDataScopeChange = command.DataScope != null;
+        if (normalizedNewRoleName == null && !hasDescriptionChange && !hasDataScopeChange)
         {
             return Result<RoleSummary>.Fail("未提供任何可更新字段。", "ROLE_UPDATE_EMPTY");
         }
@@ -104,6 +106,18 @@ public sealed class UpdateRoleCommandHandler : ICommandHandler<UpdateRoleCommand
         {
             string trimmed = command.Description?.Trim() ?? string.Empty;
             entity.Description = string.IsNullOrWhiteSpace(trimmed) ? null : trimmed;
+        }
+
+        if (hasDataScopeChange)
+        {
+            string normalizedDataScope = command.DataScope?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(normalizedDataScope) ||
+                !Enum.TryParse(normalizedDataScope, true, out RoleDataScope parsedDataScope))
+            {
+                return Result<RoleSummary>.Fail("数据范围参数无效。", "ROLE_DATA_SCOPE_INVALID");
+            }
+
+            entity.DataScope = parsedDataScope;
         }
 
         if (normalizedNewRoleName != null)
@@ -117,7 +131,7 @@ public sealed class UpdateRoleCommandHandler : ICommandHandler<UpdateRoleCommand
         entity.UpdatedBy = "system";
         await _roleRepository.UpdateAsync(entity, cancellationToken);
 
-        RoleSummary summary = new(entity.RoleName, entity.Status.ToString(), entity.Description, entity.CreatedAt);
+        RoleSummary summary = new(entity.RoleName, entity.Status.ToString(), entity.DataScope.ToString(), entity.Description, entity.CreatedAt);
         return Result<RoleSummary>.Success(summary);
     }
 

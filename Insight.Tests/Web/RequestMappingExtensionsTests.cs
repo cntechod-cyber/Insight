@@ -183,6 +183,14 @@ public class RequestMappingExtensionsTests
     }
 
     [Test]
+    public void Should_MapGetRolePermissionTreeQuery_When_RoleNameConverted()
+    {
+        var query = "admin".ToGetRolePermissionTreeQuery();
+
+        query.RoleName.Should().Be("admin");
+    }
+
+    [Test]
     public void Should_MapUpdateUserCommand_When_UpdateUserRequestConverted()
     {
         UpdateUserRequest request = new()
@@ -280,11 +288,12 @@ public class RequestMappingExtensionsTests
     {
         DateTime createdFrom = new(2026, 3, 1);
         DateTime createdTo = new(2026, 3, 9);
-        var query = true.ToGetRoleListQuery("admin", "Active", createdFrom, createdTo, 2, 15, "core");
+        var query = true.ToGetRoleListQuery("admin", "Active", "Department", createdFrom, createdTo, 2, 15, "core");
 
         query.ActiveOnly.Should().BeTrue();
         query.Name.Should().Be("admin");
         query.Status.Should().Be("Active");
+        query.DataScope.Should().Be("Department");
         query.CreatedFrom.Should().Be(createdFrom);
         query.CreatedTo.Should().Be(createdTo);
         query.Page.Should().Be(2);
@@ -316,13 +325,15 @@ public class RequestMappingExtensionsTests
         CreateRoleRequest request = new()
         {
             RoleName = "auditor",
-            Description = "审计角色"
+            Description = "审计角色",
+            DataScope = "All"
         };
 
         var command = request.ToCommand();
 
         command.RoleName.Should().Be("auditor");
         command.Description.Should().Be("审计角色");
+        command.DataScope.Should().Be("All");
     }
 
     [Test]
@@ -331,7 +342,8 @@ public class RequestMappingExtensionsTests
         UpdateRoleRequest request = new()
         {
             NewRoleName = "auditor-new",
-            Description = "更新描述"
+            Description = "更新描述",
+            DataScope = "Self"
         };
 
         var command = request.ToCommand("auditor");
@@ -339,6 +351,7 @@ public class RequestMappingExtensionsTests
         command.RoleName.Should().Be("auditor");
         command.NewRoleName.Should().Be("auditor-new");
         command.Description.Should().Be("更新描述");
+        command.DataScope.Should().Be("Self");
     }
 
     [Test]

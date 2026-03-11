@@ -119,6 +119,20 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
             return Result<LoginResult>.Fail("账号或密码错误。", "LOGIN_FAILED");
         }
 
+        bool anomalousLoginDetected = await IsAnomalousLoginAttemptAsync(account.UserId, command.ClientIp, command.UserAgent, cancellationToken);
+        if (anomalousLoginDetected)
+        {
+            if (string.IsNullOrWhiteSpace(command.CaptchaToken) || string.IsNullOrWhiteSpace(command.CaptchaCode))
+            {
+                return Result<LoginResult>.Fail("检测到异常登录，请先完成验证码校验。", "ANOMALOUS_LOGIN_CHALLENGE_REQUIRED");
+            }
+
+            if (!await ValidateChallengeAsync(account.UserId, command.CaptchaToken, command.CaptchaCode, cancellationToken))
+            {
+                return Result<LoginResult>.Fail("验证码无效。", "CAPTCHA_INVALID");
+            }
+        }
+
         account.FailedLoginCount = 0;
         account.LockedUntilUtc = null;
         account.LastLoginAtUtc = now;
@@ -171,6 +185,87 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
             .Where(role => !string.IsNullOrWhiteSpace(role))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
+    }
+
+    private async Task<bool> IsAnomalousLoginAttemptAsync(string userId, string? clientIp, string? userAgent, CancellationToken cancellationToken)
+    {
+        string? normalizedClientIp = clientIp?.Trim();
+        if (string.IsNullOrWhiteSpace(normalizedClientIp))
+        {
+            return false;
+        }
+
+        UserSession? latestSession = await _dbContext.UserSessions
+            .Where(item => item.UserId == userId && item.RevokedAtUtc == null)
+            .OrderByDescending(item => item.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (latestSession == null || string.IsNullOrWhiteSpace(latestSession.ClientIp))
+        {
+            return false;
+        }
+
+        bool ipChanged = !string.Equals(latestSession.ClientIp.Trim(), normalizedClientIp, StringComparison.OrdinalIgnoreCase);
+        if (!ipChanged)
+        {
+            return false;
+        }
+
+        string currentGeoBucket = ResolveGeoBucket(normalizedClientIp);
+        string latestGeoBucket = ResolveGeoBucket(latestSession.ClientIp);
+        bool geoChanged = string.IsNullOrWhiteSpace(currentGeoBucket)
+            || string.IsNullOrWhiteSpace(latestGeoBucket)
+            || !string.Equals(currentGeoBucket, latestGeoBucket, StringComparison.OrdinalIgnoreCase);
+
+        string currentDeviceFingerprint = BuildDeviceFingerprint(userAgent);
+        string latestDeviceFingerprint = BuildDeviceFingerprint(latestSession.UserAgent);
+        bool hasComparableFingerprint = !string.IsNullOrWhiteSpace(currentDeviceFingerprint)
+            && !string.IsNullOrWhiteSpace(latestDeviceFingerprint);
+        bool deviceFingerprintChanged = hasComparableFingerprint
+            && !string.Equals(currentDeviceFingerprint, latestDeviceFingerprint, StringComparison.OrdinalIgnoreCase);
+
+        if (hasComparableFingerprint)
+        {
+            return geoChanged && deviceFingerprintChanged;
+        }
+
+        return geoChanged;
+    }
+
+    private static string BuildDeviceFingerprint(string? userAgent)
+    {
+        string normalized = userAgent?.Trim() ?? string.Empty;
+        return string.IsNullOrWhiteSpace(normalized)
+            ? string.Empty
+            : HashHelper.Sha256(normalized.ToLowerInvariant());
+    }
+
+    private static string ResolveGeoBucket(string? clientIp)
+    {
+        string normalized = clientIp?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(normalized))
+        {
+            return string.Empty;
+        }
+
+        if (normalized.Contains('.'))
+        {
+            string[] segments = normalized.Split('.', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (segments.Length >= 2)
+            {
+                return $"{segments[0]}.{segments[1]}";
+            }
+        }
+
+        if (normalized.Contains(':'))
+        {
+            string[] segments = normalized.Split(':', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (segments.Length >= 4)
+            {
+                return string.Join(':', segments.Take(4));
+            }
+        }
+
+        return string.Empty;
     }
 
     private async Task<bool> ValidateChallengeAsync( string userId, string? token, string? code, CancellationToken cancellationToken)

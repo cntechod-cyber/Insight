@@ -1,4 +1,4 @@
-﻿using Insight.Models.Entities;
+using Insight.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Data
@@ -261,6 +261,7 @@ namespace Insight.Infrastructure.Data
                 builder.HasKey(entity => entity.Id);
                 builder.Property(entity => entity.RoleName).IsRequired().HasMaxLength(64);
                 builder.Property(entity => entity.Description).HasMaxLength(256);
+                builder.Property(entity => entity.DataScope).HasConversion<int>();
                 builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
                 builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
                 builder.HasIndex(entity => entity.RoleName).IsUnique();

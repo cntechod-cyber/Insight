@@ -59,18 +59,26 @@ public sealed class CreateRoleCommandHandler : ICommandHandler<CreateRoleCommand
             return Result<RoleSummary>.Fail("角色已存在。", "ROLE_NAME_CONFLICT");
         }
 
+        RoleDataScope dataScope = RoleDataScope.Department;
+        if (!string.IsNullOrWhiteSpace(command.DataScope) &&
+            !Enum.TryParse(command.DataScope.Trim(), true, out dataScope))
+        {
+            return Result<RoleSummary>.Fail("数据范围参数无效。", "ROLE_DATA_SCOPE_INVALID");
+        }
+
         DateTime utcNow = DateTime.UtcNow;
         RoleDefinition entity = new()
         {
             RoleName = normalizedRoleName,
             Description = string.IsNullOrWhiteSpace(command.Description) ? null : command.Description.Trim(),
             Status = RoleStatus.Active,
+            DataScope = dataScope,
             CreatedAt = utcNow,
             CreatedBy = "system"
         };
         await _roleRepository.AddAsync(entity, cancellationToken);
 
-        RoleSummary summary = new(entity.RoleName, entity.Status.ToString(), entity.Description, entity.CreatedAt);
+        RoleSummary summary = new(entity.RoleName, entity.Status.ToString(), entity.DataScope.ToString(), entity.Description, entity.CreatedAt);
         return Result<RoleSummary>.Success(summary);
     }
 }

@@ -49,17 +49,17 @@ public class AuditBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TR
         try
         {
             TResponse response = await next();
-            await WriteOutboxAsync(request, true, null, cancellationToken);
+            await WriteOutboxAsync(request, response, true, null, cancellationToken);
             return response;
         }
         catch (Exception ex)
         {
-            await WriteOutboxAsync(request, false, ex.Message, cancellationToken);
+            await WriteOutboxAsync(request, default, false, ex.Message, cancellationToken);
             throw;
         }
     }
 
-    private async Task WriteOutboxAsync(TRequest request, bool isSuccess, string? errorMessage, CancellationToken cancellationToken)
+    private async Task WriteOutboxAsync(TRequest request, TResponse? response, bool isSuccess, string? errorMessage, CancellationToken cancellationToken)
     {
         if (_outboxWriter == null)
         {
@@ -68,11 +68,14 @@ public class AuditBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TR
 
         string eventType = $"{typeof(TRequest).Name}.{(isSuccess ? "Succeeded" : "Failed")}";
         object? maskedRequest = SensitiveDataMasker.MaskObject(request);
+        object? maskedResponse = isSuccess ? SensitiveDataMasker.MaskObject(response) : null;
         string? maskedError = SensitiveDataMasker.MaskText(errorMessage);
         string payload = JsonSerializer.Serialize(new
         {
             RequestType = typeof(TRequest).FullName,
             Request = maskedRequest,
+            ResponseType = isSuccess ? typeof(TResponse).FullName : null,
+            Response = maskedResponse,
             Success = isSuccess,
             Error = maskedError,
             UserId = _requestContextAccessor?.UserId,

@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using Insight.Application.Modules.RoleManagement.Commands;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services.Handlers;
@@ -26,11 +26,12 @@ public class CreateRoleCommandHandlerTests
         var result = await ExecuteWithTransactionAsync(context, handler, new CreateRoleCommand
         {
             RoleName = "auditor",
-            Description = "审计角色"
+            Description = "审计角色",
+            DataScope = "All"
         }, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        context.RoleDefinitions.Should().ContainSingle(item => item.RoleName == "auditor");
+        context.RoleDefinitions.Should().ContainSingle(item => item.RoleName == "auditor" && item.DataScope.ToString() == "All");
     }
 
     private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.RoleManagement.Models.RoleSummary>> ExecuteWithTransactionAsync( AppDbContext context, CreateRoleCommandHandler handler, CreateRoleCommand command, CancellationToken cancellationToken)

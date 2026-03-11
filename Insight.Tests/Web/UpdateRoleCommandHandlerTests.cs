@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using Insight.Application.Modules.RoleManagement.Commands;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services.Handlers;
@@ -87,6 +87,35 @@ public class UpdateRoleCommandHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value!.Description.Should().Be("新描述");
+    }
+
+    [Test]
+    public async Task Should_UpdateDataScope_When_DataScopeProvided()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        context.RoleDefinitions.Add(new RoleDefinition
+        {
+            RoleName = "auditor",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var handler = new UpdateRoleCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new UpdateRoleCommand
+        {
+            RoleName = "auditor",
+            DataScope = "All"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value!.DataScope.Should().Be("All");
     }
 
     private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.RoleManagement.Models.RoleSummary>> ExecuteWithTransactionAsync( AppDbContext context, UpdateRoleCommandHandler handler, UpdateRoleCommand command, CancellationToken cancellationToken)

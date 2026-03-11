@@ -24,6 +24,11 @@ public sealed class GetRoleListQuery : BaseQuery, IAuthenticatedRequest, IAuthor
     public string? Status { get; init; }
 
     /// <summary>
+    /// 数据范围筛选。
+    /// </summary>
+    public string? DataScope { get; init; }
+
+    /// <summary>
     /// 创建时间起始筛选（含）。
     /// </summary>
     public DateTime? CreatedFrom { get; init; }

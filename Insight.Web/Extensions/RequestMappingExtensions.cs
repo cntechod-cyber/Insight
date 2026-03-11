@@ -1,4 +1,4 @@
-﻿using Insight.Application.Commands;
+using Insight.Application.Commands;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Application.Modules.PermissionManagement.Queries;
@@ -253,6 +253,14 @@ public static class RequestMappingExtensions
         };
     }
 
+    public static GetRolePermissionTreeQuery ToGetRolePermissionTreeQuery(this string roleName)
+    {
+        return new GetRolePermissionTreeQuery
+        {
+            RoleName = roleName
+        };
+    }
+
     /// <summary>
     /// 将启用状态筛选参数转换为角色列表查询模型。
     /// </summary>
@@ -272,19 +280,21 @@ public static class RequestMappingExtensions
     /// <param name="activeOnly">是否仅返回启用角色。</param>
     /// <param name="name">角色名称筛选。</param>
     /// <param name="status">角色状态筛选。</param>
+    /// <param name="dataScope">数据范围筛选。</param>
     /// <param name="createdFrom">创建时间起始筛选。</param>
     /// <param name="createdTo">创建时间结束筛选。</param>
     /// <param name="page">页码，从 1 开始。</param>
     /// <param name="pageSize">每页大小。</param>
     /// <param name="keyword">关键字搜索。</param>
     /// <returns>角色列表查询模型。</returns>
-    public static GetRoleListQuery ToGetRoleListQuery( this bool activeOnly, string? name, string? status, DateTime? createdFrom, DateTime? createdTo, int page, int pageSize, string? keyword)
+    public static GetRoleListQuery ToGetRoleListQuery( this bool activeOnly, string? name, string? status, string? dataScope, DateTime? createdFrom, DateTime? createdTo, int page, int pageSize, string? keyword)
     {
         return new GetRoleListQuery
         {
             ActiveOnly = activeOnly,
             Name = name,
             Status = status,
+            DataScope = dataScope,
             CreatedFrom = createdFrom,
             CreatedTo = createdTo,
             Page = page,
@@ -350,7 +360,8 @@ public static class RequestMappingExtensions
         return new CreateRoleCommand
         {
             RoleName = request.RoleName,
-            Description = request.Description
+            Description = request.Description,
+            DataScope = request.DataScope
         };
     }
 
@@ -366,7 +377,8 @@ public static class RequestMappingExtensions
         {
             RoleName = roleName,
             NewRoleName = request.NewRoleName,
-            Description = request.Description
+            Description = request.Description,
+            DataScope = request.DataScope
         };
     }
 

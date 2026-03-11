@@ -24,6 +24,11 @@ public sealed class UpdateRoleCommand : BaseCommand, IAuthenticatedRequest, IAut
     public string? Description { get; init; }
 
     /// <summary>
+    /// 角色数据范围。
+    /// </summary>
+    public string? DataScope { get; init; }
+
+    /// <summary>
     /// 获取一个值，指示当前请求是否需要认证。
     /// </summary>
     public bool RequireAuthentication => true;

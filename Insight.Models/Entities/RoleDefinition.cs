@@ -21,4 +21,9 @@ public class RoleDefinition : BaseEntity
     /// 角色状态。
     /// </summary>
     public RoleStatus Status { get; set; } = RoleStatus.Active;
+
+    /// <summary>
+    /// 角色数据范围。
+    /// </summary>
+    public RoleDataScope DataScope { get; set; } = RoleDataScope.Department;
 }

@@ -135,4 +135,76 @@ public class PermissionQueryHandlerTests
         tree.Should().ContainSingle(item => item.Id == "module:UserManagement");
         tree.Single().Children.Should().ContainSingle(item => item.Id == "permission:users.read");
     }
+
+    [Test]
+    public async Task Should_ReturnRolePermissionTreeWithSelectionState_When_RoleBindingsExist()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase("get-role-permission-tree")
+            .Options;
+        await using var context = new AppDbContext(options);
+        PermissionResource moduleResource = new()
+        {
+            ResourceKey = "module:UserManagement",
+            Name = "UserManagement",
+            DisplayName = "用户管理",
+            ResourceType = (int)PermissionResourceType.Menu,
+            Module = "UserManagement",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        };
+        context.PermissionResources.Add(moduleResource);
+        await context.SaveChangesAsync();
+        PermissionResource readResource = new()
+        {
+            ResourceKey = "permission:users.read",
+            Name = "users.read",
+            DisplayName = "读取用户",
+            ResourceType = (int)PermissionResourceType.Api,
+            Module = "UserManagement",
+            PermissionName = "users.read",
+            ParentId = moduleResource.Id,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        };
+        PermissionResource writeResource = new()
+        {
+            ResourceKey = "permission:users.write",
+            Name = "users.write",
+            DisplayName = "编辑用户",
+            ResourceType = (int)PermissionResourceType.Api,
+            Module = "UserManagement",
+            PermissionName = "users.write",
+            ParentId = moduleResource.Id,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        };
+        context.PermissionResources.AddRange(readResource, writeResource);
+        await context.SaveChangesAsync();
+        context.RolePermissionBindings.Add(new RolePermissionBinding
+        {
+            RoleName = "operator",
+            PermissionName = "users.read",
+            ResourceId = readResource.Id,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var handler = new GetRolePermissionTreeQueryHandler(
+            context,
+            new global::Insight.Application.Services.ModulePermissionRegistry(
+                new global::Insight.Application.Services.ModulePermissionScanner()));
+
+        var result = await handler.HandleAsync(
+            new GetRolePermissionTreeQuery { RoleName = "operator" },
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().NotBeNull();
+        RolePermissionTreeNode root = result.Value!.Single(item => item.Id == "module:UserManagement");
+        root.Selected.Should().BeFalse();
+        root.Indeterminate.Should().BeTrue();
+        root.Children.Single(item => item.Id == "permission:users.read").Selected.Should().BeTrue();
+        root.Children.Single(item => item.Id == "permission:users.write").Selected.Should().BeFalse();
+    }
 }

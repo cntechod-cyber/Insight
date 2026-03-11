@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Models;
@@ -107,8 +107,13 @@ public sealed class PermissionController : ControllerBase
     /// <summary>
     /// 方法定义。
     /// </summary>
-    public async Task<IActionResult> BatchGrantAsync( [FromRoute] string roleName, [FromBody] BatchGrantRolePermissionsRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> BatchGrantAsync( [FromRoute] string roleName, [FromBody] BatchGrantRolePermissionsRequest? request, CancellationToken cancellationToken)
     {
+        if (request == null)
+        {
+            return this.BadRequestApiResponse("request body is required", "REQUEST_BODY_REQUIRED");
+        }
+
         BatchGrantRolePermissionsCommand command = request.ToCommand(roleName);
         object result = await _commandBus.SendAsync<BatchGrantRolePermissionsCommand, RolePermissionSummary>(
             command,
@@ -172,6 +177,17 @@ public sealed class PermissionController : ControllerBase
             GetPermissionTreeQuery,
             IReadOnlyList<PermissionTreeNode>>(
             new GetPermissionTreeQuery(),
+            cancellationToken);
+        return this.OkApiResponse(tree);
+    }
+
+    [HttpGet("roles/{roleName}/tree")]
+    public async Task<IActionResult> GetRolePermissionTreeAsync([FromRoute] string roleName, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<RolePermissionTreeNode>? tree = await _queryBus.SendAsync<
+            GetRolePermissionTreeQuery,
+            IReadOnlyList<RolePermissionTreeNode>>(
+            roleName.ToGetRolePermissionTreeQuery(),
             cancellationToken);
         return this.OkApiResponse(tree);
     }

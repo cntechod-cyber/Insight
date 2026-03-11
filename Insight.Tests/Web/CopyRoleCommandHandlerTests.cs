@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Application.Modules.RoleManagement.Commands;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services.Handlers;
@@ -78,6 +79,38 @@ public class CopyRoleCommandHandlerTests
     }
 
     [Test]
+    public async Task Should_ReturnFailure_When_SourceRoleEqualsTargetRole()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        context.RoleDefinitions.Add(new RoleDefinition
+        {
+            RoleName = "admin",
+            Status = RoleStatus.Active,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var handler = new CopyRoleCommandHandler(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new CopyRoleCommand
+        {
+            SourceRoleName = "admin",
+            NewRoleName = "Admin"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("ROLE_COPY_SAME_NAME");
+    }
+
+    [Test]
     public async Task Should_CopyRoleAndPermissions_When_CommandValid()
     {
         using var connection = new SqliteConnection("DataSource=:memory:");
@@ -87,6 +120,19 @@ public class CopyRoleCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
+        PermissionResource resource = new()
+        {
+            ResourceKey = "button:users.read",
+            Name = "users.read",
+            DisplayName = "读取用户",
+            ResourceType = (int)PermissionResourceType.Button,
+            Module = "UserManagement",
+            PermissionName = "users.read",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        };
+        context.PermissionResources.Add(resource);
+        await context.SaveChangesAsync();
         context.RoleDefinitions.Add(new RoleDefinition
         {
             RoleName = "admin",
@@ -100,6 +146,7 @@ public class CopyRoleCommandHandlerTests
             {
                 RoleName = "admin",
                 PermissionName = "users.read",
+                ResourceId = resource.Id,
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = "test"
             },
@@ -129,6 +176,8 @@ public class CopyRoleCommandHandlerTests
             item => item.RoleName == "admin-copy" && item.PermissionName == "users.read");
         context.RolePermissionBindings.Should().ContainSingle(
             item => item.RoleName == "admin-copy" && item.PermissionName == "roles.read");
+        context.RolePermissionBindings.Should().ContainSingle(
+            item => item.RoleName == "admin-copy" && item.PermissionName == "users.read" && item.ResourceId == resource.Id);
     }
 
     private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.RoleManagement.Models.RoleSummary>>

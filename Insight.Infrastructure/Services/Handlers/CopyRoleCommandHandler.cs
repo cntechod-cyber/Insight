@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.RoleManagement.Commands;
 using Insight.Application.Modules.RoleManagement.Models;
 using Insight.Infrastructure.Data;
@@ -66,7 +66,7 @@ public sealed class CopyRoleCommandHandler : ICommandHandler<CopyRoleCommand, Ro
         string normalizedNewName = command.NewRoleName.Trim();
         if (string.Equals(normalizedSourceName, normalizedNewName, StringComparison.OrdinalIgnoreCase))
         {
-            return Result<RoleSummary>.Fail("角色已存在。", "ROLE_NAME_CONFLICT");
+            return Result<RoleSummary>.Fail("源角色与目标角色不能相同。", "ROLE_COPY_SAME_NAME");
         }
 
         RoleDefinition? sourceRole = await _dbContext.RoleDefinitions.FirstOrDefaultAsync(
@@ -92,22 +92,28 @@ public sealed class CopyRoleCommandHandler : ICommandHandler<CopyRoleCommand, Ro
             RoleName = normalizedNewName,
             Description = string.IsNullOrWhiteSpace(description) ? sourceRole.Description : description,
             Status = sourceRole.Status,
+            DataScope = sourceRole.DataScope,
             CreatedAt = utcNow,
             CreatedBy = "system"
         };
         await _roleRepository.AddAsync(targetRole, cancellationToken);
 
-        string[] permissions = await _dbContext.RolePermissionBindings
+        List<RolePermissionBinding> sourceBindings = await _dbContext.RolePermissionBindings
             .AsNoTracking()
-            .Where(item => item.RoleName == normalizedSourceName)
-            .Select(item => item.PermissionName)
-            .ToArrayAsync(cancellationToken);
-        foreach (string permission in permissions)
+            .Where(item => item.RoleName == normalizedSourceName && !item.IsDeleted)
+            .Select(item => new RolePermissionBinding
+            {
+                PermissionName = item.PermissionName,
+                ResourceId = item.ResourceId
+            })
+            .ToListAsync(cancellationToken);
+        foreach (RolePermissionBinding sourceBinding in sourceBindings)
         {
             await _bindingRepository.AddAsync(new RolePermissionBinding
             {
                 RoleName = normalizedNewName,
-                PermissionName = permission,
+                PermissionName = sourceBinding.PermissionName,
+                ResourceId = sourceBinding.ResourceId,
                 CreatedAt = utcNow,
                 CreatedBy = "system"
             }, cancellationToken);
@@ -116,6 +122,7 @@ public sealed class CopyRoleCommandHandler : ICommandHandler<CopyRoleCommand, Ro
         RoleSummary summary = new(
             targetRole.RoleName,
             targetRole.Status.ToString(),
+            targetRole.DataScope.ToString(),
             targetRole.Description,
             targetRole.CreatedAt);
         return Result<RoleSummary>.Success(summary);

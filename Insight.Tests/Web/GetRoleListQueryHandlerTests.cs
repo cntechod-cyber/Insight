@@ -84,6 +84,7 @@ public class GetRoleListQueryHandlerTests
                 RoleName = "admin-core",
                 Description = "核心管理员",
                 Status = RoleStatus.Active,
+                DataScope = RoleDataScope.Department,
                 CreatedAt = new DateTime(2026, 3, 9, 0, 0, 0, DateTimeKind.Utc),
                 CreatedBy = "test"
             },
@@ -92,6 +93,7 @@ public class GetRoleListQueryHandlerTests
                 RoleName = "admin-audit",
                 Description = "审计管理员",
                 Status = RoleStatus.Active,
+                DataScope = RoleDataScope.All,
                 CreatedAt = new DateTime(2026, 3, 8, 0, 0, 0, DateTimeKind.Utc),
                 CreatedBy = "test"
             },
@@ -111,6 +113,7 @@ public class GetRoleListQueryHandlerTests
             {
                 Name = "admin",
                 Status = "Active",
+                DataScope = "Department",
                 CreatedFrom = new DateTime(2026, 3, 8, 0, 0, 0, DateTimeKind.Utc),
                 Keyword = "管理员",
                 Page = 1,
@@ -119,9 +122,10 @@ public class GetRoleListQueryHandlerTests
             CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value!.TotalCount.Should().Be(2);
+        result.Value!.TotalCount.Should().Be(1);
         result.Value.PageSize.Should().Be(1);
         result.Value.Items.Should().HaveCount(1);
         result.Value.Items[0].RoleName.Should().Be("admin-core");
+        result.Value.Items[0].DataScope.Should().Be("Department");
     }
 }

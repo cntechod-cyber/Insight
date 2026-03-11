@@ -60,6 +60,16 @@ public sealed class GetRoleListQueryHandler : IQueryHandler<GetRoleListQuery, IP
             source = source.Where(item => item.Status == RoleStatus.Active);
         }
 
+        if (!string.IsNullOrWhiteSpace(query.DataScope))
+        {
+            if (!Enum.TryParse(query.DataScope.Trim(), true, out RoleDataScope parsedDataScope))
+            {
+                return Result<IPaginatedResult<RoleSummary>>.Fail("角色数据范围参数无效。", "ROLE_DATA_SCOPE_INVALID");
+            }
+
+            source = source.Where(item => item.DataScope == parsedDataScope);
+        }
+
         if (query.CreatedFrom.HasValue)
         {
             source = source.Where(item => item.CreatedAt >= query.CreatedFrom.Value);
@@ -89,6 +99,7 @@ public sealed class GetRoleListQueryHandler : IQueryHandler<GetRoleListQuery, IP
             .Select(entity => new RoleSummary(
                 entity.RoleName,
                 entity.Status.ToString(),
+                entity.DataScope.ToString(),
                 entity.Description,
                 entity.CreatedAt))
             .ToListAsync(cancellationToken);

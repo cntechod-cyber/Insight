@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.RoleManagement.Commands;
 using Insight.Application.Modules.RoleManagement.Models;
 using Insight.Application.Modules.RoleManagement.Queries;
@@ -86,6 +86,7 @@ public sealed class RoleController : ControllerBase
     /// <param name="activeOnly">是否仅返回启用角色。</param>
     /// <param name="name">角色名称筛选。</param>
     /// <param name="status">角色状态筛选。</param>
+    /// <param name="dataScope">数据范围筛选（Self/Department/All）。</param>
     /// <param name="createdFrom">创建时间起始筛选。</param>
     /// <param name="createdTo">创建时间结束筛选。</param>
     /// <param name="page">页码，从 1 开始。</param>
@@ -97,12 +98,12 @@ public sealed class RoleController : ControllerBase
     /// <summary>
     /// 方法定义。
     /// </summary>
-    public async Task<IActionResult> GetListAsync( [FromQuery] bool activeOnly, [FromQuery] string? name, [FromQuery] string? status, [FromQuery] DateTime? createdFrom, [FromQuery] DateTime? createdTo, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? keyword = null, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetListAsync( [FromQuery] bool activeOnly, [FromQuery] string? name, [FromQuery] string? status, [FromQuery] string? dataScope, [FromQuery] DateTime? createdFrom, [FromQuery] DateTime? createdTo, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? keyword = null, CancellationToken cancellationToken = default)
     {
         IPaginatedResult<RoleSummary>? roles = await _queryBus.SendAsync<
             GetRoleListQuery,
             IPaginatedResult<RoleSummary>>(
-            activeOnly.ToGetRoleListQuery(name, status, createdFrom, createdTo, page, pageSize, keyword),
+            activeOnly.ToGetRoleListQuery(name, status, dataScope, createdFrom, createdTo, page, pageSize, keyword),
             cancellationToken);
         return this.OkApiResponse(roles);
     }

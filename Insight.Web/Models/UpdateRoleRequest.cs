@@ -14,4 +14,9 @@ public sealed class UpdateRoleRequest
     /// 新角色描述。
     /// </summary>
     public string? Description { get; init; }
+
+    /// <summary>
+    /// 数据范围（Self/Department/All）。
+    /// </summary>
+    public string? DataScope { get; init; }
 }

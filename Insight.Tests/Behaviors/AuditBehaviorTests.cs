@@ -4,6 +4,8 @@
 using FluentAssertions;
 using Insight.Application.Behaviors;
 using Insight.Application.Interfaces;
+using Insight.Application.Modules.RoleManagement.Commands;
+using Insight.Application.Modules.RoleManagement.Models;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
@@ -131,5 +133,58 @@ public class AuditBehaviorTests
         requestElement.GetProperty("LicenseKey").GetString().Should().Be("******");
         requestElement.GetProperty("HardwareFingerprint").GetString().Should().Be("******");
         requestElement.GetProperty("Payload").GetProperty("RecoveryToken").GetString().Should().Be("******");
+    }
+
+    [Test]
+    public async Task Should_IncludeResponseSnapshot_When_HandlerSucceeded()
+    {
+        var logger = new Mock<ILogger<AuditBehavior<TestRequest, string>>>();
+        var outboxWriter = new Mock<IAuditOutboxWriter>();
+        string? payload = null;
+        outboxWriter
+            .Setup(x => x.WriteAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, CancellationToken>((_, p, _) => payload = p)
+            .Returns(Task.CompletedTask);
+        var behavior = new AuditBehavior<TestRequest, string>(logger.Object, outboxWriter.Object);
+
+        await behavior.Handle(new TestRequest(), () => Task.FromResult("ok"), CancellationToken.None);
+
+        payload.Should().NotBeNull();
+        using JsonDocument doc = JsonDocument.Parse(payload!);
+        doc.RootElement.GetProperty("ResponseType").GetString().Should().Contain("String");
+        doc.RootElement.GetProperty("Response").GetString().Should().Be("ok");
+    }
+
+    [Test]
+    public async Task Should_RecordCopyRoleRequestAndResponse_When_CopyRoleSucceeded()
+    {
+        var logger = new Mock<ILogger<AuditBehavior<CopyRoleCommand, RoleSummary>>>();
+        var outboxWriter = new Mock<IAuditOutboxWriter>();
+        string? payload = null;
+        outboxWriter
+            .Setup(x => x.WriteAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, CancellationToken>((_, p, _) => payload = p)
+            .Returns(Task.CompletedTask);
+        var behavior = new AuditBehavior<CopyRoleCommand, RoleSummary>(logger.Object, outboxWriter.Object);
+        CopyRoleCommand request = new()
+        {
+            SourceRoleName = "admin",
+            NewRoleName = "admin-copy",
+            Description = "复制角色"
+        };
+
+        await behavior.Handle(
+            request,
+            () => Task.FromResult(new RoleSummary("admin-copy", "Active", "Department", "复制角色", DateTime.UtcNow)),
+            CancellationToken.None);
+
+        payload.Should().NotBeNull();
+        using JsonDocument doc = JsonDocument.Parse(payload!);
+        JsonElement requestElement = doc.RootElement.GetProperty("Request");
+        requestElement.GetProperty("SourceRoleName").GetString().Should().Be("admin");
+        requestElement.GetProperty("NewRoleName").GetString().Should().Be("admin-copy");
+        JsonElement responseElement = doc.RootElement.GetProperty("Response");
+        responseElement.GetProperty("RoleName").GetString().Should().Be("admin-copy");
+        responseElement.GetProperty("DataScope").GetString().Should().Be("Department");
     }
 }
