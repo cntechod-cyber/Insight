@@ -56,21 +56,6 @@ public sealed class OpenTelemetryOptions
     public string OtlpProtocol { get; set; } = "grpc";
 
     /// <summary>
-    /// 是否启用 Jaeger Exporter。
-    /// </summary>
-    public bool UseJaegerExporter { get; set; }
-
-    /// <summary>
-    /// Jaeger Agent 主机名。
-    /// </summary>
-    public string JaegerHost { get; set; } = "localhost";
-
-    /// <summary>
-    /// Jaeger Agent 端口。
-    /// </summary>
-    public int JaegerPort { get; set; } = 6831;
-
-    /// <summary>
     /// 追踪采样比例，范围 0 到 1。
     /// </summary>
     public double TraceSamplingRatio { get; set; } = 1.0d;

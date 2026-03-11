@@ -27,7 +27,6 @@ public class ProgramConfigurationTests
                         ["OpenTelemetry:EnableMetrics"] = "true",
                         ["OpenTelemetry:UseConsoleExporter"] = "true",
                         ["OpenTelemetry:UseOtlpExporter"] = "false",
-                        ["OpenTelemetry:UseJaegerExporter"] = "false",
                         ["Startup:ApplyMigrationsOnStartup"] = "false",
                         ["Startup:FailOnPendingMigrations"] = "false"
                     });
@@ -56,17 +55,13 @@ public class ProgramConfigurationTests
                 ["OpenTelemetry:UseConsoleExporter"] = "true",
                 ["OpenTelemetry:UseOtlpExporter"] = "true",
                 ["OpenTelemetry:OtlpEndpoint"] = "http://localhost:4317",
-                ["OpenTelemetry:OtlpProtocol"] = "http/protobuf",
-                ["OpenTelemetry:UseJaegerExporter"] = "true",
-                ["OpenTelemetry:JaegerHost"] = "localhost",
-                ["OpenTelemetry:JaegerPort"] = "6831"
+                ["OpenTelemetry:OtlpProtocol"] = "http/protobuf"
             })
             .Build();
         OpenTelemetryOptions options = new();
         configuration.GetSection(OpenTelemetryOptions.SectionName).Bind(options);
         options.UseConsoleExporter.Should().BeTrue();
         options.UseOtlpExporter.Should().BeTrue();
-        options.UseJaegerExporter.Should().BeTrue();
     }
 
     [Test]
@@ -114,34 +109,6 @@ public class ProgramConfigurationTests
         _ = factory.CreateClient();
 
         // If no exception is thrown, it means configuration was successful
-        var tracerProvider = factory.Services.GetService<TracerProvider>();
-        tracerProvider.Should().NotBeNull();
-    }
-
-    [Test]
-    public void Should_ConfigureJaegerExporter_When_Enabled()
-    {
-        using var factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder =>
-            {
-                builder.ConfigureAppConfiguration((_, config) =>
-                {
-                    config.AddInMemoryCollection(new Dictionary<string, string?>
-                    {
-                        ["OpenTelemetry:Enabled"] = "true",
-                        ["OpenTelemetry:EnableTracing"] = "true",
-                        ["OpenTelemetry:UseJaegerExporter"] = "true",
-                        ["OpenTelemetry:JaegerHost"] = "localhost",
-                        ["OpenTelemetry:JaegerPort"] = "6831",
-                        ["Startup:ApplyMigrationsOnStartup"] = "false",
-                        ["Startup:FailOnPendingMigrations"] = "false"
-                    });
-                });
-            });
-
-        // Trigger host initialization
-        _ = factory.CreateClient();
-
         var tracerProvider = factory.Services.GetService<TracerProvider>();
         tracerProvider.Should().NotBeNull();
     }

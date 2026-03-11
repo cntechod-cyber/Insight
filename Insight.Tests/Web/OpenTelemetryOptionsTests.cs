@@ -22,9 +22,6 @@ public class OpenTelemetryOptionsTests
         options.UseOtlpExporter.Should().BeFalse();
         options.OtlpEndpoint.Should().Be("http://localhost:4317");
         options.OtlpProtocol.Should().Be("grpc");
-        options.UseJaegerExporter.Should().BeFalse();
-        options.JaegerHost.Should().Be("localhost");
-        options.JaegerPort.Should().Be(6831);
         options.TraceSamplingRatio.Should().Be(1.0d);
     }
 }
