@@ -20,7 +20,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.OpenApi" Version="2.4.1" />
     <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.15.0" />
     <PackageReference Include="OpenTelemetry.Exporter.Console" Version="1.15.0" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.15.0" />
@@ -33,6 +32,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Insight.Application\Insight.Application.csproj" />
     <ProjectReference Include="..\Insight.Infrastructure\Insight.Infrastructure.csproj" />
+    <ProjectReference Include="..\Insight.SharedPackages\Insight.SharedPackages.csproj" />
   </ItemGroup>
 
 </Project>
