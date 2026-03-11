@@ -142,8 +142,7 @@ public class RabbitMqPublishExecutorTests
         proxy.Invocations.Should().Contain(x =>
             x.MethodName == "QueueDeclareAsync"
             && x.Arguments.Length > 0
-            && x.Arguments[0] != null
-            && x.Arguments[0].ToString() == "insight.dead.queue");
+            && string.Equals(Convert.ToString(x.Arguments[0]), "insight.dead.queue", StringComparison.Ordinal));
     }
 
     [Test]
@@ -201,13 +200,11 @@ public class RabbitMqPublishExecutorTests
         proxy.Invocations.Should().Contain(x =>
             x.MethodName == "QueueDeclareAsync"
             && x.Arguments.Length > 0
-            && x.Arguments[0] != null
-            && x.Arguments[0].ToString() == "insight.queue");
+            && string.Equals(Convert.ToString(x.Arguments[0]), "insight.queue", StringComparison.Ordinal));
         proxy.Invocations.Should().NotContain(x =>
             x.MethodName == "QueueDeclareAsync"
             && x.Arguments.Length > 0
-            && x.Arguments[0] != null
-            && x.Arguments[0].ToString() == "insight.queue.dead");
+            && string.Equals(Convert.ToString(x.Arguments[0]), "insight.queue.dead", StringComparison.Ordinal));
     }
 
     [Test]
@@ -236,13 +233,11 @@ public class RabbitMqPublishExecutorTests
         proxy.Invocations.Should().Contain(x =>
             x.MethodName == "QueueDeclareAsync"
             && x.Arguments.Length > 0
-            && x.Arguments[0] != null
-            && x.Arguments[0].ToString() == "insight.queue.dead");
+            && string.Equals(Convert.ToString(x.Arguments[0]), "insight.queue.dead", StringComparison.Ordinal));
         proxy.Invocations.Should().Contain(x =>
             x.MethodName == "QueueBindAsync"
             && x.Arguments.Length > 0
-            && x.Arguments[0] != null
-            && x.Arguments[0].ToString() == "insight.queue.dead");
+            && string.Equals(Convert.ToString(x.Arguments[0]), "insight.queue.dead", StringComparison.Ordinal));
     }
 
     [Test]
