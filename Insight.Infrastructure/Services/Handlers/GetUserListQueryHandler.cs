@@ -19,14 +19,16 @@ public sealed class GetUserListQueryHandler : IQueryHandler<GetUserListQuery, IR
     /// 应用数据库上下文。
     /// </summary>
     private readonly AppDbContext _dbContext;
+    private readonly IRequestContextAccessor? _requestContextAccessor;
 
     /// <summary>
     /// 初始化用户列表查询处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
-    public GetUserListQueryHandler(AppDbContext dbContext)
+    public GetUserListQueryHandler(AppDbContext dbContext, IRequestContextAccessor? requestContextAccessor = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+        _requestContextAccessor = requestContextAccessor;
     }
 
     /// <summary>
@@ -38,6 +40,7 @@ public sealed class GetUserListQueryHandler : IQueryHandler<GetUserListQuery, IR
     public async Task<IResult<IReadOnlyList<UserSummary>>> HandleAsync(GetUserListQuery query, CancellationToken cancellationToken = default)
     {
         IQueryable<UserAccount> source = _dbContext.UserAccounts.AsNoTracking().Where(item => !item.IsDeleted);
+        source = await UserDataScopeResolver.ApplyUserScopeAsync(source, _dbContext, _requestContextAccessor, cancellationToken);
         if (query.ActiveOnly)
         {
             source = source.Where(item => item.Status == UserStatus.Active);

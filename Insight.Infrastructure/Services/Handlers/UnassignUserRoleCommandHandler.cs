@@ -1,8 +1,9 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.UserManagement.Commands;
 using Insight.Application.Modules.UserManagement.Models;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
+using Insight.Models.Enums;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
@@ -28,15 +29,17 @@ public sealed class UnassignUserRoleCommandHandler : ICommandHandler<UnassignUse
     /// 私有字段。
     /// </summary>
     private readonly IUserPermissionSessionVersionStore _sessionVersionStore;
+    private readonly IRequestContextAccessor? _requestContextAccessor;
 
     /// <summary>
     /// 方法定义。
     /// </summary>
-    public UnassignUserRoleCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore)
+    public UnassignUserRoleCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IRequestContextAccessor? requestContextAccessor = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _userRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserAccount, int>();
         _sessionVersionStore = sessionVersionStore ?? throw new ArgumentNullException(nameof(sessionVersionStore));
+        _requestContextAccessor = requestContextAccessor;
     }
 
     /// <summary>
@@ -63,6 +66,33 @@ public sealed class UnassignUserRoleCommandHandler : ICommandHandler<UnassignUse
         if (entity == null)
         {
             return Result<UserSummary>.Fail("用户不存在。", "USER_NOT_FOUND");
+        }
+
+        RoleDataScope scope = await UserDataScopeResolver.ResolveScopeAsync(_dbContext, _requestContextAccessor, cancellationToken);
+        if (scope != RoleDataScope.All && _requestContextAccessor != null && _requestContextAccessor.IsAuthenticated)
+        {
+            string? currentUserId = _requestContextAccessor.UserId?.Trim();
+            if (string.IsNullOrWhiteSpace(currentUserId))
+            {
+                return Result<UserSummary>.Fail("无权操作当前数据范围之外的用户。", "DATA_SCOPE_FORBIDDEN");
+            }
+
+            if (scope == RoleDataScope.Self && !string.Equals(normalizedUserId, currentUserId, StringComparison.OrdinalIgnoreCase))
+            {
+                return Result<UserSummary>.Fail("无权操作当前数据范围之外的用户。", "DATA_SCOPE_FORBIDDEN");
+            }
+
+            if (scope == RoleDataScope.Department)
+            {
+                int? currentDepartmentId = await UserDataScopeResolver.ResolveCurrentUserDepartmentIdAsync(
+                    _dbContext,
+                    _requestContextAccessor,
+                    cancellationToken);
+                if (!currentDepartmentId.HasValue || entity.DepartmentId != currentDepartmentId.Value)
+                {
+                    return Result<UserSummary>.Fail("无权操作当前数据范围之外的用户。", "DATA_SCOPE_FORBIDDEN");
+                }
+            }
         }
 
         IReadOnlyCollection<string> roles = DeserializeRoles(entity.Roles);

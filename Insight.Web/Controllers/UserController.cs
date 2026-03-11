@@ -1,10 +1,13 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.UserManagement.Commands;
 using Insight.Application.Modules.UserManagement.Models;
 using Insight.Application.Modules.UserManagement.Queries;
 using Insight.Web.Extensions;
 using Insight.Web.Models;
 using System.Text;
+using System.Security;
+using System.Xml.Linq;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Insight.Web.Controllers;
@@ -159,6 +162,61 @@ public class UserController : ControllerBase
         return this.ToCommandActionResult<IReadOnlyCollection<UserSummary>>(result, "import users failed");
     }
 
+    [HttpPost("import/excel")]
+    /// <summary>
+    /// 方法定义。
+    /// </summary>
+    public async Task<IActionResult> ImportExcelAsync([FromForm] IFormFile file, CancellationToken cancellationToken)
+    {
+        if (file == null || file.Length == 0)
+        {
+            return this.BadRequestApiResponse("import file required", "IMPORT_FILE_REQUIRED");
+        }
+
+        IReadOnlyList<ImportUserItemRequest> items;
+        IReadOnlyList<string> errors;
+        bool headerInvalid;
+        try
+        {
+            using Stream stream = file.OpenReadStream();
+            items = ParseUserExcel(stream, out errors, out headerInvalid);
+        }
+        catch (Exception)
+        {
+            return this.BadRequestApiResponse("import file invalid", "IMPORT_FILE_INVALID");
+        }
+
+        if (headerInvalid)
+        {
+            return this.BadRequestApiResponse("import headers invalid", "USER_IMPORT_HEADERS_INVALID");
+        }
+
+        if (errors.Count > 0)
+        {
+            return this.BadRequestApiResponse("import rows invalid", "USER_IMPORT_ROWS_INVALID", errors);
+        }
+
+        if (items.Count == 0)
+        {
+            return this.BadRequestApiResponse("导入用户为空。", "USER_IMPORT_EMPTY");
+        }
+
+        ImportUsersCommand command = new()
+        {
+            Users = items.Select(item => new ImportUserItem(
+                item.UserId,
+                item.DisplayName,
+                item.Email,
+                item.Roles,
+                item.PhoneNumber,
+                item.AvatarUrl,
+                item.DepartmentId,
+                item.Password)).ToArray()
+        };
+        object result = await _commandBus.SendAsync<ImportUsersCommand, IReadOnlyCollection<UserSummary>>(command, cancellationToken);
+        return this.ToCommandActionResult<IReadOnlyCollection<UserSummary>>(result, "import users failed");
+    }
+
     [HttpGet("export")]
     /// <summary>
     /// 方法定义。
@@ -168,6 +226,14 @@ public class UserController : ControllerBase
         IReadOnlyList<UserSummary>? users = await _queryBus.SendAsync<GetUserListQuery, IReadOnlyList<UserSummary>>(
             activeOnly.ToGetUserListQuery(departmentId, keyword),
             cancellationToken);
+        string format = ResolveExportFormat();
+        if (string.Equals(format, "excel", StringComparison.OrdinalIgnoreCase) || string.Equals(format, "xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            string excel = BuildUserExcel(users ?? Array.Empty<UserSummary>());
+            byte[] excelBytes = Encoding.UTF8.GetBytes(excel);
+            return File(excelBytes, "application/vnd.ms-excel", "users.xls");
+        }
+
         string csv = BuildUserCsv(users ?? Array.Empty<UserSummary>());
         byte[] preamble = Encoding.UTF8.GetPreamble();
         byte[] csvBytes = Encoding.UTF8.GetBytes(csv);
@@ -236,6 +302,198 @@ public class UserController : ControllerBase
         return builder.ToString();
     }
 
+    private static string BuildUserExcel(IReadOnlyCollection<UserSummary> users)
+    {
+        var builder = new StringBuilder();
+        builder.Append("<?xml version=\"1.0\"?>");
+        builder.Append("<Workbook xmlns=\"urn:schemas-microsoft-com:office:spreadsheet\" ");
+        builder.Append("xmlns:ss=\"urn:schemas-microsoft-com:office:spreadsheet\">");
+        builder.Append("<Worksheet ss:Name=\"Users\"><Table>");
+        builder.Append("<Row>");
+        builder.Append("<Cell><Data ss:Type=\"String\">UserId</Data></Cell>");
+        builder.Append("<Cell><Data ss:Type=\"String\">DisplayName</Data></Cell>");
+        builder.Append("<Cell><Data ss:Type=\"String\">Email</Data></Cell>");
+        builder.Append("<Cell><Data ss:Type=\"String\">Status</Data></Cell>");
+        builder.Append("<Cell><Data ss:Type=\"String\">Roles</Data></Cell>");
+        builder.Append("<Cell><Data ss:Type=\"String\">CreatedAtUtc</Data></Cell>");
+        builder.Append("</Row>");
+
+        foreach (UserSummary user in users)
+        {
+            string roles = string.Join("|", user.Roles);
+            builder.Append("<Row>");
+            builder.Append($"<Cell><Data ss:Type=\"String\">{EscapeXml(user.UserId)}</Data></Cell>");
+            builder.Append($"<Cell><Data ss:Type=\"String\">{EscapeXml(user.DisplayName)}</Data></Cell>");
+            builder.Append($"<Cell><Data ss:Type=\"String\">{EscapeXml(user.Email)}</Data></Cell>");
+            builder.Append($"<Cell><Data ss:Type=\"String\">{EscapeXml(user.Status)}</Data></Cell>");
+            builder.Append($"<Cell><Data ss:Type=\"String\">{EscapeXml(roles)}</Data></Cell>");
+            builder.Append($"<Cell><Data ss:Type=\"String\">{user.CreatedAtUtc:O}</Data></Cell>");
+            builder.Append("</Row>");
+        }
+
+        builder.Append("</Table></Worksheet></Workbook>");
+        return builder.ToString();
+    }
+
+    private static IReadOnlyList<ImportUserItemRequest> ParseUserExcel(Stream stream, out IReadOnlyList<string> errors, out bool headerInvalid)
+    {
+        var errorList = new List<string>();
+        var users = new List<ImportUserItemRequest>();
+        headerInvalid = false;
+        XDocument document = XDocument.Load(stream);
+        XNamespace ss = "urn:schemas-microsoft-com:office:spreadsheet";
+        List<XElement> rows = document.Descendants(ss + "Row").ToList();
+        if (rows.Count == 0)
+        {
+            headerInvalid = true;
+            errors = errorList;
+            return users;
+        }
+
+        List<string> headers = ReadRowValues(rows[0], ss);
+        Dictionary<string, int> headerIndex = headers
+            .Select((value, index) => new { value, index })
+            .Where(item => !string.IsNullOrWhiteSpace(item.value))
+            .GroupBy(item => item.value.Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.First().index, StringComparer.OrdinalIgnoreCase);
+
+        string[] requiredHeaders = { "UserId", "DisplayName", "Email" };
+        if (requiredHeaders.Any(header => !headerIndex.ContainsKey(header)))
+        {
+            headerInvalid = true;
+            errors = errorList;
+            return users;
+        }
+
+        for (int i = 1; i < rows.Count; i++)
+        {
+            List<string> values = ReadRowValues(rows[i], ss);
+            string userId = GetValue(values, headerIndex["UserId"]);
+            string displayName = GetValue(values, headerIndex["DisplayName"]);
+            string email = GetValue(values, headerIndex["Email"]);
+            if (string.IsNullOrWhiteSpace(userId) && string.IsNullOrWhiteSpace(displayName) && string.IsNullOrWhiteSpace(email))
+            {
+                continue;
+            }
+
+            List<string> rowErrors = new();
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                rowErrors.Add("UserId");
+            }
+            if (string.IsNullOrWhiteSpace(displayName))
+            {
+                rowErrors.Add("DisplayName");
+            }
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                rowErrors.Add("Email");
+            }
+
+            if (rowErrors.Count > 0)
+            {
+                errorList.Add($"row {i + 1}: {string.Join(",", rowErrors)} required");
+                continue;
+            }
+
+            string rolesValue = headerIndex.TryGetValue("Roles", out int rolesIndex)
+                ? GetValue(values, rolesIndex)
+                : string.Empty;
+            string[] roles = rolesValue
+                .Split(new[] { '|', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+            string phoneNumber = headerIndex.TryGetValue("PhoneNumber", out int phoneIndex)
+                ? GetValue(values, phoneIndex)
+                : string.Empty;
+            string avatarUrl = headerIndex.TryGetValue("AvatarUrl", out int avatarIndex)
+                ? GetValue(values, avatarIndex)
+                : string.Empty;
+            string departmentValue = headerIndex.TryGetValue("DepartmentId", out int departmentIndex)
+                ? GetValue(values, departmentIndex)
+                : string.Empty;
+            int? departmentId = null;
+            if (!string.IsNullOrWhiteSpace(departmentValue))
+            {
+                if (int.TryParse(departmentValue, out int parsed))
+                {
+                    departmentId = parsed;
+                }
+                else
+                {
+                    errorList.Add($"row {i + 1}: DepartmentId invalid");
+                    continue;
+                }
+            }
+
+            string password = headerIndex.TryGetValue("Password", out int passwordIndex)
+                ? GetValue(values, passwordIndex)
+                : string.Empty;
+
+            users.Add(new ImportUserItemRequest
+            {
+                UserId = userId,
+                DisplayName = displayName,
+                Email = email,
+                Roles = roles,
+                PhoneNumber = string.IsNullOrWhiteSpace(phoneNumber) ? null : phoneNumber,
+                AvatarUrl = string.IsNullOrWhiteSpace(avatarUrl) ? null : avatarUrl,
+                DepartmentId = departmentId,
+                Password = string.IsNullOrWhiteSpace(password) ? null : password
+            });
+        }
+
+        errors = errorList;
+        return users;
+    }
+
+    private static List<string> ReadRowValues(XElement row, XNamespace ns)
+    {
+        var values = new List<string>();
+        foreach (XElement cell in row.Elements(ns + "Cell"))
+        {
+            int targetIndex = values.Count;
+            XAttribute? indexAttribute = cell.Attribute(ns + "Index");
+            if (indexAttribute != null && int.TryParse(indexAttribute.Value, out int indexValue))
+            {
+                targetIndex = Math.Max(indexValue - 1, 0);
+            }
+
+            string value = cell.Element(ns + "Data")?.Value?.Trim() ?? string.Empty;
+            while (values.Count < targetIndex)
+            {
+                values.Add(string.Empty);
+            }
+
+            if (values.Count == targetIndex)
+            {
+                values.Add(value);
+            }
+            else
+            {
+                values[targetIndex] = value;
+            }
+        }
+
+        return values;
+    }
+
+    private static string GetValue(IReadOnlyList<string> values, int index)
+    {
+        return index >= 0 && index < values.Count ? values[index].Trim() : string.Empty;
+    }
+
+    private string ResolveExportFormat()
+    {
+        if (Request?.Query == null)
+        {
+            return string.Empty;
+        }
+
+        return Request.Query.TryGetValue("format", out var value)
+            ? value.ToString().Trim()
+            : string.Empty;
+    }
+
     private static string EscapeCsv(string? value)
     {
         if (string.IsNullOrEmpty(value))
@@ -246,5 +504,15 @@ public class UserController : ControllerBase
         bool mustQuote = value.Contains(',') || value.Contains('"') || value.Contains('\r') || value.Contains('\n');
         string escaped = value.Replace("\"", "\"\"");
         return mustQuote ? $"\"{escaped}\"" : escaped;
+    }
+
+    private static string EscapeXml(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return string.Empty;
+        }
+
+        return SecurityElement.Escape(value) ?? string.Empty;
     }
 }

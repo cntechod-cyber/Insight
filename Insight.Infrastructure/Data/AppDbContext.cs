@@ -254,6 +254,10 @@ namespace Insight.Infrastructure.Data
                 builder.HasIndex(entity => new { entity.RoleName, entity.PermissionName }).IsUnique();
                 builder.HasIndex(entity => new { entity.RoleName, entity.ResourceId }).IsUnique();
                 builder.HasIndex(entity => entity.ResourceId);
+                builder.HasOne<PermissionResource>()
+                    .WithMany()
+                    .HasForeignKey(entity => entity.ResourceId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
             modelBuilder.Entity<RoleDefinition>(builder =>
@@ -280,6 +284,10 @@ namespace Insight.Infrastructure.Data
                 builder.HasIndex(entity => entity.ResourceKey).IsUnique();
                 builder.HasIndex(entity => new { entity.Module, entity.ResourceType });
                 builder.HasIndex(entity => entity.ParentId);
+                builder.HasOne<PermissionResource>()
+                    .WithMany()
+                    .HasForeignKey(entity => entity.ParentId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
             base.OnModelCreating(modelBuilder);

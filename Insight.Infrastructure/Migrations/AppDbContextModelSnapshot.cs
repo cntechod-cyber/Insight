@@ -358,6 +358,9 @@ namespace Insight.Infrastructure.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("ResourceId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("RoleName")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -374,6 +377,11 @@ namespace Insight.Infrastructure.Migrations
 
                     b.HasIndex("RoleName", "PermissionName")
                         .IsUnique();
+
+                    b.HasIndex("RoleName", "ResourceId")
+                        .IsUnique();
+
+                    b.HasIndex("ResourceId");
 
                     b.ToTable("RolePermissionBindings");
                 });
@@ -423,6 +431,91 @@ namespace Insight.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("RoleDefinitions");
+                });
+
+            modelBuilder.Entity("Insight.Models.Entities.PermissionResource", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Module")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ParentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PermissionName")
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ResourceKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ResourceType")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentId");
+
+                    b.HasIndex("ResourceKey")
+                        .IsUnique();
+
+                    b.HasIndex("Module", "ResourceType");
+
+                    b.ToTable("PermissionResources");
+                });
+
+            modelBuilder.Entity("Insight.Models.Entities.PermissionResource", b =>
+                {
+                    b.HasOne("Insight.Models.Entities.PermissionResource", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Insight.Models.Entities.RolePermissionBinding", b =>
+                {
+                    b.HasOne("Insight.Models.Entities.PermissionResource", null)
+                        .WithMany()
+                        .HasForeignKey("ResourceId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Insight.Models.Entities.SecurityAuditLog", b =>

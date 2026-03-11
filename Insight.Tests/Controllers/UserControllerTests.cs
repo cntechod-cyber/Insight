@@ -10,6 +10,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using NUnit.Framework;
+using System.Text;
+using System.IO;
 
 namespace Insight.Tests.Controllers;
 
@@ -128,5 +130,100 @@ public class UserControllerTests
         var response = ok.Value.Should().BeOfType<ApiResponse>().Subject;
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-user-list");
+    }
+
+    [Test]
+    public async Task Should_ReturnExcelFile_When_UsersExportedWithExcelFormat()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetUserListQuery, IReadOnlyList<UserSummary>>(
+                It.IsAny<GetUserListQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[]
+            {
+                new UserSummary("u-300", "导出用户", "u300@test.local", "Active", new[] { "user" }, DateTime.UtcNow)
+            });
+
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    TraceIdentifier = "trace-user-export",
+                    Request = { QueryString = new QueryString("?format=excel") }
+                }
+            }
+        };
+
+        var result = await controller.ExportAsync(false, null, null, CancellationToken.None);
+
+        var file = result.Should().BeOfType<FileContentResult>().Subject;
+        file.ContentType.Should().Be("application/vnd.ms-excel");
+        file.FileDownloadName.Should().Be("users.xls");
+        string xml = Encoding.UTF8.GetString(file.FileContents);
+        xml.Should().Contain("<Workbook");
+        xml.Should().Contain("Users");
+    }
+
+    [Test]
+    public async Task Should_ImportUsersFromExcel_When_FileProvided()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        ImportUsersCommand? captured = null;
+        commandBus.Setup(x => x.SendAsync<ImportUsersCommand, IReadOnlyCollection<UserSummary>>(
+                It.IsAny<ImportUsersCommand>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<ImportUsersCommand, CancellationToken>((command, _) => captured = command)
+            .ReturnsAsync(Result<IReadOnlyCollection<UserSummary>>.Success(Array.Empty<UserSummary>()));
+
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-user-import-excel" }
+            }
+        };
+
+        string xml = "<?xml version=\"1.0\"?>" +
+                     "<Workbook xmlns=\"urn:schemas-microsoft-com:office:spreadsheet\" " +
+                     "xmlns:ss=\"urn:schemas-microsoft-com:office:spreadsheet\">" +
+                     "<Worksheet ss:Name=\"Users\"><Table>" +
+                     "<Row>" +
+                     "<Cell><Data ss:Type=\"String\">UserId</Data></Cell>" +
+                     "<Cell><Data ss:Type=\"String\">DisplayName</Data></Cell>" +
+                     "<Cell><Data ss:Type=\"String\">Email</Data></Cell>" +
+                     "<Cell><Data ss:Type=\"String\">Roles</Data></Cell>" +
+                     "<Cell><Data ss:Type=\"String\">PhoneNumber</Data></Cell>" +
+                     "<Cell><Data ss:Type=\"String\">DepartmentId</Data></Cell>" +
+                     "</Row>" +
+                     "<Row>" +
+                     "<Cell><Data ss:Type=\"String\">u-900</Data></Cell>" +
+                     "<Cell><Data ss:Type=\"String\">导入用户</Data></Cell>" +
+                     "<Cell><Data ss:Type=\"String\">u900@test.local</Data></Cell>" +
+                     "<Cell><Data ss:Type=\"String\">admin|auditor</Data></Cell>" +
+                     "<Cell><Data ss:Type=\"String\">13800000000</Data></Cell>" +
+                     "<Cell><Data ss:Type=\"String\">10</Data></Cell>" +
+                     "</Row>" +
+                     "</Table></Worksheet></Workbook>";
+        byte[] bytes = Encoding.UTF8.GetBytes(xml);
+        await using var stream = new MemoryStream(bytes);
+        var file = new FormFile(stream, 0, bytes.Length, "file", "users.xls");
+
+        var result = await controller.ImportExcelAsync(file, CancellationToken.None);
+
+        var ok = result.Should().BeOfType<OkObjectResult>().Subject;
+        ok.Value.Should().BeOfType<ApiResponse>();
+        captured.Should().NotBeNull();
+        captured!.Users.Should().ContainSingle();
+        var imported = captured.Users.First();
+        imported.UserId.Should().Be("u-900");
+        imported.DisplayName.Should().Be("导入用户");
+        imported.Email.Should().Be("u900@test.local");
+        imported.Roles.Should().BeEquivalentTo("admin", "auditor");
+        imported.PhoneNumber.Should().Be("13800000000");
+        imported.DepartmentId.Should().Be(10);
     }
 }

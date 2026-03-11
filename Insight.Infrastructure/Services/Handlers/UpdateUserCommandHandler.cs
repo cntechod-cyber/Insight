@@ -25,16 +25,18 @@ public sealed class UpdateUserCommandHandler : ICommandHandler<UpdateUserCommand
     /// 用户仓储。
     /// </summary>
     private readonly IRepository<UserAccount, int> _userRepository;
+    private readonly IRequestContextAccessor? _requestContextAccessor;
 
     /// <summary>
     /// 初始化更新用户命令处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
-    public UpdateUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
+    public UpdateUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IRequestContextAccessor? requestContextAccessor = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _userRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserAccount, int>();
+        _requestContextAccessor = requestContextAccessor;
     }
 
     /// <summary>
@@ -63,6 +65,38 @@ public sealed class UpdateUserCommandHandler : ICommandHandler<UpdateUserCommand
         if (entity == null)
         {
             return Result<UserSummary>.Fail("用户不存在。", "USER_NOT_FOUND");
+        }
+
+        RoleDataScope scope = await UserDataScopeResolver.ResolveScopeAsync(_dbContext, _requestContextAccessor, cancellationToken);
+        if (scope != RoleDataScope.All && _requestContextAccessor != null && _requestContextAccessor.IsAuthenticated)
+        {
+            string? currentUserId = _requestContextAccessor.UserId?.Trim();
+            if (string.IsNullOrWhiteSpace(currentUserId))
+            {
+                return Result<UserSummary>.Fail("无权操作当前数据范围之外的用户。", "DATA_SCOPE_FORBIDDEN");
+            }
+
+            if (scope == RoleDataScope.Self && !string.Equals(normalizedUserId, currentUserId, StringComparison.OrdinalIgnoreCase))
+            {
+                return Result<UserSummary>.Fail("无权操作当前数据范围之外的用户。", "DATA_SCOPE_FORBIDDEN");
+            }
+
+            if (scope == RoleDataScope.Department)
+            {
+                int? currentDepartmentId = await UserDataScopeResolver.ResolveCurrentUserDepartmentIdAsync(
+                    _dbContext,
+                    _requestContextAccessor,
+                    cancellationToken);
+                if (!currentDepartmentId.HasValue || entity.DepartmentId != currentDepartmentId.Value)
+                {
+                    return Result<UserSummary>.Fail("无权操作当前数据范围之外的用户。", "DATA_SCOPE_FORBIDDEN");
+                }
+
+                if (command.DepartmentId.HasValue && command.DepartmentId.Value != currentDepartmentId.Value)
+                {
+                    return Result<UserSummary>.Fail("无权操作当前数据范围之外的用户。", "DATA_SCOPE_FORBIDDEN");
+                }
+            }
         }
 
         if (command.DisplayName != null)

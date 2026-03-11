@@ -18,14 +18,16 @@ public sealed class GetUserByUserIdQueryHandler : IQueryHandler<GetUserByUserIdQ
     /// 应用数据库上下文。
     /// </summary>
     private readonly AppDbContext _dbContext;
+    private readonly IRequestContextAccessor? _requestContextAccessor;
 
     /// <summary>
     /// 初始化根据用户标识查询用户信息处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
-    public GetUserByUserIdQueryHandler(AppDbContext dbContext)
+    public GetUserByUserIdQueryHandler(AppDbContext dbContext, IRequestContextAccessor? requestContextAccessor = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+        _requestContextAccessor = requestContextAccessor;
     }
 
     /// <summary>
@@ -42,9 +44,11 @@ public sealed class GetUserByUserIdQueryHandler : IQueryHandler<GetUserByUserIdQ
         }
 
         string normalizedUserId = query.UserId.Trim();
-        UserAccount? entity = await _dbContext.UserAccounts
+        IQueryable<UserAccount> source = _dbContext.UserAccounts
             .AsNoTracking()
-            .FirstOrDefaultAsync(item => item.UserId == normalizedUserId && !item.IsDeleted, cancellationToken);
+            .Where(item => item.UserId == normalizedUserId && !item.IsDeleted);
+        source = await UserDataScopeResolver.ApplyUserScopeAsync(source, _dbContext, _requestContextAccessor, cancellationToken);
+        UserAccount? entity = await source.FirstOrDefaultAsync(cancellationToken);
         if (entity == null)
         {
             return Result<UserSummary>.Success(null);

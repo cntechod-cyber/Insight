@@ -4,6 +4,7 @@ using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services.Handlers;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
+using Insight.Tests.Web;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
 
@@ -80,6 +81,49 @@ public class GetUserByUserIdQueryHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value!.Roles.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Should_ReturnNull_When_UserOutOfScope()
+    {
+        await using var context = CreateContext("user-by-id-scope");
+        context.RoleDefinitions.Add(new RoleDefinition
+        {
+            RoleName = "dept-user",
+            Status = RoleStatus.Active,
+            DataScope = RoleDataScope.Department,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        });
+        context.UserAccounts.AddRange(
+            new UserAccount
+            {
+                UserId = "u-20",
+                DisplayName = "User Twenty",
+                Email = "u20@test.local",
+                Roles = "dept-user",
+                DepartmentId = 20,
+                Status = UserStatus.Active,
+                CreatedAt = DateTime.UtcNow
+            },
+            new UserAccount
+            {
+                UserId = "u-21",
+                DisplayName = "User Twenty One",
+                Email = "u21@test.local",
+                Roles = "user",
+                DepartmentId = 21,
+                Status = UserStatus.Active,
+                CreatedAt = DateTime.UtcNow
+            });
+        await context.SaveChangesAsync();
+        var accessor = new CoreFlowRequestContextAccessor("u-20", new[] { "dept-user" }, "trace-2", true);
+        var handler = new GetUserByUserIdQueryHandler(context, accessor);
+
+        var result = await handler.HandleAsync(new GetUserByUserIdQuery { UserId = "u-21" }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().BeNull();
     }
 
     private static AppDbContext CreateContext(string name)

@@ -29,16 +29,18 @@ public sealed class CreateUserCommandHandler : ICommandHandler<CreateUserCommand
     /// 用户账户仓储。
     /// </summary>
     private readonly IRepository<UserAccount, int> _userRepository;
+    private readonly IRequestContextAccessor? _requestContextAccessor;
 
     /// <summary>
     /// 初始化创建用户命令处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
-    public CreateUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
+    public CreateUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IRequestContextAccessor? requestContextAccessor = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _userRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserAccount, int>();
+        _requestContextAccessor = requestContextAccessor;
     }
 
     /// <summary>
@@ -103,10 +105,45 @@ public sealed class CreateUserCommandHandler : ICommandHandler<CreateUserCommand
             return Result<UserSummary>.Fail("邮箱地址已存在。", "USER_EMAIL_CONFLICT");
         }
 
-        if (command.DepartmentId.HasValue)
+        int? targetDepartmentId = command.DepartmentId;
+        RoleDataScope scope = await UserDataScopeResolver.ResolveScopeAsync(_dbContext, _requestContextAccessor, cancellationToken);
+        if (scope != RoleDataScope.All && _requestContextAccessor != null && _requestContextAccessor.IsAuthenticated)
+        {
+            string? currentUserId = _requestContextAccessor.UserId?.Trim();
+            if (string.IsNullOrWhiteSpace(currentUserId))
+            {
+                return Result<UserSummary>.Fail("无权操作当前数据范围之外的用户。", "DATA_SCOPE_FORBIDDEN");
+            }
+
+            if (scope == RoleDataScope.Self)
+            {
+                return Result<UserSummary>.Fail("无权操作当前数据范围之外的用户。", "DATA_SCOPE_FORBIDDEN");
+            }
+
+            if (scope == RoleDataScope.Department)
+            {
+                int? currentDepartmentId = await UserDataScopeResolver.ResolveCurrentUserDepartmentIdAsync(
+                    _dbContext,
+                    _requestContextAccessor,
+                    cancellationToken);
+                if (!currentDepartmentId.HasValue)
+                {
+                    return Result<UserSummary>.Fail("无权操作当前数据范围之外的用户。", "DATA_SCOPE_FORBIDDEN");
+                }
+
+                if (targetDepartmentId.HasValue && targetDepartmentId.Value != currentDepartmentId.Value)
+                {
+                    return Result<UserSummary>.Fail("无权操作当前数据范围之外的用户。", "DATA_SCOPE_FORBIDDEN");
+                }
+
+                targetDepartmentId ??= currentDepartmentId.Value;
+            }
+        }
+
+        if (targetDepartmentId.HasValue)
         {
             bool departmentExists = await _dbContext.Departments.AnyAsync(
-                item => item.Id == command.DepartmentId.Value && item.IsActive && !item.IsDeleted,
+                item => item.Id == targetDepartmentId.Value && item.IsActive && !item.IsDeleted,
                 cancellationToken);
             if (!departmentExists)
             {
@@ -135,7 +172,7 @@ public sealed class CreateUserCommandHandler : ICommandHandler<CreateUserCommand
             Email = normalizedEmail,
             PhoneNumber = command.PhoneNumber?.Trim(),
             AvatarUrl = command.AvatarUrl?.Trim(),
-            DepartmentId = command.DepartmentId,
+            DepartmentId = targetDepartmentId,
             Roles = SerializeRoles(normalizedRoles),
             Status = UserStatus.Active,
             PasswordHash = passwordHash,

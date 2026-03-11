@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.RoleManagement.Models;
 using Insight.Application.Modules.RoleManagement.Queries;
 using Insight.Infrastructure.Data;
@@ -21,14 +21,16 @@ public sealed class GetRoleUsersQueryHandler :
     /// 应用数据库上下文。
     /// </summary>
     private readonly AppDbContext _dbContext;
+    private readonly IRequestContextAccessor? _requestContextAccessor;
 
     /// <summary>
     /// 初始化按角色查询用户列表处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
-    public GetRoleUsersQueryHandler(AppDbContext dbContext)
+    public GetRoleUsersQueryHandler(AppDbContext dbContext, IRequestContextAccessor? requestContextAccessor = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+        _requestContextAccessor = requestContextAccessor;
     }
 
     /// <summary>
@@ -48,9 +50,11 @@ public sealed class GetRoleUsersQueryHandler :
         int page = query.Page < 1 ? 1 : query.Page;
         int pageSize = query.PageSize <= 0 ? 20 : Math.Min(query.PageSize, 100);
 
-        var candidates = await _dbContext.UserAccounts
+        IQueryable<UserAccount> source = _dbContext.UserAccounts
             .AsNoTracking()
-            .Where(item => !item.IsDeleted && item.Roles.Contains(normalizedRoleName))
+            .Where(item => !item.IsDeleted && item.Roles.Contains(normalizedRoleName));
+        source = await UserDataScopeResolver.ApplyUserScopeAsync(source, _dbContext, _requestContextAccessor, cancellationToken);
+        var candidates = await source
             .OrderBy(item => item.UserId)
             .Select(entity => new
             {

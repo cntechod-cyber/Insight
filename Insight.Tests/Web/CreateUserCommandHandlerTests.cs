@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using Insight.Application.Modules.UserManagement.Commands;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services.Handlers;
@@ -201,6 +201,55 @@ public class CreateUserCommandHandlerTests
 
         result.IsSuccess.Should().BeFalse();
         result.ErrorCode.Should().Be("ROLE_NOT_FOUND");
+    }
+
+    [Test]
+    public async Task Should_ReturnFail_When_CreateUserAcrossDepartment()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await SeedRolesAsync(context);
+        context.RoleDefinitions.Add(new RoleDefinition
+        {
+            RoleName = "dept-admin",
+            Status = RoleStatus.Active,
+            DataScope = RoleDataScope.Department,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        context.UserAccounts.Add(new UserAccount
+        {
+            UserId = "u-admin",
+            DisplayName = "部门管理员",
+            Email = "admin@test.local",
+            Roles = "dept-admin",
+            DepartmentId = 10,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var accessor = new CoreFlowRequestContextAccessor("u-admin", new[] { "dept-admin" }, "trace-1", true);
+        var handler = new CreateUserCommandHandler(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            accessor);
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new CreateUserCommand
+        {
+            UserId = "u-cross",
+            DisplayName = "跨部门用户",
+            Email = "cross@test.local",
+            Roles = new[] { "user" },
+            DepartmentId = 11
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("DATA_SCOPE_FORBIDDEN");
     }
 
     private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.UserManagement.Models.UserSummary>> ExecuteWithTransactionAsync( AppDbContext context, CreateUserCommandHandler handler, CreateUserCommand command, CancellationToken cancellationToken)
