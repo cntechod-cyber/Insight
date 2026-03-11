@@ -10,9 +10,9 @@ namespace Insight.Infrastructure.Services.Messaging;
 public sealed class RabbitMqPublishExecutor : IRabbitMqPublishExecutor, IDisposable
 {
     /// <summary>
-    /// 同步锁对象。
+    /// 异步同步信号量。
     /// </summary>
-    private readonly object _syncRoot = new();
+    private readonly SemaphoreSlim _semaphore = new(1, 1);
 
     /// <summary>
     /// 当前连接字符串。
@@ -27,12 +27,7 @@ public sealed class RabbitMqPublishExecutor : IRabbitMqPublishExecutor, IDisposa
     /// <summary>
     /// RabbitMQ 发布通道实例。
     /// </summary>
-    private IModel? _channel;
-
-    /// <summary>
-    /// 发布通道是否已开启确认模式。
-    /// </summary>
-    private bool _confirmModeEnabled;
+    private IChannel? _channel;
 
     /// <summary>
     /// 是否已释放资源。
@@ -45,20 +40,24 @@ public sealed class RabbitMqPublishExecutor : IRabbitMqPublishExecutor, IDisposa
     /// <param name="request">发布请求。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>表示异步操作的任务。</returns>
-    public Task PublishAsync(RabbitMqPublishRequest request, CancellationToken cancellationToken = default)
+    public async Task PublishAsync(RabbitMqPublishRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
-        lock (_syncRoot)
+        await _semaphore.WaitAsync(cancellationToken);
+        try
         {
             ThrowIfDisposed();
-            EnsureChannel(request.ConnectionString);
-            EnsureTopology(request);
-            PublishCore(request);
+            await EnsureChannelAsync(request.ConnectionString, cancellationToken);
+            await EnsureTopologyAsync(request, cancellationToken);
+            await PublishCoreAsync(request, cancellationToken);
+        }
+        finally
+        {
+            _semaphore.Release();
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -67,7 +66,7 @@ public sealed class RabbitMqPublishExecutor : IRabbitMqPublishExecutor, IDisposa
     /// <param name="connectionString">RabbitMQ 连接字符串。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>表示异步操作的任务。</returns>
-    public Task ProbeAsync(string connectionString, CancellationToken cancellationToken = default)
+    public async Task ProbeAsync(string connectionString, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(connectionString))
         {
@@ -75,14 +74,18 @@ public sealed class RabbitMqPublishExecutor : IRabbitMqPublishExecutor, IDisposa
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        lock (_syncRoot)
+        await _semaphore.WaitAsync(cancellationToken);
+        try
         {
             ThrowIfDisposed();
-            EnsureChannel(connectionString);
+            await EnsureChannelAsync(connectionString, cancellationToken);
+        }
+        finally
+        {
+            _semaphore.Release();
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -95,7 +98,8 @@ public sealed class RabbitMqPublishExecutor : IRabbitMqPublishExecutor, IDisposa
             return;
         }
 
-        lock (_syncRoot)
+        _semaphore.Wait();
+        try
         {
             if (_disposed)
             {
@@ -108,13 +112,17 @@ public sealed class RabbitMqPublishExecutor : IRabbitMqPublishExecutor, IDisposa
             _connection = null;
             _disposed = true;
         }
+        finally
+        {
+            _semaphore.Release();
+        }
     }
 
     /// <summary>
     /// 确保可用连接与通道已创建。
     /// </summary>
     /// <param name="connectionString">连接字符串。</param>
-    private void EnsureChannel(string connectionString)
+    private async Task EnsureChannelAsync(string connectionString, CancellationToken cancellationToken)
     {
         bool shouldRecreate = _connection == null
             || !_connection.IsOpen
@@ -131,12 +139,12 @@ public sealed class RabbitMqPublishExecutor : IRabbitMqPublishExecutor, IDisposa
         _connection?.Dispose();
         ConnectionFactory factory = new()
         {
-            Uri = new Uri(connectionString),
-            DispatchConsumersAsync = true
+            Uri = new Uri(connectionString)
         };
-        _connection = factory.CreateConnection();
-        _channel = _connection.CreateModel();
-        _confirmModeEnabled = false;
+        _connection = await factory.CreateConnectionAsync(cancellationToken: cancellationToken);
+        _channel = await _connection.CreateChannelAsync(
+            new CreateChannelOptions(true, true, null, null),
+            cancellationToken);
         _connectionString = connectionString;
     }
 
@@ -144,20 +152,20 @@ public sealed class RabbitMqPublishExecutor : IRabbitMqPublishExecutor, IDisposa
     /// 确保交换机与队列拓扑已声明。
     /// </summary>
     /// <param name="request">发布请求。</param>
-    private void EnsureTopology(RabbitMqPublishRequest request)
+    private async Task EnsureTopologyAsync(RabbitMqPublishRequest request, CancellationToken cancellationToken)
     {
         if (_channel == null)
         {
             throw new InvalidOperationException("RabbitMQ channel is not initialized.");
         }
 
-        _channel.ExchangeDeclare(request.Exchange, ExchangeType.Direct, durable: true, autoDelete: false);
+        await _channel.ExchangeDeclareAsync(request.Exchange, ExchangeType.Direct, durable: true, autoDelete: false, cancellationToken: cancellationToken);
 
-        Dictionary<string, object>? queueArguments = null;
+        Dictionary<string, object?>? queueArguments = null;
         if (!string.IsNullOrWhiteSpace(request.DeadLetterExchange))
         {
-            _channel.ExchangeDeclare(request.DeadLetterExchange, ExchangeType.Direct, durable: true, autoDelete: false);
-            queueArguments = new Dictionary<string, object>
+            await _channel.ExchangeDeclareAsync(request.DeadLetterExchange, ExchangeType.Direct, durable: true, autoDelete: false, cancellationToken: cancellationToken);
+            queueArguments = new Dictionary<string, object?>
             {
                 { "x-dead-letter-exchange", request.DeadLetterExchange! }
             };
@@ -168,13 +176,13 @@ public sealed class RabbitMqPublishExecutor : IRabbitMqPublishExecutor, IDisposa
             }
         }
 
-        _channel.QueueDeclare(request.Queue, durable: true, exclusive: false, autoDelete: false, arguments: queueArguments);
-        _channel.QueueBind(request.Queue, request.Exchange, request.RoutingKey);
+        await _channel.QueueDeclareAsync(request.Queue, durable: true, exclusive: false, autoDelete: false, arguments: queueArguments, cancellationToken: cancellationToken);
+        await _channel.QueueBindAsync(request.Queue, request.Exchange, request.RoutingKey, cancellationToken: cancellationToken);
         if (!string.IsNullOrWhiteSpace(request.DeadLetterExchange) && !string.IsNullOrWhiteSpace(request.DeadLetterRoutingKey))
         {
             string deadLetterQueue = !string.IsNullOrWhiteSpace(request.DeadLetterQueue) ? request.DeadLetterQueue : request.Queue + ".dead";
-            _channel.QueueDeclare(deadLetterQueue, durable: true, exclusive: false, autoDelete: false, arguments: null);
-            _channel.QueueBind(deadLetterQueue, request.DeadLetterExchange, request.DeadLetterRoutingKey);
+            await _channel.QueueDeclareAsync(deadLetterQueue, durable: true, exclusive: false, autoDelete: false, arguments: null, cancellationToken: cancellationToken);
+            await _channel.QueueBindAsync(deadLetterQueue, request.DeadLetterExchange, request.DeadLetterRoutingKey, cancellationToken: cancellationToken);
         }
     }
 
@@ -182,24 +190,19 @@ public sealed class RabbitMqPublishExecutor : IRabbitMqPublishExecutor, IDisposa
     /// 通过确认模式发布消息。
     /// </summary>
     /// <param name="request">发布请求。</param>
-    private void PublishCore(RabbitMqPublishRequest request)
+    private async Task PublishCoreAsync(RabbitMqPublishRequest request, CancellationToken cancellationToken)
     {
         if (_channel == null)
         {
             throw new InvalidOperationException("RabbitMQ channel is not initialized.");
         }
 
-        if (!_confirmModeEnabled)
-        {
-            _channel.ConfirmSelect();
-            _confirmModeEnabled = true;
-        }
-
-        IBasicProperties properties = _channel.CreateBasicProperties();
+        BasicProperties properties = new();
         properties.Persistent = true;
-        _channel.BasicPublish(request.Exchange, request.RoutingKey, mandatory: false, basicProperties: properties, body: request.Body);
         int timeoutMilliseconds = request.ConfirmTimeoutMilliseconds > 0 ? request.ConfirmTimeoutMilliseconds : 5000;
-        _channel.WaitForConfirmsOrDie(TimeSpan.FromMilliseconds(timeoutMilliseconds));
+        using CancellationTokenSource timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(TimeSpan.FromMilliseconds(timeoutMilliseconds));
+        await _channel.BasicPublishAsync(request.Exchange, request.RoutingKey, mandatory: false, basicProperties: properties, body: request.Body, cancellationToken: timeoutCts.Token);
     }
 
     /// <summary>
