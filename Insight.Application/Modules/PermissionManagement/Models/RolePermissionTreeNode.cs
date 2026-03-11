@@ -12,4 +12,4 @@ namespace Insight.Application.Modules.PermissionManagement.Models;
 /// <param name="Selected">是否被选中。</param>
 /// <param name="Indeterminate">是否处于不确定状态（部分子项被选中）。</param>
 /// <param name="Children">子节点集合。</param>
-public sealed record RolePermissionTreeNode(string Id,string Name,string DisplayName,PermissionResourceType ResourceType, bool Selected,bool Indeterminate,IReadOnlyCollection<RolePermissionTreeNode> Children);
+public sealed record RolePermissionTreeNode(string Id, string Name, string DisplayName, PermissionResourceType ResourceType, bool Selected, bool Indeterminate, IReadOnlyCollection<RolePermissionTreeNode> Children);
