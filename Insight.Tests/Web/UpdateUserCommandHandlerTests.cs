@@ -204,7 +204,7 @@ public class UpdateUserCommandHandlerTests
         result.ErrorCode.Should().Be("DATA_SCOPE_FORBIDDEN");
     }
 
-    private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.UserManagement.Models.UserSummary>> ExecuteWithTransactionAsync( AppDbContext context, UpdateUserCommandHandler handler, UpdateUserCommand command, CancellationToken cancellationToken)
+    private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.UserManagement.Models.UserSummary>> ExecuteWithTransactionAsync(AppDbContext context, UpdateUserCommandHandler handler, UpdateUserCommand command, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var result = await handler.HandleAsync(command, cancellationToken);

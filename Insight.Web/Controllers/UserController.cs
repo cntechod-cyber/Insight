@@ -4,11 +4,10 @@ using Insight.Application.Modules.UserManagement.Models;
 using Insight.Application.Modules.UserManagement.Queries;
 using Insight.Web.Extensions;
 using Insight.Web.Models;
-using System.Text;
-using System.Security;
-using System.Xml.Linq;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Security;
+using System.Text;
+using System.Xml.Linq;
 
 namespace Insight.Web.Controllers;
 
@@ -79,7 +78,7 @@ public class UserController : ControllerBase
     /// <param name="request">解除角色请求。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>解除结果。</returns>
-    public async Task<IActionResult> UnassignRoleAsync( [FromRoute] string userId, [FromBody] UnassignUserRoleRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> UnassignRoleAsync([FromRoute] string userId, [FromBody] UnassignUserRoleRequest request, CancellationToken cancellationToken)
     {
         UnassignUserRoleCommand command = request.ToCommand(userId);
         object result = await _commandBus.SendAsync<UnassignUserRoleCommand, UserSummary>(command, cancellationToken);
@@ -246,7 +245,7 @@ public class UserController : ControllerBase
     /// <param name="keyword">搜索关键字。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>导出文件。</returns>
-    public async Task<IActionResult> ExportAsync( [FromQuery] bool activeOnly, [FromQuery] int? departmentId, [FromQuery] string? keyword, CancellationToken cancellationToken)
+    public async Task<IActionResult> ExportAsync([FromQuery] bool activeOnly, [FromQuery] int? departmentId, [FromQuery] string? keyword, CancellationToken cancellationToken)
     {
         IReadOnlyList<UserSummary>? users = await _queryBus.SendAsync<GetUserListQuery, IReadOnlyList<UserSummary>>(
             activeOnly.ToGetUserListQuery(departmentId, keyword),
@@ -296,7 +295,7 @@ public class UserController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>用户列表。</returns>
     [HttpGet]
-    public async Task<IActionResult> GetListAsync( [FromQuery] bool activeOnly, [FromQuery] int? departmentId, [FromQuery] string? keyword, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetListAsync([FromQuery] bool activeOnly, [FromQuery] int? departmentId, [FromQuery] string? keyword, CancellationToken cancellationToken)
     {
         IReadOnlyList<UserSummary>? users = await _queryBus.SendAsync<GetUserListQuery, IReadOnlyList<UserSummary>>(
             activeOnly.ToGetUserListQuery(departmentId, keyword),

@@ -113,7 +113,7 @@ public class UpsertPermissionResourceCommandHandlerTests
         return new UpsertPermissionResourceCommandHandler(context, unitOfWork, registry.Object);
     }
 
-    private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.PermissionManagement.Models.PermissionResourceSummary>> ExecuteWithTransactionAsync( AppDbContext context, UpsertPermissionResourceCommandHandler handler, UpsertPermissionResourceCommand command, CancellationToken cancellationToken)
+    private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.PermissionManagement.Models.PermissionResourceSummary>> ExecuteWithTransactionAsync(AppDbContext context, UpsertPermissionResourceCommandHandler handler, UpsertPermissionResourceCommand command, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var result = await handler.HandleAsync(command, cancellationToken);

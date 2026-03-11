@@ -4,7 +4,6 @@ using Insight.Application.Modules.Auth.Models;
 using Insight.Web.Extensions;
 using Insight.Web.Models;
 using Insight.Web.Services.Notifications.Interfaces;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Text.Json;
 

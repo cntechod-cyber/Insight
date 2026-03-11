@@ -1,4 +1,3 @@
-using FluentAssertions;
 using Insight.Infrastructure.Services;
 using Moq;
 using NUnit.Framework;

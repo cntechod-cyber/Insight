@@ -45,7 +45,7 @@ public sealed class RoleController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>创建结果。</returns>
     [HttpPost]
-    public async Task<IActionResult> CreateAsync( [FromBody] CreateRoleRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateAsync([FromBody] CreateRoleRequest request, CancellationToken cancellationToken)
     {
         CreateRoleCommand command = request.ToCommand();
         object result = await _commandBus.SendAsync<CreateRoleCommand, RoleSummary>(
@@ -62,7 +62,7 @@ public sealed class RoleController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>更新结果。</returns>
     [HttpPut("{roleName}")]
-    public async Task<IActionResult> UpdateAsync( [FromRoute] string roleName, [FromBody] UpdateRoleRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateAsync([FromRoute] string roleName, [FromBody] UpdateRoleRequest request, CancellationToken cancellationToken)
     {
         UpdateRoleCommand command = request.ToCommand(roleName);
         object result = await _commandBus.SendAsync<UpdateRoleCommand, RoleSummary>(
@@ -86,7 +86,7 @@ public sealed class RoleController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>角色列表。</returns>
     [HttpGet]
-    public async Task<IActionResult> GetListAsync( [FromQuery] bool activeOnly, [FromQuery] string? name, [FromQuery] string? status, [FromQuery] string? dataScope, [FromQuery] DateTime? createdFrom, [FromQuery] DateTime? createdTo, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? keyword = null, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetListAsync([FromQuery] bool activeOnly, [FromQuery] string? name, [FromQuery] string? status, [FromQuery] string? dataScope, [FromQuery] DateTime? createdFrom, [FromQuery] DateTime? createdTo, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? keyword = null, CancellationToken cancellationToken = default)
     {
         IPaginatedResult<RoleSummary>? roles = await _queryBus.SendAsync<
             GetRoleListQuery,
@@ -105,7 +105,7 @@ public sealed class RoleController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>角色下用户分页列表。</returns>
     [HttpGet("{roleName}/users")]
-    public async Task<IActionResult> GetRoleUsersAsync( [FromRoute] string roleName, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetRoleUsersAsync([FromRoute] string roleName, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
     {
         IPaginatedResult<RoleUserSummary>? users = await _queryBus.SendAsync<
             GetRoleUsersQuery,
@@ -161,7 +161,7 @@ public sealed class RoleController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>复制结果。</returns>
     [HttpPost("{roleName}/copy")]
-    public async Task<IActionResult> CopyAsync( [FromRoute] string roleName, [FromBody] CopyRoleRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> CopyAsync([FromRoute] string roleName, [FromBody] CopyRoleRequest request, CancellationToken cancellationToken)
     {
         CopyRoleCommand command = request.ToCommand(roleName);
         object result = await _commandBus.SendAsync<CopyRoleCommand, RoleSummary>(

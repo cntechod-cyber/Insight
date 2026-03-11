@@ -1,10 +1,10 @@
-using System.Diagnostics.Metrics;
-using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Logging;
 using Insight.Application.Models;
 using Insight.Infrastructure.Interfaces;
 using Insight.Infrastructure.Options;
 using Insight.Shared.Cache.Interfaces;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
+using System.Diagnostics.Metrics;
 
 namespace Insight.Infrastructure.Services;
 

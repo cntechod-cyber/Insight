@@ -1,11 +1,10 @@
 using FluentAssertions;
 using Insight.Application.Interfaces;
 using Insight.Infrastructure.Extensions;
-using Insight.Infrastructure.Services.Integrity;
 using Insight.Shared.Cache.Interfaces;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Moq;
 using NUnit.Framework;
 

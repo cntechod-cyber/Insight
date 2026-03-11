@@ -6,10 +6,10 @@ using Insight.Infrastructure.Services;
 using Insight.Infrastructure.Services.Handlers;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Moq;
-using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;

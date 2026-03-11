@@ -1,4 +1,3 @@
-using System.Text.Json;
 using FluentAssertions;
 using Insight.Application.Exceptions;
 using Insight.Shared.Results.Models;
@@ -7,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
+using System.Text.Json;
 
 namespace Insight.Tests.Web;
 

@@ -3,11 +3,10 @@ using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Models;
 using Insight.Application.Modules.Auth.Options;
 using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Security;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
-using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Cryptography;
+using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
 using Insight.Shared.UnitOfWork.Interfaces;
@@ -275,7 +274,7 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
         return string.Empty;
     }
 
-    private async Task<bool> ValidateChallengeAsync( string userId, string? token, string? code, CancellationToken cancellationToken)
+    private async Task<bool> ValidateChallengeAsync(string userId, string? token, string? code, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(code))
         {

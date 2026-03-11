@@ -4,7 +4,6 @@ using Insight.Application.Models;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services.Handlers;
-using Insight.Infrastructure.Services.UnitOfWork;
 using Insight.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using Moq;

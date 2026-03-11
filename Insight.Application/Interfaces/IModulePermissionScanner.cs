@@ -1,5 +1,5 @@
-using System.Reflection;
 using Insight.Application.Models;
+using System.Reflection;
 
 namespace Insight.Application.Interfaces;
 

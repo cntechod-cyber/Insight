@@ -133,7 +133,7 @@ public sealed class RevokeRolePermissionCommandHandler : ICommandHandler<RevokeR
         }
     }
 
-    private async Task<string[]> ResolvePermissionNamesAsync( IReadOnlyCollection<RolePermissionBinding> bindings, CancellationToken cancellationToken)
+    private async Task<string[]> ResolvePermissionNamesAsync(IReadOnlyCollection<RolePermissionBinding> bindings, CancellationToken cancellationToken)
     {
         int[] resourceIds = bindings
             .Where(item => item.ResourceId.HasValue)

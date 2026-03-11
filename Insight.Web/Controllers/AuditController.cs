@@ -67,7 +67,7 @@ public sealed class AuditController : ControllerBase
     /// <param name="pageSize">每页大小。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>角色审计日志分页结果。</returns>
-    public async Task<IActionResult> GetRoleAuditsAsync( [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetRoleAuditsAsync([FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
     {
         IPaginatedResult<AuditLogSummary>? result = await _queryBus.SendAsync<
             GetRoleAuditLogsQuery,
@@ -101,7 +101,7 @@ public sealed class AuditController : ControllerBase
     /// <param name="pageSize">每页大小。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>权限审计日志分页结果。</returns>
-    public async Task<IActionResult> GetPermissionAuditsAsync( [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetPermissionAuditsAsync([FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
     {
         IPaginatedResult<AuditLogSummary>? result = await _queryBus.SendAsync<
             GetPermissionAuditLogsQuery,
@@ -135,7 +135,7 @@ public sealed class AuditController : ControllerBase
     /// <param name="pageSize">每页大小。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>操作审计日志分页结果。</returns>
-    public async Task<IActionResult> GetOperationAuditsAsync( [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetOperationAuditsAsync([FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
     {
         IPaginatedResult<AuditLogSummary>? result = await _queryBus.SendAsync<
             GetOperationAuditLogsQuery,
@@ -169,7 +169,7 @@ public sealed class AuditController : ControllerBase
     /// <param name="pageSize">每页大小。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>登录审计日志分页结果。</returns>
-    public async Task<IActionResult> GetLoginAuditsAsync( [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetLoginAuditsAsync([FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
     {
         IPaginatedResult<AuditLogSummary>? result = await _queryBus.SendAsync<
             GetLoginAuditLogsQuery,
@@ -204,7 +204,7 @@ public sealed class AuditController : ControllerBase
     /// <param name="pageSize">每页大小。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>导出文件。</returns>
-    public async Task<IActionResult> ExportLoginAuditsAsync( [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] string? fields, [FromQuery] int page = 1, [FromQuery] int pageSize = 1000, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> ExportLoginAuditsAsync([FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] string? fields, [FromQuery] int page = 1, [FromQuery] int pageSize = 1000, CancellationToken cancellationToken = default)
     {
         if (!TryResolveFields(fields, out IReadOnlyList<AuditCsvField> exportFields, out string? errorMessage))
         {
@@ -253,7 +253,7 @@ public sealed class AuditController : ControllerBase
     /// <param name="pageSize">每页大小。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>导出文件。</returns>
-    public async Task<IActionResult> ExportOperationAuditsAsync( [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] string? fields, [FromQuery] int page = 1, [FromQuery] int pageSize = 1000, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> ExportOperationAuditsAsync([FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] string? fields, [FromQuery] int page = 1, [FromQuery] int pageSize = 1000, CancellationToken cancellationToken = default)
     {
         if (!TryResolveFields(fields, out IReadOnlyList<AuditCsvField> exportFields, out string? errorMessage))
         {
@@ -302,7 +302,7 @@ public sealed class AuditController : ControllerBase
     /// <param name="pageSize">每页大小。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>导出文件。</returns>
-    public async Task<IActionResult> ExportPermissionAuditsAsync( [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] string? fields, [FromQuery] int page = 1, [FromQuery] int pageSize = 1000, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> ExportPermissionAuditsAsync([FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] string? fields, [FromQuery] int page = 1, [FromQuery] int pageSize = 1000, CancellationToken cancellationToken = default)
     {
         if (!TryResolveFields(fields, out IReadOnlyList<AuditCsvField> exportFields, out string? errorMessage))
         {
@@ -351,7 +351,7 @@ public sealed class AuditController : ControllerBase
     /// <param name="pageSize">每页大小。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>导出文件。</returns>
-    public async Task<IActionResult> ExportRoleAuditsAsync( [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] string? fields, [FromQuery] int page = 1, [FromQuery] int pageSize = 1000, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> ExportRoleAuditsAsync([FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] string? fields, [FromQuery] int page = 1, [FromQuery] int pageSize = 1000, CancellationToken cancellationToken = default)
     {
         if (!TryResolveFields(fields, out IReadOnlyList<AuditCsvField> exportFields, out string? errorMessage))
         {
@@ -420,7 +420,7 @@ public sealed class AuditController : ControllerBase
         return builder.ToString();
     }
 
-    private static bool TryResolveFields( string? fields, out IReadOnlyList<AuditCsvField> resolved, out string? errorMessage)
+    private static bool TryResolveFields(string? fields, out IReadOnlyList<AuditCsvField> resolved, out string? errorMessage)
     {
         if (string.IsNullOrWhiteSpace(fields))
         {

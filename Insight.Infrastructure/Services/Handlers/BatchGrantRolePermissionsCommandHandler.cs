@@ -207,7 +207,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
         }
     }
 
-    private async Task ApplyReplaceModeAsync( string roleName, IReadOnlyCollection<RolePermissionBinding> existingBindings, IReadOnlySet<string> incomingPermissionSet, IReadOnlySet<string> existingPermissions, IReadOnlyDictionary<string, int> resourceIdByPermission, CancellationToken cancellationToken)
+    private async Task ApplyReplaceModeAsync(string roleName, IReadOnlyCollection<RolePermissionBinding> existingBindings, IReadOnlySet<string> incomingPermissionSet, IReadOnlySet<string> existingPermissions, IReadOnlyDictionary<string, int> resourceIdByPermission, CancellationToken cancellationToken)
     {
         foreach (RolePermissionBinding binding in existingBindings.Where(
                      item => !incomingPermissionSet.Contains(item.PermissionName)))
@@ -240,7 +240,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
         }
     }
 
-    private async Task ApplyAddModeAsync( string roleName, IReadOnlyCollection<RolePermissionBinding> existingBindings, IReadOnlySet<string> incomingPermissionSet, IReadOnlySet<string> existingPermissions, IReadOnlyDictionary<string, int> resourceIdByPermission, CancellationToken cancellationToken)
+    private async Task ApplyAddModeAsync(string roleName, IReadOnlyCollection<RolePermissionBinding> existingBindings, IReadOnlySet<string> incomingPermissionSet, IReadOnlySet<string> existingPermissions, IReadOnlyDictionary<string, int> resourceIdByPermission, CancellationToken cancellationToken)
     {
         foreach (RolePermissionBinding binding in existingBindings.Where(
                      item => incomingPermissionSet.Contains(item.PermissionName) && !item.ResourceId.HasValue))
@@ -267,7 +267,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
         }
     }
 
-    private async Task ApplyRemoveModeAsync( IReadOnlyCollection<RolePermissionBinding> existingBindings, IReadOnlySet<string> incomingPermissionSet, CancellationToken cancellationToken)
+    private async Task ApplyRemoveModeAsync(IReadOnlyCollection<RolePermissionBinding> existingBindings, IReadOnlySet<string> incomingPermissionSet, CancellationToken cancellationToken)
     {
         foreach (RolePermissionBinding binding in existingBindings.Where(
                      item => incomingPermissionSet.Contains(item.PermissionName)))
@@ -311,7 +311,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
             .ToArray();
     }
 
-    private async Task<string[]> ResolvePermissionsFromResourcesAsync( IReadOnlyCollection<string> resourceKeys, CancellationToken cancellationToken)
+    private async Task<string[]> ResolvePermissionsFromResourcesAsync(IReadOnlyCollection<string> resourceKeys, CancellationToken cancellationToken)
     {
         if (resourceKeys.Count == 0)
         {

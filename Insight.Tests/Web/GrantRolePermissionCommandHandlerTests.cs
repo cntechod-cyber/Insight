@@ -2,7 +2,6 @@ using FluentAssertions;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services.Handlers;
-using Insight.Models.Entities;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Moq;
@@ -84,7 +83,7 @@ public class GrantRolePermissionCommandHandlerTests
         result.ErrorCode.Should().Be("PERMISSION_NOT_FOUND");
     }
 
-    private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.PermissionManagement.Models.RolePermissionSummary>> ExecuteWithTransactionAsync( AppDbContext context, GrantRolePermissionCommandHandler handler, GrantRolePermissionCommand command, CancellationToken cancellationToken)
+    private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.PermissionManagement.Models.RolePermissionSummary>> ExecuteWithTransactionAsync(AppDbContext context, GrantRolePermissionCommandHandler handler, GrantRolePermissionCommand command, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var result = await handler.HandleAsync(command, cancellationToken);

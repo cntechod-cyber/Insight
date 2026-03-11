@@ -11,7 +11,6 @@ using Microsoft.AspNetCore.Mvc;
 using Moq;
 using NUnit.Framework;
 using System.Text;
-using System.IO;
 
 namespace Insight.Tests.Controllers;
 

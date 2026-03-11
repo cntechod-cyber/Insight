@@ -1,4 +1,3 @@
-using FluentAssertions;
 using Insight.Application.Interfaces;
 using Insight.Application.Models.Outbox;
 using Insight.Infrastructure.Services.BackgroundJobs;

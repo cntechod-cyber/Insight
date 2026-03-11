@@ -1,11 +1,11 @@
 using FluentAssertions;
+using Insight.Web.Services.Options;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
-using OpenTelemetry.Trace;
 using OpenTelemetry.Metrics;
-using Insight.Web.Services.Options;
+using OpenTelemetry.Trace;
 
 namespace Insight.Tests.Web;
 
@@ -163,7 +163,7 @@ public class ProgramConfigurationTests
 
         // Send multiple requests. If rate limiting was enabled, the 2nd request would fail (PermitLimit=1).
         // Since it's disabled, all should succeed.
-        
+
         var responses = new List<HttpResponseMessage>();
         for (int i = 0; i < 5; i++)
         {

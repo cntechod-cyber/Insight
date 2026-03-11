@@ -1,5 +1,3 @@
-using System;
-using System.Data;
 using FluentAssertions;
 using Insight.Infrastructure.Data;
 using Microsoft.Data.Sqlite;

@@ -1,4 +1,3 @@
-using FluentAssertions;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Options;
 using Insight.Models.Entities;

@@ -1,12 +1,12 @@
 using Insight.Application.Interfaces;
+using Insight.Application.Modules.Auth.Options;
 using Insight.Application.Modules.UserManagement.Commands;
 using Insight.Application.Modules.UserManagement.Models;
 using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Services.Security;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Insight.Shared.Cryptography;
-using Insight.Application.Modules.Auth.Options;
-using Insight.Infrastructure.Services.Security;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
@@ -202,5 +202,5 @@ public sealed class CreateUserCommandHandler : ICommandHandler<CreateUserCommand
         return string.Join(",", roles);
     }
 
-    
+
 }

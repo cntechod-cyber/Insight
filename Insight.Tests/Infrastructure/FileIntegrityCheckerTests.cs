@@ -1,6 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
 using FluentAssertions;
 using Insight.Application.Models.Integrity;
 using Insight.Infrastructure.Options;
@@ -9,6 +6,9 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 
 namespace Insight.Tests.Infrastructure;
 

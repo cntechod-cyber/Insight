@@ -1,4 +1,3 @@
-using System.Reflection;
 using FluentAssertions;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Migrations;
@@ -6,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 using Microsoft.EntityFrameworkCore.Migrations;
 using NUnit.Framework;
+using System.Reflection;
 
 namespace Insight.Tests.Infrastructure;
 

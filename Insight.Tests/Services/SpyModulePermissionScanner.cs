@@ -1,6 +1,6 @@
-using System.Reflection;
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
+using System.Reflection;
 
 namespace Insight.Tests.Services;
 

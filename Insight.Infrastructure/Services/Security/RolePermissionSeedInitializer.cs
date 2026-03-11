@@ -5,9 +5,9 @@ using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
-using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using System.Diagnostics;
 
 namespace Insight.Infrastructure.Services.Security;
 
@@ -220,7 +220,7 @@ public sealed class RolePermissionSeedInitializer
         return mappings;
     }
 
-    private async Task<int> SeedPermissionResourcesAsync( IReadOnlyCollection<PermissionDefinition> definitions, DateTime utcNow, CancellationToken cancellationToken)
+    private async Task<int> SeedPermissionResourcesAsync(IReadOnlyCollection<PermissionDefinition> definitions, DateTime utcNow, CancellationToken cancellationToken)
     {
         int changedCount = 0;
         Dictionary<string, PermissionResource> existingByKey = (await _dbContext.PermissionResources

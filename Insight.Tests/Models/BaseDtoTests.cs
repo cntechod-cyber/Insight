@@ -1,5 +1,4 @@
 using FluentAssertions;
-using Insight.Models.DTOs;
 using NUnit.Framework;
 
 namespace Insight.Tests.Models;

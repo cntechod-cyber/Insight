@@ -77,7 +77,7 @@ public class DeleteRoleCommandHandlerTests
         result.ErrorCode.Should().Be("ROLE_IN_USE");
     }
 
-    private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.RoleManagement.Models.RoleSummary>> ExecuteWithTransactionAsync( AppDbContext context, DeleteRoleCommandHandler handler, DeleteRoleCommand command, CancellationToken cancellationToken)
+    private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.RoleManagement.Models.RoleSummary>> ExecuteWithTransactionAsync(AppDbContext context, DeleteRoleCommandHandler handler, DeleteRoleCommand command, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var result = await handler.HandleAsync(command, cancellationToken);

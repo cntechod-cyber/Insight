@@ -1,10 +1,10 @@
 using Insight.Application.Interfaces;
 using Insight.Application.Modules.DepartmentManagement.Commands;
-using Insight.Shared.Results.Interfaces;
-using Insight.Shared.Results.Models;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
 using Insight.Shared.Repositories.Interfaces;
+using Insight.Shared.Results.Interfaces;
+using Insight.Shared.Results.Models;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 

@@ -1,7 +1,7 @@
-using System.Text.Json;
-using StackExchange.Redis;
 using Insight.Infrastructure.Options;
 using Insight.Shared.Cache.Interfaces;
+using StackExchange.Redis;
+using System.Text.Json;
 
 namespace Insight.Infrastructure.Services;
 

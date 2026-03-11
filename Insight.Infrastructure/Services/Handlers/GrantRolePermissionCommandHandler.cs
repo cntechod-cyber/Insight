@@ -149,7 +149,7 @@ public sealed class GrantRolePermissionCommandHandler : ICommandHandler<GrantRol
             .ToArrayAsync(cancellationToken);
     }
 
-    private async Task<PermissionResource?> ResolvePermissionResourceAsync( string permissionName, CancellationToken cancellationToken)
+    private async Task<PermissionResource?> ResolvePermissionResourceAsync(string permissionName, CancellationToken cancellationToken)
     {
         return await _dbContext.PermissionResources
             .AsNoTracking()

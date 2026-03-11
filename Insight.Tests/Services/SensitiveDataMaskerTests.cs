@@ -1,8 +1,8 @@
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using FluentAssertions;
 using Insight.Application.Services;
 using NUnit.Framework;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Insight.Tests.Services;
 
@@ -27,9 +27,9 @@ public class SensitiveDataMaskerTests
             Normal = "visible"
         };
         var input = JsonSerializer.Serialize(json);
-        
+
         var result = SensitiveDataMasker.MaskText(input);
-        
+
         result.Should().NotBeNull();
         var node = JsonNode.Parse(result!);
         node!["ApiKey"]!.GetValue<string>().Should().Be("******");
@@ -81,7 +81,7 @@ public class SensitiveDataMaskerTests
     public void MaskText_Should_MaskRegexPatterns_When_InputIsNotJson()
     {
         var input = "ApiKey: secret-key, Password=my-pass";
-        
+
         var result = SensitiveDataMasker.MaskText(input);
 
         result.Should().Contain("ApiKey: ******");
@@ -173,7 +173,7 @@ public class SensitiveDataMaskerTests
         // or throw in getters.
         // But the code catches exception and returns value.
         // We can try a circular reference if System.Text.Json detects it (it usually throws JsonException).
-        
+
         // Circular reference support depends on options. Default is to detect and throw.
         var parent = new CircularParent();
         var child = new CircularChild { Parent = parent };
@@ -183,9 +183,9 @@ public class SensitiveDataMaskerTests
         // SensitiveDataMasker uses default options? 
         // code: node = JsonSerializer.SerializeToNode(value);
         // This should throw for circular reference.
-        
+
         var result = SensitiveDataMasker.MaskObject(parent);
-        
+
         // Should return original object because of catch block
         result.Should().BeSameAs(parent);
     }

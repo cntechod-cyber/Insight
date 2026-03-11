@@ -1,5 +1,4 @@
 using Insight.Application.Commands;
-using Insight.Application.Interfaces;
 
 namespace Insight.Application.Modules.Auth.Commands;
 

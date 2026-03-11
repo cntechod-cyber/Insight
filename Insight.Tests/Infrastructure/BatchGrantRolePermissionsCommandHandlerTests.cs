@@ -5,7 +5,6 @@ using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services.Handlers;
-using Insight.Infrastructure.Services.UnitOfWork;
 using Insight.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using Moq;
@@ -876,7 +875,7 @@ public class BatchGrantRolePermissionsCommandHandlerTests
         context.RolePermissionBindings.Should().BeEmpty();
     }
 
-    private static BatchGrantRolePermissionsCommandHandler CreateHandler( AppDbContext context, IEnumerable<string> permissions)
+    private static BatchGrantRolePermissionsCommandHandler CreateHandler(AppDbContext context, IEnumerable<string> permissions)
     {
         var unitOfWork = new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
         var registry = new Mock<IModulePermissionRegistry>();

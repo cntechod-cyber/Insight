@@ -1,12 +1,12 @@
 using FluentAssertions;
 using Insight.Application.Behaviors;
 using Insight.Application.Commands;
+using Insight.Application.Interfaces;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services;
 using Insight.Infrastructure.Services.Handlers;
 using Insight.Infrastructure.Services.Security;
 using Insight.Infrastructure.Services.Transaction;
-using Insight.Application.Interfaces;
 using Insight.Models.Entities;
 using Insight.Shared.Results.Interfaces;
 using Microsoft.Data.Sqlite;

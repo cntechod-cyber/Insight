@@ -1,8 +1,8 @@
 using FluentAssertions;
 using Insight.Application.Behaviors;
 using Insight.Application.Commands;
-using Insight.Infrastructure.Interfaces;
 using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Interfaces;
 using Insight.Infrastructure.Services.Handlers;
 using Insight.Infrastructure.Services.Transaction;
 using Insight.Models.Entities;
