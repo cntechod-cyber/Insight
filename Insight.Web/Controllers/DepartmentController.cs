@@ -37,13 +37,13 @@ public sealed class DepartmentController : ControllerBase
         _queryBus = queryBus ?? throw new ArgumentNullException(nameof(queryBus));
     }
 
-    [HttpGet]
     /// <summary>
     /// 查询部门列表。
     /// </summary>
     /// <param name="includeInactive">是否包含停用部门。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>部门列表。</returns>
+    [HttpGet]
     public async Task<IActionResult> GetDepartmentsAsync([FromQuery] bool includeInactive, CancellationToken cancellationToken)
     {
         IReadOnlyCollection<DepartmentSummary>? result = await _queryBus.SendAsync<
@@ -54,13 +54,13 @@ public sealed class DepartmentController : ControllerBase
         return this.OkApiResponse(result);
     }
 
-    [HttpPost]
     /// <summary>
     /// 创建部门。
     /// </summary>
     /// <param name="request">创建部门请求。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>创建结果。</returns>
+    [HttpPost]
     public async Task<IActionResult> CreateDepartmentAsync([FromBody] CreateDepartmentRequest request, CancellationToken cancellationToken)
     {
         CreateDepartmentCommand command = new()

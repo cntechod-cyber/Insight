@@ -55,7 +55,6 @@ public class UserController : ControllerBase
         return this.ToCommandActionResult<UserSummary>(result, "create user failed");
     }
 
-    [HttpPut("{userId}")]
     /// <summary>
     /// 更新用户信息。
     /// </summary>
@@ -63,6 +62,7 @@ public class UserController : ControllerBase
     /// <param name="request">更新用户请求。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>更新结果。</returns>
+    [HttpPut("{userId}")]
     public async Task<IActionResult> UpdateAsync([FromRoute] string userId, [FromBody] UpdateUserRequest request, CancellationToken cancellationToken)
     {
         UpdateUserCommand command = request.ToCommand(userId);
@@ -70,7 +70,6 @@ public class UserController : ControllerBase
         return this.ToCommandActionResult<UserSummary>(result, "update user failed");
     }
 
-    [HttpPost("{userId}/roles/unassign")]
     /// <summary>
     /// 解除用户角色绑定。
     /// </summary>
@@ -78,6 +77,7 @@ public class UserController : ControllerBase
     /// <param name="request">解除角色请求。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>解除结果。</returns>
+    [HttpPost("{userId}/roles/unassign")]
     public async Task<IActionResult> UnassignRoleAsync([FromRoute] string userId, [FromBody] UnassignUserRoleRequest request, CancellationToken cancellationToken)
     {
         UnassignUserRoleCommand command = request.ToCommand(userId);

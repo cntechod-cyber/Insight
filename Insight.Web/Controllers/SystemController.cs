@@ -8,13 +8,13 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Insight.Web.Controllers;
 
+/// <summary>
+/// 系统相关 API 控制器。
+/// </summary>
 [ApiController]
 [ApiExplorerSettings(GroupName = "v1")]
 [Route("api/v1/system")]
 [Route("api/system")]
-/// <summary>
-/// 系统相关 API 控制器。
-/// </summary>
 public class SystemController : ControllerBase
 {
     /// <summary>
