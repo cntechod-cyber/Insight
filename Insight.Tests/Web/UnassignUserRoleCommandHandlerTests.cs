@@ -151,6 +151,167 @@ public class UnassignUserRoleCommandHandlerTests
         result.ErrorCode.Should().Be("DATA_SCOPE_FORBIDDEN");
     }
 
+    [Test]
+    public async Task Should_ReturnFail_When_RequiredFieldsMissing()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        var sessionStore = new Mock<Insight.Application.Interfaces.IUserPermissionSessionVersionStore>();
+        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("ver-001");
+        var handler = new UnassignUserRoleCommandHandler(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            sessionStore.Object);
+
+        var userIdMissing = await handler.HandleAsync(new UnassignUserRoleCommand
+        {
+            UserId = " ",
+            RoleName = "admin"
+        }, CancellationToken.None);
+        var roleMissing = await handler.HandleAsync(new UnassignUserRoleCommand
+        {
+            UserId = "u-1",
+            RoleName = " "
+        }, CancellationToken.None);
+
+        userIdMissing.IsSuccess.Should().BeFalse();
+        userIdMissing.ErrorCode.Should().Be("USER_ID_REQUIRED");
+        roleMissing.IsSuccess.Should().BeFalse();
+        roleMissing.ErrorCode.Should().Be("ROLE_NAME_REQUIRED");
+    }
+
+    [Test]
+    public async Task Should_ReturnFail_When_UserNotFound()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        var sessionStore = new Mock<Insight.Application.Interfaces.IUserPermissionSessionVersionStore>();
+        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("ver-001");
+        var handler = new UnassignUserRoleCommandHandler(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            sessionStore.Object);
+
+        var result = await handler.HandleAsync(new UnassignUserRoleCommand
+        {
+            UserId = "u-missing",
+            RoleName = "admin"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("USER_NOT_FOUND");
+    }
+
+    [Test]
+    public async Task Should_ReturnFail_When_UserRoleStringEmpty()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        context.UserAccounts.Add(new UserAccount
+        {
+            UserId = "u-empty-role",
+            DisplayName = "空角色用户",
+            Email = "empty-role@test.local",
+            Roles = "  ",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var sessionStore = new Mock<Insight.Application.Interfaces.IUserPermissionSessionVersionStore>();
+        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("ver-001");
+        var handler = new UnassignUserRoleCommandHandler(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            sessionStore.Object);
+
+        var result = await handler.HandleAsync(new UnassignUserRoleCommand
+        {
+            UserId = "u-empty-role",
+            RoleName = "admin"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("USER_ROLE_NOT_ASSIGNED");
+    }
+
+    [Test]
+    public async Task Should_ReturnFail_When_SelfScopeTargetOtherUser()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        context.RoleDefinitions.Add(new RoleDefinition
+        {
+            RoleName = "self-admin",
+            Status = RoleStatus.Active,
+            DataScope = RoleDataScope.Self,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        context.UserAccounts.AddRange(
+            new UserAccount
+            {
+                UserId = "u-self",
+                DisplayName = "本人管理员",
+                Email = "self@test.local",
+                Roles = "self-admin",
+                DepartmentId = 10,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            },
+            new UserAccount
+            {
+                UserId = "u-target-self",
+                DisplayName = "目标用户",
+                Email = "target-self@test.local",
+                Roles = "admin,operator",
+                DepartmentId = 10,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            });
+        await context.SaveChangesAsync();
+        var sessionStore = new Mock<Insight.Application.Interfaces.IUserPermissionSessionVersionStore>();
+        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("ver-001");
+        var accessor = new CoreFlowRequestContextAccessor("u-self", new[] { "self-admin" }, "trace-self-unassign", true);
+        var handler = new UnassignUserRoleCommandHandler(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            sessionStore.Object,
+            accessor);
+
+        var result = await handler.HandleAsync(new UnassignUserRoleCommand
+        {
+            UserId = "u-target-self",
+            RoleName = "operator"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("DATA_SCOPE_FORBIDDEN");
+    }
+
     private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.UserManagement.Models.UserSummary>> ExecuteWithTransactionAsync(AppDbContext context, UnassignUserRoleCommandHandler handler, UnassignUserRoleCommand command, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);

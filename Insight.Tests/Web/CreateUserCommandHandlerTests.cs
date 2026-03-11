@@ -252,6 +252,144 @@ public class CreateUserCommandHandlerTests
         result.ErrorCode.Should().Be("DATA_SCOPE_FORBIDDEN");
     }
 
+    [Test]
+    public async Task Should_ReturnFail_When_DepartmentNotFound()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await SeedRolesAsync(context);
+        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new CreateUserCommand
+        {
+            UserId = "u-dept",
+            DisplayName = "部门用户",
+            Email = "dept@test.local",
+            Roles = new[] { "user" },
+            DepartmentId = 999
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("DEPARTMENT_NOT_FOUND");
+    }
+
+    [Test]
+    public async Task Should_ReturnFail_When_PasswordWeak()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await SeedRolesAsync(context);
+        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new CreateUserCommand
+        {
+            UserId = "u-password",
+            DisplayName = "密码用户",
+            Email = "pwd@test.local",
+            Roles = new[] { "user" },
+            Password = "12345678"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("PASSWORD_WEAK");
+    }
+
+    [Test]
+    public async Task Should_ReturnFail_When_CreateUserWithSelfScope()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await SeedRolesAsync(context);
+        context.RoleDefinitions.Add(new RoleDefinition
+        {
+            RoleName = "self-admin",
+            Status = RoleStatus.Active,
+            DataScope = RoleDataScope.Self,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        context.UserAccounts.Add(new UserAccount
+        {
+            UserId = "u-self",
+            DisplayName = "本人管理员",
+            Email = "self@test.local",
+            Roles = "self-admin",
+            DepartmentId = 10,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var accessor = new CoreFlowRequestContextAccessor("u-self", new[] { "self-admin" }, "trace-self", true);
+        var handler = new CreateUserCommandHandler(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            accessor);
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new CreateUserCommand
+        {
+            UserId = "u-new-self",
+            DisplayName = "新增用户",
+            Email = "new-self@test.local",
+            Roles = new[] { "user" }
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("DATA_SCOPE_FORBIDDEN");
+    }
+
+    [Test]
+    public async Task Should_NormalizeFieldsAndRoles_When_CreateUserSuccessful()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await SeedRolesAsync(context);
+        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new CreateUserCommand
+        {
+            UserId = "  u-normalized  ",
+            DisplayName = "  归一化用户  ",
+            Email = "  normalized@test.local ",
+            Roles = new[] { "Admin", "admin", "operator", " " },
+            PhoneNumber = " 13800138000 ",
+            AvatarUrl = " http://avatar.local/u-normalized ",
+            Password = "Abc12345"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().NotBeNull();
+        result.Value!.UserId.Should().Be("u-normalized");
+        result.Value.Roles.Should().BeEquivalentTo(new[] { "Admin", "operator" });
+        context.ChangeTracker.Clear();
+        UserAccount entity = await context.UserAccounts.SingleAsync(x => x.UserId == "u-normalized");
+        entity.DisplayName.Should().Be("归一化用户");
+        entity.Email.Should().Be("normalized@test.local");
+        entity.PhoneNumber.Should().Be("13800138000");
+        entity.AvatarUrl.Should().Be("http://avatar.local/u-normalized");
+        entity.PasswordHash.Should().NotBeNullOrWhiteSpace();
+        entity.PasswordSalt.Should().NotBeNullOrWhiteSpace();
+    }
+
     private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.UserManagement.Models.UserSummary>> ExecuteWithTransactionAsync(AppDbContext context, CreateUserCommandHandler handler, CreateUserCommand command, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
