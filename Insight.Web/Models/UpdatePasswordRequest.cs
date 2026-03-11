@@ -1,17 +1,17 @@
-﻿namespace Insight.Web.Models;
+namespace Insight.Web.Models;
 
 /// <summary>
-/// 类型定义。
+/// 更新密码请求。
 /// </summary>
 public sealed class UpdatePasswordRequest
 {
     /// <summary>
-    /// 属性定义。
+    /// 当前密码。
     /// </summary>
     public string CurrentPassword { get; init; } = string.Empty;
 
     /// <summary>
-    /// 属性定义。
+    /// 新密码。
     /// </summary>
     public string NewPassword { get; init; } = string.Empty;
 }

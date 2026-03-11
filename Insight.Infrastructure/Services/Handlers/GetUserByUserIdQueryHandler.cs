@@ -18,12 +18,16 @@ public sealed class GetUserByUserIdQueryHandler : IQueryHandler<GetUserByUserIdQ
     /// 应用数据库上下文。
     /// </summary>
     private readonly AppDbContext _dbContext;
+    /// <summary>
+    /// 请求上下文访问器，用于获取当前用户信息。
+    /// </summary>
     private readonly IRequestContextAccessor? _requestContextAccessor;
 
     /// <summary>
     /// 初始化根据用户标识查询用户信息处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
+    /// <param name="requestContextAccessor">请求上下文访问器。</param>
     public GetUserByUserIdQueryHandler(AppDbContext dbContext, IRequestContextAccessor? requestContextAccessor = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));

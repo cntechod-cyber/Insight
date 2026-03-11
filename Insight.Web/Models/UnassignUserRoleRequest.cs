@@ -1,12 +1,12 @@
-﻿namespace Insight.Web.Models;
+namespace Insight.Web.Models;
 
 /// <summary>
-/// 类型定义。
+/// 解除用户角色请求。
 /// </summary>
 public sealed class UnassignUserRoleRequest
 {
     /// <summary>
-    /// 属性定义。
+    /// 角色名称。
     /// </summary>
     public string RoleName { get; init; } = string.Empty;
 }

@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.DepartmentManagement.Commands;
 using Insight.Application.Modules.DepartmentManagement.Models;
 using Insight.Application.Modules.DepartmentManagement.Queries;
@@ -13,22 +13,24 @@ namespace Insight.Web.Controllers;
 [Route("api/v1/departments")]
 [Route("api/departments")]
 /// <summary>
-/// 类型定义。
+/// 部门管理 API 控制器。
 /// </summary>
 public sealed class DepartmentController : ControllerBase
 {
     /// <summary>
-    /// 私有字段。
+    /// 命令总线。
     /// </summary>
     private readonly ICommandBus _commandBus;
     /// <summary>
-    /// 私有字段。
+    /// 查询总线。
     /// </summary>
     private readonly IQueryBus _queryBus;
 
     /// <summary>
-    /// 方法定义。
+    /// 初始化部门管理控制器实例。
     /// </summary>
+    /// <param name="commandBus">命令总线。</param>
+    /// <param name="queryBus">查询总线。</param>
     public DepartmentController(ICommandBus commandBus, IQueryBus queryBus)
     {
         _commandBus = commandBus ?? throw new ArgumentNullException(nameof(commandBus));
@@ -37,8 +39,11 @@ public sealed class DepartmentController : ControllerBase
 
     [HttpGet]
     /// <summary>
-    /// 方法定义。
+    /// 查询部门列表。
     /// </summary>
+    /// <param name="includeInactive">是否包含停用部门。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>部门列表。</returns>
     public async Task<IActionResult> GetDepartmentsAsync([FromQuery] bool includeInactive, CancellationToken cancellationToken)
     {
         IReadOnlyCollection<DepartmentSummary>? result = await _queryBus.SendAsync<
@@ -51,8 +56,11 @@ public sealed class DepartmentController : ControllerBase
 
     [HttpPost]
     /// <summary>
-    /// 方法定义。
+    /// 创建部门。
     /// </summary>
+    /// <param name="request">创建部门请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>创建结果。</returns>
     public async Task<IActionResult> CreateDepartmentAsync([FromBody] CreateDepartmentRequest request, CancellationToken cancellationToken)
     {
         CreateDepartmentCommand command = new()
@@ -67,8 +75,12 @@ public sealed class DepartmentController : ControllerBase
 
     [HttpPut("{id:int}")]
     /// <summary>
-    /// 方法定义。
+    /// 更新部门。
     /// </summary>
+    /// <param name="id">部门标识。</param>
+    /// <param name="request">更新部门请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>更新结果。</returns>
     public async Task<IActionResult> UpdateDepartmentAsync([FromRoute] int id, [FromBody] UpdateDepartmentRequest request, CancellationToken cancellationToken)
     {
         UpdateDepartmentCommand command = new()
@@ -84,8 +96,11 @@ public sealed class DepartmentController : ControllerBase
 
     [HttpPost("{id:int}/enable")]
     /// <summary>
-    /// 方法定义。
+    /// 启用部门。
     /// </summary>
+    /// <param name="id">部门标识。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>启用结果。</returns>
     public async Task<IActionResult> EnableDepartmentAsync([FromRoute] int id, CancellationToken cancellationToken)
     {
         EnableDepartmentCommand command = new() { Id = id };
@@ -95,8 +110,11 @@ public sealed class DepartmentController : ControllerBase
 
     [HttpPost("{id:int}/disable")]
     /// <summary>
-    /// 方法定义。
+    /// 禁用部门。
     /// </summary>
+    /// <param name="id">部门标识。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>禁用结果。</returns>
     public async Task<IActionResult> DisableDepartmentAsync([FromRoute] int id, CancellationToken cancellationToken)
     {
         DisableDepartmentCommand command = new() { Id = id };

@@ -1,12 +1,12 @@
-﻿namespace Insight.Web.Models;
+namespace Insight.Web.Models;
 
 /// <summary>
-/// 类型定义。
+/// 批量用户标识请求。
 /// </summary>
 public sealed class BatchUserIdsRequest
 {
     /// <summary>
-    /// 方法定义。
+    /// 用户标识列表。
     /// </summary>
     public IReadOnlyCollection<string> UserIds { get; init; } = Array.Empty<string>();
 }

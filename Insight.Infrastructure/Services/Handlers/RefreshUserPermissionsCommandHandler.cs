@@ -21,7 +21,7 @@ public sealed class RefreshUserPermissionsCommandHandler :
     /// </summary>
     private readonly AppDbContext _dbContext;
     /// <summary>
-    /// 私有字段。
+    /// 用户权限会话版本存储，用于刷新权限缓存。
     /// </summary>
     private readonly IUserPermissionSessionVersionStore _sessionVersionStore;
 
@@ -29,6 +29,8 @@ public sealed class RefreshUserPermissionsCommandHandler :
     /// 初始化刷新用户权限命令处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
+    /// <param name="unitOfWork">工作单元。</param>
+    /// <param name="sessionVersionStore">权限会话版本存储。</param>
     public RefreshUserPermissionsCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));

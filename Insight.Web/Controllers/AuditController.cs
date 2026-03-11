@@ -14,14 +14,17 @@ namespace Insight.Web.Controllers;
 [Route("api/v1/audits")]
 [Route("api/audits")]
 /// <summary>
-/// 类型定义。
+/// 审计日志查询与导出控制器。
 /// </summary>
 public sealed class AuditController : ControllerBase
 {
     /// <summary>
-    /// 私有字段。
+    /// 查询总线，用于获取审计日志数据。
     /// </summary>
     private readonly IQueryBus _queryBus;
+    /// <summary>
+    /// 默认导出字段集合。
+    /// </summary>
     private static readonly IReadOnlyList<AuditCsvField> DefaultFields =
     [
         new AuditCsvField("Id", item => item.Id.ToString()),
@@ -35,12 +38,16 @@ public sealed class AuditController : ControllerBase
         new AuditCsvField("Signature", item => item.Signature),
         new AuditCsvField("SignatureAlgorithm", item => item.SignatureAlgorithm)
     ];
+    /// <summary>
+    /// 导出字段名称映射表。
+    /// </summary>
     private static readonly IReadOnlyDictionary<string, AuditCsvField> FieldMap =
         DefaultFields.ToDictionary(field => field.Header, field => field, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 方法定义。
+    /// 初始化审计控制器实例。
     /// </summary>
+    /// <param name="queryBus">查询总线。</param>
     public AuditController(IQueryBus queryBus)
     {
         _queryBus = queryBus ?? throw new ArgumentNullException(nameof(queryBus));
@@ -48,8 +55,18 @@ public sealed class AuditController : ControllerBase
 
     [HttpGet("roles")]
     /// <summary>
-    /// 方法定义。
+    /// 查询角色审计日志。
     /// </summary>
+    /// <param name="fromUtc">起始时间（UTC）。</param>
+    /// <param name="toUtc">结束时间（UTC）。</param>
+    /// <param name="keyword">关键字。</param>
+    /// <param name="eventType">事件类型。</param>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="traceId">链路标识。</param>
+    /// <param name="page">页码。</param>
+    /// <param name="pageSize">每页大小。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>角色审计日志分页结果。</returns>
     public async Task<IActionResult> GetRoleAuditsAsync( [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
     {
         IPaginatedResult<AuditLogSummary>? result = await _queryBus.SendAsync<
@@ -72,8 +89,18 @@ public sealed class AuditController : ControllerBase
 
     [HttpGet("permissions")]
     /// <summary>
-    /// 方法定义。
+    /// 查询权限审计日志。
     /// </summary>
+    /// <param name="fromUtc">起始时间（UTC）。</param>
+    /// <param name="toUtc">结束时间（UTC）。</param>
+    /// <param name="keyword">关键字。</param>
+    /// <param name="eventType">事件类型。</param>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="traceId">链路标识。</param>
+    /// <param name="page">页码。</param>
+    /// <param name="pageSize">每页大小。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>权限审计日志分页结果。</returns>
     public async Task<IActionResult> GetPermissionAuditsAsync( [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
     {
         IPaginatedResult<AuditLogSummary>? result = await _queryBus.SendAsync<
@@ -96,8 +123,18 @@ public sealed class AuditController : ControllerBase
 
     [HttpGet("operations")]
     /// <summary>
-    /// 方法定义。
+    /// 查询操作审计日志。
     /// </summary>
+    /// <param name="fromUtc">起始时间（UTC）。</param>
+    /// <param name="toUtc">结束时间（UTC）。</param>
+    /// <param name="keyword">关键字。</param>
+    /// <param name="eventType">事件类型。</param>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="traceId">链路标识。</param>
+    /// <param name="page">页码。</param>
+    /// <param name="pageSize">每页大小。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>操作审计日志分页结果。</returns>
     public async Task<IActionResult> GetOperationAuditsAsync( [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
     {
         IPaginatedResult<AuditLogSummary>? result = await _queryBus.SendAsync<
@@ -120,8 +157,18 @@ public sealed class AuditController : ControllerBase
 
     [HttpGet("logins")]
     /// <summary>
-    /// 方法定义。
+    /// 查询登录审计日志。
     /// </summary>
+    /// <param name="fromUtc">起始时间（UTC）。</param>
+    /// <param name="toUtc">结束时间（UTC）。</param>
+    /// <param name="keyword">关键字。</param>
+    /// <param name="eventType">事件类型。</param>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="traceId">链路标识。</param>
+    /// <param name="page">页码。</param>
+    /// <param name="pageSize">每页大小。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>登录审计日志分页结果。</returns>
     public async Task<IActionResult> GetLoginAuditsAsync( [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
     {
         IPaginatedResult<AuditLogSummary>? result = await _queryBus.SendAsync<
@@ -144,8 +191,19 @@ public sealed class AuditController : ControllerBase
 
     [HttpGet("logins/export")]
     /// <summary>
-    /// 方法定义。
+    /// 导出登录审计日志。
     /// </summary>
+    /// <param name="fromUtc">起始时间（UTC）。</param>
+    /// <param name="toUtc">结束时间（UTC）。</param>
+    /// <param name="keyword">关键字。</param>
+    /// <param name="eventType">事件类型。</param>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="traceId">链路标识。</param>
+    /// <param name="fields">导出字段列表。</param>
+    /// <param name="page">页码。</param>
+    /// <param name="pageSize">每页大小。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>导出文件。</returns>
     public async Task<IActionResult> ExportLoginAuditsAsync( [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] string? fields, [FromQuery] int page = 1, [FromQuery] int pageSize = 1000, CancellationToken cancellationToken = default)
     {
         if (!TryResolveFields(fields, out IReadOnlyList<AuditCsvField> exportFields, out string? errorMessage))
@@ -182,8 +240,19 @@ public sealed class AuditController : ControllerBase
 
     [HttpGet("operations/export")]
     /// <summary>
-    /// 方法定义。
+    /// 导出操作审计日志。
     /// </summary>
+    /// <param name="fromUtc">起始时间（UTC）。</param>
+    /// <param name="toUtc">结束时间（UTC）。</param>
+    /// <param name="keyword">关键字。</param>
+    /// <param name="eventType">事件类型。</param>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="traceId">链路标识。</param>
+    /// <param name="fields">导出字段列表。</param>
+    /// <param name="page">页码。</param>
+    /// <param name="pageSize">每页大小。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>导出文件。</returns>
     public async Task<IActionResult> ExportOperationAuditsAsync( [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] string? fields, [FromQuery] int page = 1, [FromQuery] int pageSize = 1000, CancellationToken cancellationToken = default)
     {
         if (!TryResolveFields(fields, out IReadOnlyList<AuditCsvField> exportFields, out string? errorMessage))
@@ -220,8 +289,19 @@ public sealed class AuditController : ControllerBase
 
     [HttpGet("permissions/export")]
     /// <summary>
-    /// 方法定义。
+    /// 导出权限审计日志。
     /// </summary>
+    /// <param name="fromUtc">起始时间（UTC）。</param>
+    /// <param name="toUtc">结束时间（UTC）。</param>
+    /// <param name="keyword">关键字。</param>
+    /// <param name="eventType">事件类型。</param>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="traceId">链路标识。</param>
+    /// <param name="fields">导出字段列表。</param>
+    /// <param name="page">页码。</param>
+    /// <param name="pageSize">每页大小。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>导出文件。</returns>
     public async Task<IActionResult> ExportPermissionAuditsAsync( [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] string? fields, [FromQuery] int page = 1, [FromQuery] int pageSize = 1000, CancellationToken cancellationToken = default)
     {
         if (!TryResolveFields(fields, out IReadOnlyList<AuditCsvField> exportFields, out string? errorMessage))
@@ -258,8 +338,19 @@ public sealed class AuditController : ControllerBase
 
     [HttpGet("roles/export")]
     /// <summary>
-    /// 方法定义。
+    /// 导出角色审计日志。
     /// </summary>
+    /// <param name="fromUtc">起始时间（UTC）。</param>
+    /// <param name="toUtc">结束时间（UTC）。</param>
+    /// <param name="keyword">关键字。</param>
+    /// <param name="eventType">事件类型。</param>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="traceId">链路标识。</param>
+    /// <param name="fields">导出字段列表。</param>
+    /// <param name="page">页码。</param>
+    /// <param name="pageSize">每页大小。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>导出文件。</returns>
     public async Task<IActionResult> ExportRoleAuditsAsync( [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] string? keyword, [FromQuery] string? eventType, [FromQuery] string? userId, [FromQuery] string? traceId, [FromQuery] string? fields, [FromQuery] int page = 1, [FromQuery] int pageSize = 1000, CancellationToken cancellationToken = default)
     {
         if (!TryResolveFields(fields, out IReadOnlyList<AuditCsvField> exportFields, out string? errorMessage))

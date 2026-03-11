@@ -3,13 +3,16 @@
 namespace Insight.Infrastructure.Services.Security;
 
 /// <summary>
-/// 类型定义。
+/// 密码校验策略。
 /// </summary>
 public static class PasswordPolicy
 {
     /// <summary>
-    /// 方法定义。
+    /// 校验密码是否满足安全策略。
     /// </summary>
+    /// <param name="password">待校验密码。</param>
+    /// <param name="options">密码安全配置。</param>
+    /// <returns>满足要求返回 true，否则返回 false。</returns>
     public static bool IsValid(string password, AuthSecurityOptions options)
     {
         if (string.IsNullOrWhiteSpace(password))

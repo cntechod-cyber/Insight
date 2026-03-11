@@ -1,4 +1,4 @@
-﻿using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Data;
 using Insight.Models.Enums;
 using Insight.Shared.Cryptography;
 using Insight.Web.Services.Options;
@@ -18,7 +18,7 @@ namespace Insight.Web.Services.Authentication;
 public sealed class HeaderAuthenticationHandler : AuthenticationHandler<HeaderAuthenticationOptions>
 {
     /// <summary>
-    /// 私有字段。
+    /// 数据库上下文，用于读取用户与会话数据。
     /// </summary>
     private readonly AppDbContext _dbContext;
 
@@ -28,6 +28,7 @@ public sealed class HeaderAuthenticationHandler : AuthenticationHandler<HeaderAu
     /// <param name="options">认证配置监视器</param>
     /// <param name="logger">日志工厂</param>
     /// <param name="encoder">URL 编码器</param>
+    /// <param name="dbContext">数据库上下文</param>
     public HeaderAuthenticationHandler( IOptionsMonitor<HeaderAuthenticationOptions> options, ILoggerFactory logger, UrlEncoder encoder, AppDbContext dbContext)
         : base(options, logger, encoder)
     {

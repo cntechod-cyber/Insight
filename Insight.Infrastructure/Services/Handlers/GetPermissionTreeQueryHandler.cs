@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Application.Modules.PermissionManagement.Models;
@@ -22,13 +22,14 @@ public sealed class GetPermissionTreeQueryHandler :
     /// </summary>
     private readonly IModulePermissionRegistry _modulePermissionRegistry;
     /// <summary>
-    /// 私有字段。
+    /// 数据库上下文，用于读取权限资源。
     /// </summary>
     private readonly AppDbContext _dbContext;
 
     /// <summary>
     /// 初始化权限树查询处理器实例。
     /// </summary>
+    /// <param name="dbContext">数据库上下文。</param>
     /// <param name="modulePermissionRegistry">模块权限注册表。</param>
     public GetPermissionTreeQueryHandler( AppDbContext dbContext, IModulePermissionRegistry modulePermissionRegistry)
     {

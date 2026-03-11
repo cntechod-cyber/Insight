@@ -1,27 +1,27 @@
-﻿namespace Insight.Models.Entities;
+namespace Insight.Models.Entities;
 
 /// <summary>
-/// 类型定义。
+/// 部门实体。
 /// </summary>
 public class Department : BaseEntity
 {
     /// <summary>
-    /// 属性定义。
+    /// 部门编码。
     /// </summary>
     public string DepartmentCode { get; set; } = string.Empty;
 
     /// <summary>
-    /// 属性定义。
+    /// 部门名称。
     /// </summary>
     public string Name { get; set; } = string.Empty;
 
     /// <summary>
-    /// 属性定义。
+    /// 上级部门标识。
     /// </summary>
     public int? ParentId { get; set; }
 
     /// <summary>
-    /// 属性定义。
+    /// 是否启用。
     /// </summary>
     public bool IsActive { get; set; } = true;
 }

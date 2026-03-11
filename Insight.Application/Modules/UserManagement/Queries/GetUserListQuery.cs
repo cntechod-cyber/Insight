@@ -14,12 +14,12 @@ public sealed class GetUserListQuery : BaseQuery, IAuthenticatedRequest, IAuthor
     public bool ActiveOnly { get; init; }
 
     /// <summary>
-    /// 属性定义。
+    /// 部门标识。
     /// </summary>
     public int? DepartmentId { get; init; }
 
     /// <summary>
-    /// 属性定义。
+    /// 搜索关键字。
     /// </summary>
     public string? Keyword { get; init; }
 

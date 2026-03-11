@@ -25,6 +25,9 @@ public sealed class UpdateUserCommandHandler : ICommandHandler<UpdateUserCommand
     /// 用户仓储。
     /// </summary>
     private readonly IRepository<UserAccount, int> _userRepository;
+    /// <summary>
+    /// 请求上下文访问器，用于获取当前用户信息。
+    /// </summary>
     private readonly IRequestContextAccessor? _requestContextAccessor;
 
     /// <summary>
@@ -32,6 +35,7 @@ public sealed class UpdateUserCommandHandler : ICommandHandler<UpdateUserCommand
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
+    /// <param name="requestContextAccessor">请求上下文访问器。</param>
     public UpdateUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IRequestContextAccessor? requestContextAccessor = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));

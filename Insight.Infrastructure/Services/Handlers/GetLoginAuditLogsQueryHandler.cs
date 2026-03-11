@@ -12,10 +12,13 @@ using Microsoft.EntityFrameworkCore;
 namespace Insight.Infrastructure.Services.Handlers;
 
 /// <summary>
-/// 类型定义。
+/// 登录审计日志查询处理器。
 /// </summary>
 public sealed class GetLoginAuditLogsQueryHandler : IQueryHandler<GetLoginAuditLogsQuery, IPaginatedResult<AuditLogSummary>>
 {
+    /// <summary>
+    /// 登录相关事件前缀列表。
+    /// </summary>
     private static readonly string[] LoginEventPrefixes =
     [
         "LoginUserCommand",
@@ -26,21 +29,25 @@ public sealed class GetLoginAuditLogsQueryHandler : IQueryHandler<GetLoginAuditL
     ];
 
     /// <summary>
-    /// 私有字段。
+    /// 数据库上下文，用于访问审计日志。
     /// </summary>
     private readonly AppDbContext _dbContext;
 
     /// <summary>
-    /// 方法定义。
+    /// 初始化登录审计日志查询处理器。
     /// </summary>
+    /// <param name="dbContext">数据库上下文。</param>
     public GetLoginAuditLogsQueryHandler(AppDbContext dbContext)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
     }
 
     /// <summary>
-    /// 方法定义。
+    /// 处理登录审计日志查询并返回分页结果。
     /// </summary>
+    /// <param name="query">登录审计日志查询条件。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>审计日志分页结果。</returns>
     public async Task<IResult<IPaginatedResult<AuditLogSummary>>> HandleAsync(GetLoginAuditLogsQuery query, CancellationToken cancellationToken = default)
     {
         IQueryable<SecurityAuditLog> source = _dbContext.SecurityAuditLogs.AsNoTracking()

@@ -19,9 +19,6 @@ namespace Insight.Web.Controllers;
 [ApiExplorerSettings(GroupName = "v1")]
 [Route("api/v1/users")]
 [Route("api/users")]
-/// <summary>
-/// 类型定义。
-/// </summary>
 public class UserController : ControllerBase
 {
     /// <summary>
@@ -52,9 +49,6 @@ public class UserController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>创建结果。</returns>
     [HttpPost]
-    /// <summary>
-    /// 方法定义。
-    /// </summary>
     public async Task<IActionResult> CreateAsync([FromBody] CreateUserRequest request, CancellationToken cancellationToken)
     {
         CreateUserCommand command = request.ToCommand();
@@ -64,8 +58,12 @@ public class UserController : ControllerBase
 
     [HttpPut("{userId}")]
     /// <summary>
-    /// 方法定义。
+    /// 更新用户信息。
     /// </summary>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="request">更新用户请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>更新结果。</returns>
     public async Task<IActionResult> UpdateAsync([FromRoute] string userId, [FromBody] UpdateUserRequest request, CancellationToken cancellationToken)
     {
         UpdateUserCommand command = request.ToCommand(userId);
@@ -75,8 +73,12 @@ public class UserController : ControllerBase
 
     [HttpPost("{userId}/roles/unassign")]
     /// <summary>
-    /// 方法定义。
+    /// 解除用户角色绑定。
     /// </summary>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="request">解除角色请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>解除结果。</returns>
     public async Task<IActionResult> UnassignRoleAsync( [FromRoute] string userId, [FromBody] UnassignUserRoleRequest request, CancellationToken cancellationToken)
     {
         UnassignUserRoleCommand command = request.ToCommand(userId);
@@ -86,8 +88,11 @@ public class UserController : ControllerBase
 
     [HttpPost("{userId}/disable")]
     /// <summary>
-    /// 方法定义。
+    /// 禁用用户。
     /// </summary>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>禁用结果。</returns>
     public async Task<IActionResult> DisableAsync([FromRoute] string userId, CancellationToken cancellationToken)
     {
         DisableUserCommand command = new()
@@ -100,8 +105,11 @@ public class UserController : ControllerBase
 
     [HttpDelete("{userId}")]
     /// <summary>
-    /// 方法定义。
+    /// 删除用户。
     /// </summary>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>删除结果。</returns>
     public async Task<IActionResult> DeleteAsync([FromRoute] string userId, CancellationToken cancellationToken)
     {
         DeleteUserCommand command = new()
@@ -114,8 +122,11 @@ public class UserController : ControllerBase
 
     [HttpPost("batch/enable")]
     /// <summary>
-    /// 方法定义。
+    /// 批量启用用户。
     /// </summary>
+    /// <param name="request">批量用户标识请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>启用数量。</returns>
     public async Task<IActionResult> BatchEnableAsync([FromBody] BatchUserIdsRequest request, CancellationToken cancellationToken)
     {
         BatchEnableUsersCommand command = new()
@@ -128,8 +139,11 @@ public class UserController : ControllerBase
 
     [HttpPost("batch/disable")]
     /// <summary>
-    /// 方法定义。
+    /// 批量禁用用户。
     /// </summary>
+    /// <param name="request">批量用户标识请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>禁用数量。</returns>
     public async Task<IActionResult> BatchDisableAsync([FromBody] BatchUserIdsRequest request, CancellationToken cancellationToken)
     {
         BatchDisableUsersCommand command = new()
@@ -142,8 +156,11 @@ public class UserController : ControllerBase
 
     [HttpPost("import")]
     /// <summary>
-    /// 方法定义。
+    /// 导入用户数据。
     /// </summary>
+    /// <param name="request">导入用户请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>导入结果。</returns>
     public async Task<IActionResult> ImportAsync([FromBody] ImportUsersRequest request, CancellationToken cancellationToken)
     {
         ImportUsersCommand command = new()
@@ -164,8 +181,11 @@ public class UserController : ControllerBase
 
     [HttpPost("import/excel")]
     /// <summary>
-    /// 方法定义。
+    /// 从 Excel 文件导入用户数据。
     /// </summary>
+    /// <param name="file">导入文件。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>导入结果。</returns>
     public async Task<IActionResult> ImportExcelAsync([FromForm] IFormFile file, CancellationToken cancellationToken)
     {
         if (file == null || file.Length == 0)
@@ -219,8 +239,13 @@ public class UserController : ControllerBase
 
     [HttpGet("export")]
     /// <summary>
-    /// 方法定义。
+    /// 导出用户列表。
     /// </summary>
+    /// <param name="activeOnly">是否仅导出启用用户。</param>
+    /// <param name="departmentId">部门标识。</param>
+    /// <param name="keyword">搜索关键字。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>导出文件。</returns>
     public async Task<IActionResult> ExportAsync( [FromQuery] bool activeOnly, [FromQuery] int? departmentId, [FromQuery] string? keyword, CancellationToken cancellationToken)
     {
         IReadOnlyList<UserSummary>? users = await _queryBus.SendAsync<GetUserListQuery, IReadOnlyList<UserSummary>>(
@@ -250,9 +275,6 @@ public class UserController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>查询结果。</returns>
     [HttpGet("{userId}")]
-    /// <summary>
-    /// 方法定义。
-    /// </summary>
     public async Task<IActionResult> GetByUserIdAsync([FromRoute] string userId, CancellationToken cancellationToken)
     {
         GetUserByUserIdQuery query = userId.ToGetUserByUserIdQuery();
@@ -269,12 +291,11 @@ public class UserController : ControllerBase
     /// 查询用户列表。
     /// </summary>
     /// <param name="activeOnly">是否仅返回启用用户。</param>
+    /// <param name="departmentId">部门标识。</param>
+    /// <param name="keyword">搜索关键字。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>用户列表。</returns>
     [HttpGet]
-    /// <summary>
-    /// 方法定义。
-    /// </summary>
     public async Task<IActionResult> GetListAsync( [FromQuery] bool activeOnly, [FromQuery] int? departmentId, [FromQuery] string? keyword, CancellationToken cancellationToken)
     {
         IReadOnlyList<UserSummary>? users = await _queryBus.SendAsync<GetUserListQuery, IReadOnlyList<UserSummary>>(

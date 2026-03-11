@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Queries;
 using Insight.Infrastructure.Data;
@@ -15,11 +15,11 @@ namespace Insight.Infrastructure.Services.Handlers;
 public sealed class GetLicenseQueryHandler : IQueryHandler<GetLicenseQuery, LicenseSummary>
 {
     /// <summary>
-    /// 私有字段。
+    /// 数据库上下文，用于读取授权数据。
     /// </summary>
     private readonly AppDbContext _dbContext;
     /// <summary>
-    /// 私有字段。
+    /// 授权查询缓存服务。
     /// </summary>
     private readonly ILicenseQueryCache _licenseQueryCache;
 
@@ -27,6 +27,7 @@ public sealed class GetLicenseQueryHandler : IQueryHandler<GetLicenseQuery, Lice
     /// 初始化授权查询处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
+    /// <param name="licenseQueryCache">授权查询缓存服务。</param>
     public GetLicenseQueryHandler(AppDbContext dbContext, ILicenseQueryCache licenseQueryCache)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));

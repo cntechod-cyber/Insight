@@ -33,7 +33,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
     /// </summary>
     private readonly IModulePermissionRegistry _modulePermissionRegistry;
     /// <summary>
-    /// 私有字段。
+    /// 用户权限会话版本存储，用于刷新权限缓存。
     /// </summary>
     private readonly IUserPermissionSessionVersionStore _sessionVersionStore;
 
@@ -43,6 +43,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="modulePermissionRegistry">模块权限注册表。</param>
+    /// <param name="sessionVersionStore">权限会话版本存储。</param>
     public BatchGrantRolePermissionsCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IModulePermissionRegistry modulePermissionRegistry, IUserPermissionSessionVersionStore sessionVersionStore)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));

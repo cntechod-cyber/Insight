@@ -114,8 +114,11 @@ public static class RequestMappingExtensions
     }
 
     /// <summary>
-    /// 方法定义。
+    /// 将解除用户角色请求模型转换为解除角色命令。
     /// </summary>
+    /// <param name="request">解除用户角色请求模型。</param>
+    /// <param name="userId">用户标识。</param>
+    /// <returns>解除用户角色命令。</returns>
     public static UnassignUserRoleCommand ToCommand(this UnassignUserRoleRequest request, string userId)
     {
         return new UnassignUserRoleCommand
@@ -152,8 +155,12 @@ public static class RequestMappingExtensions
     }
 
     /// <summary>
-    /// 方法定义。
+    /// 将启用状态与部门、关键字参数转换为用户列表查询模型。
     /// </summary>
+    /// <param name="activeOnly">是否仅返回启用用户。</param>
+    /// <param name="departmentId">部门标识。</param>
+    /// <param name="keyword">搜索关键字。</param>
+    /// <returns>用户列表查询模型。</returns>
     public static GetUserListQuery ToGetUserListQuery(this bool activeOnly, int? departmentId, string? keyword)
     {
         return new GetUserListQuery
@@ -211,8 +218,10 @@ public static class RequestMappingExtensions
     }
 
     /// <summary>
-    /// 方法定义。
+    /// 将权限资源请求模型转换为新增或更新权限资源命令。
     /// </summary>
+    /// <param name="request">权限资源请求模型。</param>
+    /// <returns>新增或更新权限资源命令。</returns>
     public static UpsertPermissionResourceCommand ToCommand(this UpsertPermissionResourceRequest request)
     {
         return new UpsertPermissionResourceCommand
@@ -253,6 +262,11 @@ public static class RequestMappingExtensions
         };
     }
 
+    /// <summary>
+    /// 将角色名称转换为角色权限树查询模型。
+    /// </summary>
+    /// <param name="roleName">角色名称。</param>
+    /// <returns>角色权限树查询模型。</returns>
     public static GetRolePermissionTreeQuery ToGetRolePermissionTreeQuery(this string roleName)
     {
         return new GetRolePermissionTreeQuery

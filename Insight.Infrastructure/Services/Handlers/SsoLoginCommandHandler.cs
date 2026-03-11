@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Models;
 using Insight.Application.Modules.Auth.Options;
@@ -18,34 +18,39 @@ using System.Text;
 namespace Insight.Infrastructure.Services.Handlers;
 
 /// <summary>
-/// 类型定义。
+/// 单点登录命令处理器。
 /// </summary>
 public sealed class SsoLoginCommandHandler : ICommandHandler<SsoLoginCommand, LoginResult>
 {
     /// <summary>
-    /// 私有字段。
+    /// 数据库上下文，用于读取用户数据。
     /// </summary>
     private readonly AppDbContext _dbContext;
     /// <summary>
-    /// 私有字段。
+    /// 权限会话版本存储。
     /// </summary>
     private readonly IUserPermissionSessionVersionStore _sessionVersionStore;
     /// <summary>
-    /// 私有字段。
+    /// 认证安全配置。
     /// </summary>
     private readonly AuthSecurityOptions _securityOptions;
     /// <summary>
-    /// 私有字段。
+    /// 单点登录配置。
     /// </summary>
     private readonly SsoOptions _ssoOptions;
     /// <summary>
-    /// 私有字段。
+    /// 会话仓储。
     /// </summary>
     private readonly IRepository<UserSession, int> _sessionRepository;
 
     /// <summary>
-    /// 方法定义。
+    /// 初始化单点登录命令处理器。
     /// </summary>
+    /// <param name="dbContext">数据库上下文。</param>
+    /// <param name="unitOfWork">工作单元。</param>
+    /// <param name="sessionVersionStore">权限会话版本存储。</param>
+    /// <param name="securityOptions">认证安全配置。</param>
+    /// <param name="ssoOptions">单点登录配置。</param>
     public SsoLoginCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IOptions<AuthSecurityOptions>? securityOptions = null, IOptions<SsoOptions>? ssoOptions = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
@@ -56,8 +61,11 @@ public sealed class SsoLoginCommandHandler : ICommandHandler<SsoLoginCommand, Lo
     }
 
     /// <summary>
-    /// 方法定义。
+    /// 处理单点登录命令。
     /// </summary>
+    /// <param name="command">单点登录命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>登录结果。</returns>
     public async Task<IResult<LoginResult>> HandleAsync(SsoLoginCommand command, CancellationToken cancellationToken = default)
     {
         if (!_ssoOptions.Enabled || string.IsNullOrWhiteSpace(_ssoOptions.SharedSecret))

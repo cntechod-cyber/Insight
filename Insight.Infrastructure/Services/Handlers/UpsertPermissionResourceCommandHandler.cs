@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Application.Modules.PermissionManagement.Models;
@@ -13,26 +13,29 @@ using Microsoft.EntityFrameworkCore;
 namespace Insight.Infrastructure.Services.Handlers;
 
 /// <summary>
-/// 类型定义。
+/// 新增或更新权限资源命令处理器。
 /// </summary>
 public sealed class UpsertPermissionResourceCommandHandler : ICommandHandler<UpsertPermissionResourceCommand, PermissionResourceSummary>
 {
     /// <summary>
-    /// 私有字段。
+    /// 数据库上下文，用于读取权限资源。
     /// </summary>
     private readonly AppDbContext _dbContext;
     /// <summary>
-    /// 私有字段。
+    /// 权限资源仓储。
     /// </summary>
     private readonly IRepository<PermissionResource, int> _resourceRepository;
     /// <summary>
-    /// 私有字段。
+    /// 模块权限注册表。
     /// </summary>
     private readonly IModulePermissionRegistry _modulePermissionRegistry;
 
     /// <summary>
-    /// 方法定义。
+    /// 初始化权限资源命令处理器。
     /// </summary>
+    /// <param name="dbContext">数据库上下文。</param>
+    /// <param name="unitOfWork">工作单元。</param>
+    /// <param name="modulePermissionRegistry">模块权限注册表。</param>
     public UpsertPermissionResourceCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IModulePermissionRegistry modulePermissionRegistry)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
@@ -41,8 +44,11 @@ public sealed class UpsertPermissionResourceCommandHandler : ICommandHandler<Ups
     }
 
     /// <summary>
-    /// 方法定义。
+    /// 处理权限资源新增或更新命令。
     /// </summary>
+    /// <param name="command">权限资源命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>权限资源摘要结果。</returns>
     public async Task<IResult<PermissionResourceSummary>> HandleAsync( UpsertPermissionResourceCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.ResourceKey))

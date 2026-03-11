@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
@@ -12,22 +12,24 @@ using Microsoft.EntityFrameworkCore;
 namespace Insight.Infrastructure.Services.Handlers;
 
 /// <summary>
-/// 类型定义。
+/// 注销用户会话命令处理器。
 /// </summary>
 public sealed class LogoutUserCommandHandler : ICommandHandler<LogoutUserCommand, bool>
 {
     /// <summary>
-    /// 私有字段。
+    /// 数据库上下文，用于读取会话信息。
     /// </summary>
     private readonly AppDbContext _dbContext;
     /// <summary>
-    /// 私有字段。
+    /// 会话仓储。
     /// </summary>
     private readonly IRepository<UserSession, int> _sessionRepository;
 
     /// <summary>
-    /// 方法定义。
+    /// 初始化注销用户会话处理器。
     /// </summary>
+    /// <param name="dbContext">数据库上下文。</param>
+    /// <param name="unitOfWork">工作单元。</param>
     public LogoutUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
@@ -35,8 +37,11 @@ public sealed class LogoutUserCommandHandler : ICommandHandler<LogoutUserCommand
     }
 
     /// <summary>
-    /// 方法定义。
+    /// 处理注销用户会话命令。
     /// </summary>
+    /// <param name="command">注销用户会话命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>注销结果。</returns>
     public async Task<IResult<bool>> HandleAsync(LogoutUserCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.Token))

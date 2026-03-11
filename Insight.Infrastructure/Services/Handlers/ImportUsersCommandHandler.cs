@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.Auth.Options;
 using Insight.Application.Modules.UserManagement.Commands;
 using Insight.Application.Modules.UserManagement.Models;
@@ -17,26 +17,29 @@ using Microsoft.Extensions.Options;
 namespace Insight.Infrastructure.Services.Handlers;
 
 /// <summary>
-/// 类型定义。
+/// 批量导入用户命令处理器。
 /// </summary>
 public sealed class ImportUsersCommandHandler : ICommandHandler<ImportUsersCommand, IReadOnlyCollection<UserSummary>>
 {
     /// <summary>
-    /// 私有字段。
+    /// 数据库上下文，用于读取用户数据。
     /// </summary>
     private readonly AppDbContext _dbContext;
     /// <summary>
-    /// 私有字段。
+    /// 认证安全配置。
     /// </summary>
     private readonly AuthSecurityOptions _options;
     /// <summary>
-    /// 私有字段。
+    /// 用户仓储。
     /// </summary>
     private readonly IRepository<UserAccount, int> _userRepository;
 
     /// <summary>
-    /// 方法定义。
+    /// 初始化批量导入用户命令处理器。
     /// </summary>
+    /// <param name="dbContext">数据库上下文。</param>
+    /// <param name="unitOfWork">工作单元。</param>
+    /// <param name="options">认证安全配置。</param>
     public ImportUsersCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IOptions<AuthSecurityOptions>? options = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
@@ -45,8 +48,11 @@ public sealed class ImportUsersCommandHandler : ICommandHandler<ImportUsersComma
     }
 
     /// <summary>
-    /// 方法定义。
+    /// 处理批量导入用户命令。
     /// </summary>
+    /// <param name="command">批量导入用户命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>导入结果。</returns>
     public async Task<IResult<IReadOnlyCollection<UserSummary>>> HandleAsync( ImportUsersCommand command, CancellationToken cancellationToken = default)
     {
         if (command.Users.Count == 0)

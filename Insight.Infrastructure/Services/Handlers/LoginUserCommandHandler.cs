@@ -18,38 +18,42 @@ using System.Security.Cryptography;
 namespace Insight.Infrastructure.Services.Handlers;
 
 /// <summary>
-/// 类型定义。
+/// 用户登录命令处理器。
 /// </summary>
 public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, LoginResult>
 {
     /// <summary>
-    /// 私有字段。
+    /// 数据库上下文，用于读取用户与会话信息。
     /// </summary>
     private readonly AppDbContext _dbContext;
     /// <summary>
-    /// 私有字段。
+    /// 权限会话版本存储，用于生成会话版本。
     /// </summary>
     private readonly IUserPermissionSessionVersionStore _sessionVersionStore;
     /// <summary>
-    /// 私有字段。
+    /// 认证安全配置。
     /// </summary>
     private readonly AuthSecurityOptions _options;
     /// <summary>
-    /// 私有字段。
+    /// 用户仓储。
     /// </summary>
     private readonly IRepository<UserAccount, int> _userRepository;
     /// <summary>
-    /// 私有字段。
+    /// 会话仓储。
     /// </summary>
     private readonly IRepository<UserSession, int> _sessionRepository;
     /// <summary>
-    /// 私有字段。
+    /// 登录挑战仓储。
     /// </summary>
     private readonly IRepository<LoginChallenge, int> _challengeRepository;
 
     /// <summary>
-    /// 方法定义。
+    /// 初始化用户登录命令处理器。
     /// </summary>
+    /// <param name="dbContext">数据库上下文。</param>
+    /// <param name="unitOfWork">工作单元。</param>
+    /// <param name="sessionVersionStore">权限会话版本存储。</param>
+    /// <param name="options">认证安全配置。</param>
     public LoginUserCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IOptions<AuthSecurityOptions>? options = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
@@ -62,8 +66,11 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
     }
 
     /// <summary>
-    /// 方法定义。
+    /// 处理用户登录命令。
     /// </summary>
+    /// <param name="command">登录命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>登录结果。</returns>
     public async Task<IResult<LoginResult>> HandleAsync(LoginUserCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.UserId) || string.IsNullOrWhiteSpace(command.Password))

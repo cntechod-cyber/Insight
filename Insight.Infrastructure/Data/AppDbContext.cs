@@ -57,22 +57,22 @@ namespace Insight.Infrastructure.Data
         public DbSet<UserAccount> UserAccounts { get; set; } = null!;
 
         /// <summary>
-        /// 属性定义。
+        /// 用户会话集合。
         /// </summary>
         public DbSet<UserSession> UserSessions { get; set; } = null!;
 
         /// <summary>
-        /// 属性定义。
+        /// 密码重置令牌集合。
         /// </summary>
         public DbSet<PasswordResetToken> PasswordResetTokens { get; set; } = null!;
 
         /// <summary>
-        /// 属性定义。
+        /// 部门集合。
         /// </summary>
         public DbSet<Department> Departments { get; set; } = null!;
 
         /// <summary>
-        /// 属性定义。
+        /// 登录挑战集合。
         /// </summary>
         public DbSet<LoginChallenge> LoginChallenges { get; set; } = null!;
 

@@ -1,47 +1,47 @@
-﻿namespace Insight.Web.Models;
+namespace Insight.Web.Models;
 
 /// <summary>
-/// 类型定义。
+/// 导入用户明细项。
 /// </summary>
 public sealed class ImportUserItemRequest
 {
     /// <summary>
-    /// 属性定义。
+    /// 用户标识。
     /// </summary>
     public string UserId { get; init; } = string.Empty;
 
     /// <summary>
-    /// 属性定义。
+    /// 显示名称。
     /// </summary>
     public string DisplayName { get; init; } = string.Empty;
 
     /// <summary>
-    /// 属性定义。
+    /// 邮箱地址。
     /// </summary>
     public string Email { get; init; } = string.Empty;
 
     /// <summary>
-    /// 方法定义。
+    /// 角色集合。
     /// </summary>
     public IReadOnlyCollection<string> Roles { get; init; } = Array.Empty<string>();
 
     /// <summary>
-    /// 属性定义。
+    /// 手机号。
     /// </summary>
     public string? PhoneNumber { get; init; }
 
     /// <summary>
-    /// 属性定义。
+    /// 头像地址。
     /// </summary>
     public string? AvatarUrl { get; init; }
 
     /// <summary>
-    /// 属性定义。
+    /// 部门标识。
     /// </summary>
     public int? DepartmentId { get; init; }
 
     /// <summary>
-    /// 属性定义。
+    /// 初始密码。
     /// </summary>
     public string? Password { get; init; }
 }

@@ -1,12 +1,12 @@
-﻿namespace Insight.Web.Models;
+namespace Insight.Web.Models;
 
 /// <summary>
-/// 类型定义。
+/// 登录挑战请求。
 /// </summary>
 public sealed class LoginChallengeRequest
 {
     /// <summary>
-    /// 属性定义。
+    /// 用户账号。
     /// </summary>
     public string UserId { get; init; } = string.Empty;
 }

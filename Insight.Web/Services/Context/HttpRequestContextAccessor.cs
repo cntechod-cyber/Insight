@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 
 namespace Insight.Web.Services.Context;
 
@@ -22,7 +22,7 @@ public class HttpRequestContextAccessor : IRequestContextAccessor
     }
 
     /// <summary>
-    /// 成员说明。
+    /// 当前请求是否已认证。
     /// </summary>
     public bool IsAuthenticated => _httpContextAccessor.HttpContext?.User?.Identity?.IsAuthenticated == true;
 

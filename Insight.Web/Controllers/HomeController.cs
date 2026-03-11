@@ -1,4 +1,4 @@
-﻿using Insight.Web.Models;
+using Insight.Web.Models;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 
@@ -32,9 +32,6 @@ public class HomeController : Controller
     /// </summary>
     /// <returns>错误页视图结果。</returns>
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    /// <summary>
-    /// 方法定义。
-    /// </summary>
     public IActionResult Error()
     {
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });

@@ -29,6 +29,8 @@ public class AuditBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TR
     /// 初始化审计行为实例。
     /// </summary>
     /// <param name="logger">日志记录器</param>
+    /// <param name="outboxWriter">审计 Outbox 写入器</param>
+    /// <param name="requestContextAccessor">请求上下文访问器</param>
     public AuditBehavior(ILogger<AuditBehavior<TRequest, TResponse>> logger, IAuditOutboxWriter? outboxWriter = null, IRequestContextAccessor? requestContextAccessor = null)
     {
         _logger = logger;

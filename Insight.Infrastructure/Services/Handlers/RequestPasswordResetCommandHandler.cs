@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Models;
 using Insight.Application.Modules.Auth.Options;
@@ -16,26 +16,29 @@ using System.Security.Cryptography;
 namespace Insight.Infrastructure.Services.Handlers;
 
 /// <summary>
-/// 类型定义。
+/// 请求重置密码命令处理器。
 /// </summary>
 public sealed class RequestPasswordResetCommandHandler : ICommandHandler<RequestPasswordResetCommand, PasswordResetTokenResult>
 {
     /// <summary>
-    /// 私有字段。
+    /// 数据库上下文，用于读取用户数据。
     /// </summary>
     private readonly AppDbContext _dbContext;
     /// <summary>
-    /// 私有字段。
+    /// 认证安全配置。
     /// </summary>
     private readonly AuthSecurityOptions _options;
     /// <summary>
-    /// 私有字段。
+    /// 密码重置令牌仓储。
     /// </summary>
     private readonly IRepository<PasswordResetToken, int> _resetTokenRepository;
 
     /// <summary>
-    /// 方法定义。
+    /// 初始化请求重置密码命令处理器。
     /// </summary>
+    /// <param name="dbContext">数据库上下文。</param>
+    /// <param name="unitOfWork">工作单元。</param>
+    /// <param name="options">认证安全配置。</param>
     public RequestPasswordResetCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IOptions<AuthSecurityOptions>? options = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
@@ -44,8 +47,11 @@ public sealed class RequestPasswordResetCommandHandler : ICommandHandler<Request
     }
 
     /// <summary>
-    /// 方法定义。
+    /// 处理请求重置密码命令。
     /// </summary>
+    /// <param name="command">请求重置密码命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>重置令牌结果。</returns>
     public async Task<IResult<PasswordResetTokenResult>> HandleAsync(RequestPasswordResetCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.UserId))

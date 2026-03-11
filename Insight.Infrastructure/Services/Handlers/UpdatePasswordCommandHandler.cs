@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Options;
 using Insight.Infrastructure.Data;
@@ -15,26 +15,29 @@ using Microsoft.Extensions.Options;
 namespace Insight.Infrastructure.Services.Handlers;
 
 /// <summary>
-/// 类型定义。
+/// 更新密码命令处理器。
 /// </summary>
 public sealed class UpdatePasswordCommandHandler : ICommandHandler<UpdatePasswordCommand, bool>
 {
     /// <summary>
-    /// 私有字段。
+    /// 数据库上下文，用于读取用户数据。
     /// </summary>
     private readonly AppDbContext _dbContext;
     /// <summary>
-    /// 私有字段。
+    /// 认证安全配置。
     /// </summary>
     private readonly AuthSecurityOptions _options;
     /// <summary>
-    /// 私有字段。
+    /// 用户仓储。
     /// </summary>
     private readonly IRepository<UserAccount, int> _userRepository;
 
     /// <summary>
-    /// 方法定义。
+    /// 初始化更新密码命令处理器。
     /// </summary>
+    /// <param name="dbContext">数据库上下文。</param>
+    /// <param name="unitOfWork">工作单元。</param>
+    /// <param name="options">认证安全配置。</param>
     public UpdatePasswordCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IOptions<AuthSecurityOptions>? options = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
@@ -43,8 +46,11 @@ public sealed class UpdatePasswordCommandHandler : ICommandHandler<UpdatePasswor
     }
 
     /// <summary>
-    /// 方法定义。
+    /// 处理更新密码命令。
     /// </summary>
+    /// <param name="command">更新密码命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>更新结果。</returns>
     public async Task<IResult<bool>> HandleAsync(UpdatePasswordCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.UserId))

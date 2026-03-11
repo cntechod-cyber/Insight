@@ -1,12 +1,12 @@
-﻿namespace Insight.Web.Models;
+namespace Insight.Web.Models;
 
 /// <summary>
-/// 类型定义。
+/// 注销请求。
 /// </summary>
 public sealed class LogoutRequest
 {
     /// <summary>
-    /// 属性定义。
+    /// 会话令牌。
     /// </summary>
     public string Token { get; init; } = string.Empty;
 }

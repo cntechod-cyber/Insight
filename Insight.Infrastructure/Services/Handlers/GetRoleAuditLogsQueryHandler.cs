@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.AuditManagement.Models;
 using Insight.Application.Modules.AuditManagement.Queries;
 using Insight.Infrastructure.Data;
@@ -12,10 +12,13 @@ using Microsoft.EntityFrameworkCore;
 namespace Insight.Infrastructure.Services.Handlers;
 
 /// <summary>
-/// 类型定义。
+/// 角色审计日志查询处理器。
 /// </summary>
 public sealed class GetRoleAuditLogsQueryHandler : IQueryHandler<GetRoleAuditLogsQuery, IPaginatedResult<AuditLogSummary>>
 {
+    /// <summary>
+    /// 角色相关事件前缀列表。
+    /// </summary>
     private static readonly string[] RoleEventPrefixes =
     [
         "CreateRoleCommand",
@@ -27,21 +30,25 @@ public sealed class GetRoleAuditLogsQueryHandler : IQueryHandler<GetRoleAuditLog
     ];
 
     /// <summary>
-    /// 私有字段。
+    /// 数据库上下文，用于访问审计日志。
     /// </summary>
     private readonly AppDbContext _dbContext;
 
     /// <summary>
-    /// 方法定义。
+    /// 初始化角色审计日志查询处理器。
     /// </summary>
+    /// <param name="dbContext">数据库上下文。</param>
     public GetRoleAuditLogsQueryHandler(AppDbContext dbContext)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
     }
 
     /// <summary>
-    /// 方法定义。
+    /// 处理角色审计日志查询并返回分页结果。
     /// </summary>
+    /// <param name="query">角色审计日志查询条件。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>审计日志分页结果。</returns>
     public async Task<IResult<IPaginatedResult<AuditLogSummary>>> HandleAsync( GetRoleAuditLogsQuery query, CancellationToken cancellationToken = default)
     {
         IQueryable<SecurityAuditLog> source = _dbContext.SecurityAuditLogs.AsNoTracking()

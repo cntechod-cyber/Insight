@@ -13,27 +13,34 @@ using Microsoft.EntityFrameworkCore;
 namespace Insight.Infrastructure.Services.Handlers;
 
 /// <summary>
-/// 类型定义。
+/// 解除用户角色绑定命令处理器。
 /// </summary>
 public sealed class UnassignUserRoleCommandHandler : ICommandHandler<UnassignUserRoleCommand, UserSummary>
 {
     /// <summary>
-    /// 私有字段。
+    /// 数据库上下文，用于访问用户数据。
     /// </summary>
     private readonly AppDbContext _dbContext;
     /// <summary>
-    /// 私有字段。
+    /// 用户仓储，用于更新用户信息。
     /// </summary>
     private readonly IRepository<UserAccount, int> _userRepository;
     /// <summary>
-    /// 私有字段。
+    /// 用户权限会话版本存储，用于刷新权限版本。
     /// </summary>
     private readonly IUserPermissionSessionVersionStore _sessionVersionStore;
+    /// <summary>
+    /// 请求上下文访问器，用于获取当前用户与数据范围。
+    /// </summary>
     private readonly IRequestContextAccessor? _requestContextAccessor;
 
     /// <summary>
-    /// 方法定义。
+    /// 初始化解除用户角色绑定处理器。
     /// </summary>
+    /// <param name="dbContext">数据库上下文。</param>
+    /// <param name="unitOfWork">工作单元。</param>
+    /// <param name="sessionVersionStore">权限会话版本存储。</param>
+    /// <param name="requestContextAccessor">请求上下文访问器。</param>
     public UnassignUserRoleCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IRequestContextAccessor? requestContextAccessor = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
@@ -43,8 +50,11 @@ public sealed class UnassignUserRoleCommandHandler : ICommandHandler<UnassignUse
     }
 
     /// <summary>
-    /// 方法定义。
+    /// 处理解除用户角色绑定命令。
     /// </summary>
+    /// <param name="command">解除用户角色绑定命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>用户摘要结果。</returns>
     public async Task<IResult<UserSummary>> HandleAsync(UnassignUserRoleCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.UserId))

@@ -1,4 +1,4 @@
-﻿using Insight.Application.Commands;
+using Insight.Application.Commands;
 using Insight.Application.Interfaces;
 
 namespace Insight.Application.Modules.UserManagement.Commands;
@@ -29,17 +29,17 @@ public sealed class UpdateUserCommand : BaseCommand, IAuthenticatedRequest, IAut
     public IReadOnlyCollection<string>? Roles { get; init; }
 
     /// <summary>
-    /// 属性定义。
+    /// 用户手机号。
     /// </summary>
     public string? PhoneNumber { get; init; }
 
     /// <summary>
-    /// 属性定义。
+    /// 用户头像地址。
     /// </summary>
     public string? AvatarUrl { get; init; }
 
     /// <summary>
-    /// 属性定义。
+    /// 部门标识。
     /// </summary>
     public int? DepartmentId { get; init; }
 

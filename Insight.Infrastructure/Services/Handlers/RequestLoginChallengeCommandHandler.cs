@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Models;
 using Insight.Application.Modules.Auth.Options;
@@ -16,26 +16,29 @@ using System.Security.Cryptography;
 namespace Insight.Infrastructure.Services.Handlers;
 
 /// <summary>
-/// 类型定义。
+/// 登录挑战请求命令处理器。
 /// </summary>
 public sealed class RequestLoginChallengeCommandHandler : ICommandHandler<RequestLoginChallengeCommand, LoginChallengeResult>
 {
     /// <summary>
-    /// 私有字段。
+    /// 数据库上下文，用于读取用户数据。
     /// </summary>
     private readonly AppDbContext _dbContext;
     /// <summary>
-    /// 私有字段。
+    /// 认证安全配置。
     /// </summary>
     private readonly AuthSecurityOptions _options;
     /// <summary>
-    /// 私有字段。
+    /// 登录挑战仓储。
     /// </summary>
     private readonly IRepository<LoginChallenge, int> _challengeRepository;
 
     /// <summary>
-    /// 方法定义。
+    /// 初始化登录挑战请求处理器。
     /// </summary>
+    /// <param name="dbContext">数据库上下文。</param>
+    /// <param name="unitOfWork">工作单元。</param>
+    /// <param name="options">认证安全配置。</param>
     public RequestLoginChallengeCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IOptions<AuthSecurityOptions>? options = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
@@ -44,8 +47,11 @@ public sealed class RequestLoginChallengeCommandHandler : ICommandHandler<Reques
     }
 
     /// <summary>
-    /// 方法定义。
+    /// 处理登录挑战请求命令。
     /// </summary>
+    /// <param name="command">登录挑战请求命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>登录挑战结果。</returns>
     public async Task<IResult<LoginChallengeResult>> HandleAsync(RequestLoginChallengeCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.UserId))

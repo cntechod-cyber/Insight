@@ -1,12 +1,12 @@
-﻿namespace Insight.Web.Models;
+namespace Insight.Web.Models;
 
 /// <summary>
-/// 类型定义。
+/// 请求重置密码。
 /// </summary>
 public sealed class RequestPasswordResetRequest
 {
     /// <summary>
-    /// 属性定义。
+    /// 用户账号。
     /// </summary>
     public string UserId { get; init; } = string.Empty;
 }

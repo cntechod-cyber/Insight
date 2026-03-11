@@ -1,4 +1,4 @@
-﻿using Insight.Infrastructure.Data;
+using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Options;
 using Insight.Models.Enums;
 using Insight.Web.Services.Options;
@@ -14,7 +14,13 @@ namespace Insight.Web.Services.Alerting;
 /// </summary>
 public sealed class OperationalAlertingWorker : BackgroundService
 {
+    /// <summary>
+    /// 就绪探针异常率告警标识。
+    /// </summary>
     private const string ReadinessFailureRateAlertId = "readiness.unhealthy_rate";
+    /// <summary>
+    /// RabbitMQ 发布失败率告警标识。
+    /// </summary>
     private const string RabbitMqFailureRateAlertId = "rabbitmq.publish_failure_rate";
     /// <summary>
     /// 告警配置选项。
@@ -51,7 +57,7 @@ public sealed class OperationalAlertingWorker : BackgroundService
     /// </summary>
     private int _readinessUnhealthyCount;
     /// <summary>
-    /// 私有字段。
+    /// 上次告警触发时间记录。
     /// </summary>
     private readonly Dictionary<string, DateTime> _lastAlertUtcById = new(StringComparer.OrdinalIgnoreCase);
 

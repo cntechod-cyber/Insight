@@ -15,23 +15,29 @@ namespace Insight.Web.Controllers;
 [Route("api/v1/auth")]
 [Route("api/auth")]
 /// <summary>
-/// 类型定义。
+/// 认证与登录相关的 API 控制器。
 /// </summary>
 public sealed class AuthController : ControllerBase
 {
     /// <summary>
-    /// 私有字段。
+    /// 命令总线，用于发送认证相关命令。
     /// </summary>
     private readonly ICommandBus _commandBus;
     /// <summary>
-    /// 私有字段。
+    /// 请求上下文访问器，用于获取当前用户信息。
     /// </summary>
     private readonly IRequestContextAccessor _requestContextAccessor;
+    /// <summary>
+    /// 用户会话通知中心，用于推送会话失效事件。
+    /// </summary>
     private readonly IUserSessionNotificationHub _notificationHub;
 
     /// <summary>
-    /// 方法定义。
+    /// 初始化认证控制器。
     /// </summary>
+    /// <param name="commandBus">命令总线。</param>
+    /// <param name="requestContextAccessor">请求上下文访问器。</param>
+    /// <param name="notificationHub">会话通知中心。</param>
     public AuthController(ICommandBus commandBus, IRequestContextAccessor requestContextAccessor, IUserSessionNotificationHub notificationHub)
     {
         _commandBus = commandBus ?? throw new ArgumentNullException(nameof(commandBus));
@@ -41,8 +47,11 @@ public sealed class AuthController : ControllerBase
 
     [HttpPost("login")]
     /// <summary>
-    /// 方法定义。
+    /// 使用账号密码进行登录。
     /// </summary>
+    /// <param name="request">登录请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>登录结果。</returns>
     public async Task<IActionResult> LoginAsync([FromBody] LoginRequest request, CancellationToken cancellationToken)
     {
         LoginUserCommand command = new()
@@ -60,8 +69,11 @@ public sealed class AuthController : ControllerBase
 
     [HttpPost("login/challenge")]
     /// <summary>
-    /// 方法定义。
+    /// 请求登录挑战码。
     /// </summary>
+    /// <param name="request">挑战请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>挑战码请求结果。</returns>
     public async Task<IActionResult> RequestLoginChallengeAsync([FromBody] LoginChallengeRequest request, CancellationToken cancellationToken)
     {
         RequestLoginChallengeCommand command = new()
@@ -74,8 +86,11 @@ public sealed class AuthController : ControllerBase
 
     [HttpPost("sso/login")]
     /// <summary>
-    /// 方法定义。
+    /// 通过单点登录令牌进行登录。
     /// </summary>
+    /// <param name="request">单点登录请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>登录结果。</returns>
     public async Task<IActionResult> SsoLoginAsync([FromBody] SsoLoginRequest request, CancellationToken cancellationToken)
     {
         SsoLoginCommand command = new()
@@ -90,8 +105,11 @@ public sealed class AuthController : ControllerBase
 
     [HttpPost("logout")]
     /// <summary>
-    /// 方法定义。
+    /// 注销当前会话。
     /// </summary>
+    /// <param name="request">注销请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>注销结果。</returns>
     public async Task<IActionResult> LogoutAsync([FromBody] LogoutRequest request, CancellationToken cancellationToken)
     {
         string token = request.Token;
@@ -111,8 +129,11 @@ public sealed class AuthController : ControllerBase
 
     [HttpPost("force-logout/{userId}")]
     /// <summary>
-    /// 方法定义。
+    /// 强制注销指定用户的会话。
     /// </summary>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>强制注销结果。</returns>
     public async Task<IActionResult> ForceLogoutAsync([FromRoute] string userId, CancellationToken cancellationToken)
     {
         ForceLogoutUserCommand command = new()
@@ -124,6 +145,11 @@ public sealed class AuthController : ControllerBase
     }
 
     [HttpGet("session/stream")]
+    /// <summary>
+    /// 获取会话失效事件的服务器推送流。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>表示异步操作的任务。</returns>
     public async Task GetSessionStreamAsync(CancellationToken cancellationToken)
     {
         string? userId = _requestContextAccessor.UserId;
@@ -147,8 +173,11 @@ public sealed class AuthController : ControllerBase
 
     [HttpPost("password/reset/request")]
     /// <summary>
-    /// 方法定义。
+    /// 请求重置密码令牌。
     /// </summary>
+    /// <param name="request">重置密码请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>重置令牌结果。</returns>
     public async Task<IActionResult> RequestResetAsync([FromBody] RequestPasswordResetRequest request, CancellationToken cancellationToken)
     {
         RequestPasswordResetCommand command = new()
@@ -161,8 +190,11 @@ public sealed class AuthController : ControllerBase
 
     [HttpPost("password/reset")]
     /// <summary>
-    /// 方法定义。
+    /// 使用重置令牌重置密码。
     /// </summary>
+    /// <param name="request">重置密码请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>重置结果。</returns>
     public async Task<IActionResult> ResetPasswordAsync([FromBody] ResetPasswordRequest request, CancellationToken cancellationToken)
     {
         ResetPasswordCommand command = new()
@@ -177,8 +209,11 @@ public sealed class AuthController : ControllerBase
 
     [HttpPost("password/update")]
     /// <summary>
-    /// 方法定义。
+    /// 更新当前用户密码。
     /// </summary>
+    /// <param name="request">更新密码请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>更新结果。</returns>
     public async Task<IActionResult> UpdatePasswordAsync([FromBody] UpdatePasswordRequest request, CancellationToken cancellationToken)
     {
         string userId = _requestContextAccessor.UserId ?? string.Empty;

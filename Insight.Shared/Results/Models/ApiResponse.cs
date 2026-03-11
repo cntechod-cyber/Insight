@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 
 namespace Insight.Shared.Results.Models;
 
@@ -14,13 +14,13 @@ public sealed class ApiResponse
 
     [JsonIgnore]
     /// <summary>
-    /// 成员说明。
+    /// 错误码。
     /// </summary>
     public string? Code => Error?.Code;
 
     [JsonIgnore]
     /// <summary>
-    /// 成员说明。
+    /// 错误消息。
     /// </summary>
     public string Message => Error?.Message ?? string.Empty;
 
@@ -46,7 +46,7 @@ public sealed class ApiResponse
 
     [JsonIgnore]
     /// <summary>
-    /// 成员说明。
+    /// 错误详情列表。
     /// </summary>
     public IReadOnlyList<string>? Errors => Error?.Details;
 

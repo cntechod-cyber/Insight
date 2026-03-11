@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Infrastructure.Data;
@@ -26,11 +26,11 @@ public sealed class RolePermissionSeedInitializer
     /// </summary>
     private readonly IRepository<RolePermissionBinding, int> _rolePermissionRepository;
     /// <summary>
-    /// 私有字段。
+    /// 角色定义仓储。
     /// </summary>
     private readonly IRepository<RoleDefinition, int> _roleRepository;
     /// <summary>
-    /// 私有字段。
+    /// 权限资源仓储。
     /// </summary>
     private readonly IRepository<PermissionResource, int> _permissionResourceRepository;
 

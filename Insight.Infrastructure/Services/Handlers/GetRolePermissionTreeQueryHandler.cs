@@ -11,18 +11,38 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
+/// <summary>
+/// 角色权限树查询处理器。
+/// </summary>
 public sealed class GetRolePermissionTreeQueryHandler :
     IQueryHandler<GetRolePermissionTreeQuery, IReadOnlyList<RolePermissionTreeNode>>
 {
+    /// <summary>
+    /// 模块权限注册表，用于读取权限目录。
+    /// </summary>
     private readonly IModulePermissionRegistry _modulePermissionRegistry;
+    /// <summary>
+    /// 数据库上下文，用于读取权限资源与绑定信息。
+    /// </summary>
     private readonly AppDbContext _dbContext;
 
+    /// <summary>
+    /// 初始化角色权限树查询处理器。
+    /// </summary>
+    /// <param name="dbContext">数据库上下文。</param>
+    /// <param name="modulePermissionRegistry">模块权限注册表。</param>
     public GetRolePermissionTreeQueryHandler(AppDbContext dbContext, IModulePermissionRegistry modulePermissionRegistry)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _modulePermissionRegistry = modulePermissionRegistry ?? throw new ArgumentNullException(nameof(modulePermissionRegistry));
     }
 
+    /// <summary>
+    /// 处理角色权限树查询并返回权限树节点列表。
+    /// </summary>
+    /// <param name="query">角色权限树查询条件。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>角色权限树结果。</returns>
     public async Task<IResult<IReadOnlyList<RolePermissionTreeNode>>> HandleAsync(GetRolePermissionTreeQuery query, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(query.RoleName))
