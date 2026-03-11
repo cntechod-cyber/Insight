@@ -94,7 +94,7 @@
 - Iteration 1：账号密码体系、登录会话、登录安全策略
 - Iteration 2：菜单/按钮/数据权限模型、审计日志查询接口、权限配置扩展校验
 - Iteration 3：组织部门能力与数据隔离、批量导入导出、企业 SSO
-- 短周期补齐项：角色启用接口（已完成）、用户角色解绑接口（已完成）、主动下线通知机制
+- 短周期补齐项：角色启用接口（已完成）、用户角色解绑接口（已完成）、主动下线通知机制（已完成）
 
 ### Iteration 1（建议 1~2 周）
 
@@ -150,7 +150,7 @@
 | 权限分配全选/反选 | 部分实现 | 已提供批量分配接口，前端全选/反选待联动 |
 | 树形菜单+按钮展示 | 已实现（基础） | 资源配置驱动树结构输出 |
 | 权限修改后实时生效 | 部分实现 | 角色权限绑定更新后新请求可生效 |
-| 在线用户重新加载权限 | 已实现（基础） | 已提供刷新接口 + 会话版本校验，待补充下线通知链路 |
+| 在线用户重新加载权限 | 已实现 | 已提供刷新接口 + 会话版本校验 + 主动下线通知 |
 | 查看角色权限 | 已实现 | 已提供按角色查询权限接口 |
 | 查看用户最终权限 | 已实现 | 已提供 `GET /api/v1/permissions/users/{userId}/effective` |
 
@@ -272,7 +272,7 @@
 - 当前交付：用户 Excel 导入已支持（`POST /api/v1/users/import/excel`）
 - 当前交付：用户查询已落地部门数据隔离约束（部门范围/仅本人）
 - 当前交付：用户新增/更新/解绑已落地数据范围隔离约束
-- 当前交付：权限刷新链路已支持会话版本刷新与旧会话失效校验
+- 当前交付：权限刷新链路已支持会话版本刷新与旧会话失效校验 + 主动下线通知
 - 当前交付：角色启用接口已交付（`POST /api/v1/roles/{roleName}/enable`）
 - 当前交付：用户角色解绑接口已交付（`POST /api/v1/users/{userId}/roles/unassign`）
 - 当前交付：权限变更/角色解绑触发会话版本刷新（主动失效）
@@ -292,6 +292,7 @@
 - `POST /api/v1/users/{userId}/roles/unassign`：解绑用户角色
 - `POST /api/v1/roles/{roleName}/copy`：复制角色
 - `POST /api/v1/permissions/refresh`：触发在线权限刷新
+- `GET /api/v1/auth/session/stream`：会话失效通知（SSE）
 
 **应用层变更清单**
 
@@ -299,6 +300,7 @@
 - 新增 `PermissionResource`、`PermissionTreeNode` 模型
 - 新增 `BatchGrantRolePermissionsCommand`、`CopyRoleCommand`、`RefreshUserPermissionsCommand`
 - 新增 `UpsertPermissionResourceCommand`、`PermissionResourceSummary`
+- 新增 `UserSessionInvalidatedEvent`
 
 **基础设施层变更清单**
 
@@ -309,6 +311,7 @@
 - 批量授权处理器新增 `replace/add/remove` 模式支持
 - 批量授权处理器新增资源范围反选解析与范围校验
 - 新增权限资源配置处理器
+- 新增会话失效通知推送处理器与 SSE 通知通道
 
 **数据库变更清单**
 

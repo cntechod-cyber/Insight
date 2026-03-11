@@ -1,6 +1,8 @@
 using FluentAssertions;
 using Insight.Infrastructure.Services.Security;
+using Insight.Application.Modules.Auth.Events;
 using Insight.Shared.Cache.Interfaces;
+using Insight.Shared.Events.Interfaces;
 using Moq;
 using NUnit.Framework;
 
@@ -15,7 +17,8 @@ public class UserPermissionSessionVersionStoreTests
         var cache = new Mock<ICacheService>();
         cache.Setup(x => x.GetAsync<string>("permission-session-version:u-1", It.IsAny<CancellationToken>()))
             .ReturnsAsync("v-cached");
-        var store = new UserPermissionSessionVersionStore(cache.Object);
+        var publisher = new Mock<IEventPublisher>();
+        var store = new UserPermissionSessionVersionStore(cache.Object, publisher.Object);
 
         var result = await store.GetOrCreateAsync("u-1", CancellationToken.None);
 
@@ -33,9 +36,10 @@ public class UserPermissionSessionVersionStoreTests
     public async Task Should_SetNewVersion_When_Refreshing()
     {
         var cache = new Mock<ICacheService>();
-        var store = new UserPermissionSessionVersionStore(cache.Object);
+        var publisher = new Mock<IEventPublisher>();
+        var store = new UserPermissionSessionVersionStore(cache.Object, publisher.Object);
 
-        var result = await store.RefreshAsync("u-2", CancellationToken.None);
+        var result = await store.RefreshAsync("u-2", cancellationToken: CancellationToken.None);
 
         result.Should().NotBeNullOrWhiteSpace();
         cache.Verify(
@@ -44,6 +48,9 @@ public class UserPermissionSessionVersionStoreTests
                 result,
                 It.Is<TimeSpan?>(value => value.HasValue && value.Value.TotalDays == 7),
                 It.IsAny<CancellationToken>()),
+            Times.Once);
+        publisher.Verify(
+            x => x.PublishAsync(It.IsAny<UserSessionInvalidatedEvent>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 }

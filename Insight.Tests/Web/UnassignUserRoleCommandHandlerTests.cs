@@ -35,7 +35,7 @@ public class UnassignUserRoleCommandHandlerTests
         });
         await context.SaveChangesAsync();
         var sessionStore = new Mock<Insight.Application.Interfaces.IUserPermissionSessionVersionStore>();
-        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("ver-001");
         var handler = new UnassignUserRoleCommandHandler(
             context,
@@ -74,7 +74,7 @@ public class UnassignUserRoleCommandHandlerTests
         });
         await context.SaveChangesAsync();
         var sessionStore = new Mock<Insight.Application.Interfaces.IUserPermissionSessionVersionStore>();
-        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("ver-001");
         var handler = new UnassignUserRoleCommandHandler(
             context,
@@ -132,7 +132,7 @@ public class UnassignUserRoleCommandHandlerTests
             });
         await context.SaveChangesAsync();
         var sessionStore = new Mock<Insight.Application.Interfaces.IUserPermissionSessionVersionStore>();
-        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("ver-001");
         var accessor = new CoreFlowRequestContextAccessor("u-admin", new[] { "dept-admin" }, "trace-4", true);
         var handler = new UnassignUserRoleCommandHandler(

@@ -21,6 +21,8 @@ using Insight.Web.Services.Authentication;
 using Insight.Web.Services.Context;
 using Insight.Web.Services.Filters;
 using Insight.Web.Services.HealthChecks;
+using Insight.Web.Services.Notifications;
+using Insight.Web.Services.Notifications.Interfaces;
 using Insight.Web.Services.Options;
 using Insight.Web.Services.Security;
 
@@ -184,6 +186,7 @@ builder.Services.AddHttpContextAccessor();
 // 添加请求上下文访问器服务
 builder.Services.AddScoped<IRequestContextAccessor, HttpRequestContextAccessor>();
 builder.Services.AddScoped<IClientIpAccessor, HttpClientIpAccessor>();
+builder.Services.AddSingleton<IUserSessionNotificationHub, UserSessionNotificationHub>();
 // 绑定 HTTP 头认证选项
 builder.Services.Configure<HeaderAuthenticationOptions>(builder.Configuration.GetSection(HeaderAuthenticationOptions.SectionName));
 builder.Services.Configure<AuthSecurityOptions>(builder.Configuration.GetSection("AuthSecurity"));
@@ -199,7 +202,7 @@ builder.Services
     .AddScheme<HeaderAuthenticationOptions, HeaderAuthenticationHandler>(HeaderAuthenticationOptions.SchemeName, _ => { });
 builder.Services.AddAuthorization();
 // 添加应用服务
-builder.Services.AddApplicationServices(typeof(ICommandBus).Assembly, typeof(AppDbContext).Assembly);
+builder.Services.AddApplicationServices(typeof(ICommandBus).Assembly, typeof(AppDbContext).Assembly, typeof(Insight.Web.Controllers.AuthController).Assembly);
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddHostedService<OperationalAlertingWorker>();
 // 添加管道行为服务

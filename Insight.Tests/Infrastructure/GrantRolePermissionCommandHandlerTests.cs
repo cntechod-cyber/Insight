@@ -104,7 +104,7 @@ public class GrantRolePermissionCommandHandlerTests
         var registry = new Mock<IModulePermissionRegistry>();
         registry.Setup(x => x.GetAll()).Returns(new[] { new PermissionDefinition(permissionName, "desc", "module") });
         var sessionStore = new Mock<IUserPermissionSessionVersionStore>();
-        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("ver-001");
         return new GrantRolePermissionCommandHandler(context, unitOfWork, registry.Object, sessionStore.Object);
     }

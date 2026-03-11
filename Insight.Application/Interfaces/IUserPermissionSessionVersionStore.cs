@@ -19,5 +19,5 @@ public interface IUserPermissionSessionVersionStore
     /// <param name="userId">用户标识。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>刷新后的会话版本。</returns>
-    Task<string> RefreshAsync(string userId, CancellationToken cancellationToken = default);
+    Task<string> RefreshAsync(string userId, string? reason = null, CancellationToken cancellationToken = default);
 }

@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
@@ -74,7 +74,7 @@ public sealed class ForceLogoutUserCommandHandler : ICommandHandler<ForceLogoutU
             session.UpdatedBy = "system";
             await _sessionRepository.UpdateAsync(session, cancellationToken);
         }
-        await _sessionVersionStore.RefreshAsync(userId, cancellationToken);
+        await _sessionVersionStore.RefreshAsync(userId, "ForceLogout", cancellationToken);
         return Result<bool>.Success(true);
     }
 }

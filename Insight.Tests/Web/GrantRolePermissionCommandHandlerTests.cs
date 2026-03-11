@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services.Handlers;
@@ -30,7 +30,7 @@ public class GrantRolePermissionCommandHandlerTests
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
         var sessionStore = new Mock<Insight.Application.Interfaces.IUserPermissionSessionVersionStore>();
-        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("ver-001");
         var handler = new GrantRolePermissionCommandHandler(
             context,
@@ -66,7 +66,7 @@ public class GrantRolePermissionCommandHandlerTests
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
         var sessionStore = new Mock<Insight.Application.Interfaces.IUserPermissionSessionVersionStore>();
-        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("ver-001");
         var handler = new GrantRolePermissionCommandHandler(
             context,

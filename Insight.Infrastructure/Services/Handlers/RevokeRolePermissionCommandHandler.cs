@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Models;
 using Insight.Infrastructure.Data;
@@ -128,7 +128,7 @@ public sealed class RevokeRolePermissionCommandHandler : ICommandHandler<RevokeR
             .ToListAsync(cancellationToken);
         foreach (string userId in userIds.Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            await _sessionVersionStore.RefreshAsync(userId, cancellationToken);
+            await _sessionVersionStore.RefreshAsync(userId, "RolePermissionRevoked", cancellationToken);
         }
     }
 

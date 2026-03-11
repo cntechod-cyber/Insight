@@ -102,7 +102,7 @@ public class RefreshUserPermissionsCommandHandlerTests
             });
         await context.SaveChangesAsync();
         var store = new Mock<IUserPermissionSessionVersionStore>();
-        store.Setup(x => x.RefreshAsync("u-1", It.IsAny<CancellationToken>()))
+        store.Setup(x => x.RefreshAsync("u-1", It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("ver-001");
         var handler = new RefreshUserPermissionsCommandHandler(
             context,

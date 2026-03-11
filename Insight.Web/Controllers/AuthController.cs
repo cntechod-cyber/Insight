@@ -1,9 +1,12 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Models;
 using Insight.Web.Extensions;
 using Insight.Web.Models;
+using Insight.Web.Services.Notifications.Interfaces;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Text.Json;
 
 namespace Insight.Web.Controllers;
 
@@ -24,14 +27,16 @@ public sealed class AuthController : ControllerBase
     /// 私有字段。
     /// </summary>
     private readonly IRequestContextAccessor _requestContextAccessor;
+    private readonly IUserSessionNotificationHub _notificationHub;
 
     /// <summary>
     /// 方法定义。
     /// </summary>
-    public AuthController(ICommandBus commandBus, IRequestContextAccessor requestContextAccessor)
+    public AuthController(ICommandBus commandBus, IRequestContextAccessor requestContextAccessor, IUserSessionNotificationHub notificationHub)
     {
         _commandBus = commandBus ?? throw new ArgumentNullException(nameof(commandBus));
         _requestContextAccessor = requestContextAccessor ?? throw new ArgumentNullException(nameof(requestContextAccessor));
+        _notificationHub = notificationHub ?? throw new ArgumentNullException(nameof(notificationHub));
     }
 
     [HttpPost("login")]
@@ -116,6 +121,28 @@ public sealed class AuthController : ControllerBase
         };
         object result = await _commandBus.SendAsync<ForceLogoutUserCommand, bool>(command, cancellationToken);
         return this.ToCommandActionResult<bool>(result, "force logout failed");
+    }
+
+    [HttpGet("session/stream")]
+    public async Task GetSessionStreamAsync(CancellationToken cancellationToken)
+    {
+        string? userId = _requestContextAccessor.UserId;
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+
+        Response.ContentType = "text/event-stream";
+        Response.Headers.CacheControl = "no-cache";
+        Response.Headers.Append("X-Accel-Buffering", "no");
+
+        await foreach (var notification in _notificationHub.SubscribeAsync(userId, cancellationToken))
+        {
+            string payload = JsonSerializer.Serialize(notification);
+            await Response.WriteAsync($"event: session_invalidated\ndata: {payload}\n\n", cancellationToken);
+            await Response.Body.FlushAsync(cancellationToken);
+        }
     }
 
     [HttpPost("password/reset/request")]

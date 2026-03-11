@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Models;
 using Insight.Infrastructure.Data;
@@ -82,7 +82,7 @@ public sealed class RefreshUserPermissionsCommandHandler :
                 .Distinct()
                 .OrderBy(item => item)
                 .ToArrayAsync(cancellationToken);
-        string sessionVersion = await _sessionVersionStore.RefreshAsync(normalizedUserId, cancellationToken);
+        string sessionVersion = await _sessionVersionStore.RefreshAsync(normalizedUserId, "ManualRefresh", cancellationToken);
         return Result<UserEffectivePermissionSummary>.Success(
             new UserEffectivePermissionSummary(
                 normalizedUserId,

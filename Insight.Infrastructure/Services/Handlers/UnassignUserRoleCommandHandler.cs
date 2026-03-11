@@ -114,7 +114,7 @@ public sealed class UnassignUserRoleCommandHandler : ICommandHandler<UnassignUse
         entity.UpdatedAt = DateTime.UtcNow;
         entity.UpdatedBy = "system";
         await _userRepository.UpdateAsync(entity, cancellationToken);
-        await _sessionVersionStore.RefreshAsync(normalizedUserId, cancellationToken);
+        await _sessionVersionStore.RefreshAsync(normalizedUserId, "RoleUnassigned", cancellationToken);
 
         UserSummary summary = new(
             entity.UserId,

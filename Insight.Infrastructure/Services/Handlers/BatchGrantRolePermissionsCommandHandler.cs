@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Application.Modules.PermissionManagement.Models;
@@ -202,7 +202,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
             .ToListAsync(cancellationToken);
         foreach (string userId in userIds.Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            await _sessionVersionStore.RefreshAsync(userId, cancellationToken);
+            await _sessionVersionStore.RefreshAsync(userId, "RolePermissionsBatchUpdated", cancellationToken);
         }
     }
 

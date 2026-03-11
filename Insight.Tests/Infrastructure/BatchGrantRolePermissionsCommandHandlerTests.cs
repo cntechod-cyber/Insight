@@ -883,7 +883,7 @@ public class BatchGrantRolePermissionsCommandHandlerTests
         registry.Setup(x => x.GetAll()).Returns(
             permissions.Select(item => new PermissionDefinition(item, "desc", "module")).ToArray());
         var sessionStore = new Mock<IUserPermissionSessionVersionStore>();
-        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("ver-001");
         return new BatchGrantRolePermissionsCommandHandler(context, unitOfWork, registry.Object, sessionStore.Object);
     }
