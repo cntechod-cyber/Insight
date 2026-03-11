@@ -1,4 +1,4 @@
-﻿using System.Diagnostics.Metrics;
+using System.Diagnostics.Metrics;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Insight.Application.Models;
@@ -90,7 +90,7 @@ public sealed class LicenseQueryCacheService : ILicenseQueryCache
     /// <param name="settings">缓存配置。</param>
     /// <param name="logger">日志记录器。</param>
     /// <param name="redisCacheService">L2 缓存服务。</param>
-    public LicenseQueryCacheService( IMemoryCache memoryCache, CachingProviderSettings settings, ILogger<LicenseQueryCacheService> logger, IRedisCacheService? redisCacheService = null)
+    public LicenseQueryCacheService(IMemoryCache memoryCache, CachingProviderSettings settings, ILogger<LicenseQueryCacheService> logger, IRedisCacheService? redisCacheService = null)
     {
         _memoryCache = memoryCache ?? throw new ArgumentNullException(nameof(memoryCache));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -107,7 +107,7 @@ public sealed class LicenseQueryCacheService : ILicenseQueryCache
     /// <param name="sourceFactory">数据源回调。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>授权摘要；不存在时返回 <c>null</c>。</returns>
-    public async Task<LicenseSummary?> GetOrLoadAsync( string licenseKey, Func<CancellationToken, Task<LicenseSummary?>> sourceFactory, CancellationToken cancellationToken = default)
+    public async Task<LicenseSummary?> GetOrLoadAsync(string licenseKey, Func<CancellationToken, Task<LicenseSummary?>> sourceFactory, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(licenseKey))
         {

@@ -41,7 +41,7 @@ public sealed class UnassignUserRoleCommandHandler : ICommandHandler<UnassignUse
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="sessionVersionStore">权限会话版本存储。</param>
     /// <param name="requestContextAccessor">请求上下文访问器。</param>
-    public UnassignUserRoleCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IRequestContextAccessor? requestContextAccessor = null)
+    public UnassignUserRoleCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IRequestContextAccessor? requestContextAccessor = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _userRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserAccount, int>();

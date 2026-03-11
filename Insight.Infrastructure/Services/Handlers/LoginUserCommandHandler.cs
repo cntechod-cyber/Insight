@@ -54,7 +54,7 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="sessionVersionStore">权限会话版本存储。</param>
     /// <param name="options">认证安全配置。</param>
-    public LoginUserCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IOptions<AuthSecurityOptions>? options = null)
+    public LoginUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IOptions<AuthSecurityOptions>? options = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _sessionVersionStore = sessionVersionStore ?? throw new ArgumentNullException(nameof(sessionVersionStore));

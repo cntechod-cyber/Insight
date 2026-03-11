@@ -4,7 +4,7 @@ namespace Insight.Tests.Web;
 
 public sealed class CoreFlowRequestContextAccessor : IRequestContextAccessor
 {
-    public CoreFlowRequestContextAccessor( string? userId, IReadOnlyCollection<string> roles, string traceId, bool isAuthenticated, string? sessionPermissionVersion = null)
+    public CoreFlowRequestContextAccessor(string? userId, IReadOnlyCollection<string> roles, string traceId, bool isAuthenticated, string? sessionPermissionVersion = null)
     {
         UserId = userId;
         Roles = roles;

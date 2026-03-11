@@ -34,7 +34,7 @@ public sealed class ForceLogoutUserCommandHandler : ICommandHandler<ForceLogoutU
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="sessionVersionStore">会话版本存储。</param>
-    public ForceLogoutUserCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore)
+    public ForceLogoutUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _sessionVersionStore = sessionVersionStore ?? throw new ArgumentNullException(nameof(sessionVersionStore));

@@ -191,7 +191,7 @@ public static class RequestMappingExtensions
     /// <param name="request">批量授予角色权限请求模型。</param>
     /// <param name="roleName">角色名称。</param>
     /// <returns>批量授予角色权限命令。</returns>
-    public static BatchGrantRolePermissionsCommand ToCommand( this BatchGrantRolePermissionsRequest request, string roleName)
+    public static BatchGrantRolePermissionsCommand ToCommand(this BatchGrantRolePermissionsRequest request, string roleName)
     {
         return new BatchGrantRolePermissionsCommand
         {
@@ -301,7 +301,7 @@ public static class RequestMappingExtensions
     /// <param name="pageSize">每页大小。</param>
     /// <param name="keyword">关键字搜索。</param>
     /// <returns>角色列表查询模型。</returns>
-    public static GetRoleListQuery ToGetRoleListQuery( this bool activeOnly, string? name, string? status, string? dataScope, DateTime? createdFrom, DateTime? createdTo, int page, int pageSize, string? keyword)
+    public static GetRoleListQuery ToGetRoleListQuery(this bool activeOnly, string? name, string? status, string? dataScope, DateTime? createdFrom, DateTime? createdTo, int page, int pageSize, string? keyword)
     {
         return new GetRoleListQuery
         {

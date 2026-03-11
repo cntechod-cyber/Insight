@@ -53,7 +53,7 @@ public sealed class ImportUsersCommandHandler : ICommandHandler<ImportUsersComma
     /// <param name="command">批量导入用户命令。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>导入结果。</returns>
-    public async Task<IResult<IReadOnlyCollection<UserSummary>>> HandleAsync( ImportUsersCommand command, CancellationToken cancellationToken = default)
+    public async Task<IResult<IReadOnlyCollection<UserSummary>>> HandleAsync(ImportUsersCommand command, CancellationToken cancellationToken = default)
     {
         if (command.Users.Count == 0)
         {

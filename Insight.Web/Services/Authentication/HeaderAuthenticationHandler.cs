@@ -29,7 +29,7 @@ public sealed class HeaderAuthenticationHandler : AuthenticationHandler<HeaderAu
     /// <param name="logger">日志工厂</param>
     /// <param name="encoder">URL 编码器</param>
     /// <param name="dbContext">数据库上下文</param>
-    public HeaderAuthenticationHandler( IOptionsMonitor<HeaderAuthenticationOptions> options, ILoggerFactory logger, UrlEncoder encoder, AppDbContext dbContext)
+    public HeaderAuthenticationHandler(IOptionsMonitor<HeaderAuthenticationOptions> options, ILoggerFactory logger, UrlEncoder encoder, AppDbContext dbContext)
         : base(options, logger, encoder)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));

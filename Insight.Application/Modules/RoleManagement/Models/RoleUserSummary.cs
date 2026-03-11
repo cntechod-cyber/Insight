@@ -1,4 +1,4 @@
-﻿namespace Insight.Application.Modules.RoleManagement.Models;
+namespace Insight.Application.Modules.RoleManagement.Models;
 
 /// <summary>
 /// 角色用户摘要模型。
@@ -9,4 +9,4 @@
 /// <param name="Status">用户状态。</param>
 /// <param name="Roles">角色集合。</param>
 /// <param name="CreatedAtUtc">用户创建时间（UTC）。</param>
-public sealed record RoleUserSummary( string UserId, string DisplayName, string Email, string Status, IReadOnlyCollection<string> Roles, DateTime CreatedAtUtc);
+public sealed record RoleUserSummary(string UserId, string DisplayName, string Email, string Status, IReadOnlyCollection<string> Roles, DateTime CreatedAtUtc);

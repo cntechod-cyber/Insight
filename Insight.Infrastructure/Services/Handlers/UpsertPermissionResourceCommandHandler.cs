@@ -36,7 +36,7 @@ public sealed class UpsertPermissionResourceCommandHandler : ICommandHandler<Ups
     /// <param name="dbContext">数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="modulePermissionRegistry">模块权限注册表。</param>
-    public UpsertPermissionResourceCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IModulePermissionRegistry modulePermissionRegistry)
+    public UpsertPermissionResourceCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IModulePermissionRegistry modulePermissionRegistry)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _resourceRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<PermissionResource, int>();
@@ -49,7 +49,7 @@ public sealed class UpsertPermissionResourceCommandHandler : ICommandHandler<Ups
     /// <param name="command">权限资源命令。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>权限资源摘要结果。</returns>
-    public async Task<IResult<PermissionResourceSummary>> HandleAsync( UpsertPermissionResourceCommand command, CancellationToken cancellationToken = default)
+    public async Task<IResult<PermissionResourceSummary>> HandleAsync(UpsertPermissionResourceCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.ResourceKey))
         {

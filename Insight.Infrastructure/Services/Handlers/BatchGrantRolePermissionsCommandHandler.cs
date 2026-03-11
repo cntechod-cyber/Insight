@@ -44,7 +44,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="modulePermissionRegistry">模块权限注册表。</param>
     /// <param name="sessionVersionStore">权限会话版本存储。</param>
-    public BatchGrantRolePermissionsCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IModulePermissionRegistry modulePermissionRegistry, IUserPermissionSessionVersionStore sessionVersionStore)
+    public BatchGrantRolePermissionsCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IModulePermissionRegistry modulePermissionRegistry, IUserPermissionSessionVersionStore sessionVersionStore)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         var resolvedUnitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
@@ -60,7 +60,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
     /// <param name="command">批量授予角色权限命令。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>角色权限摘要结果。</returns>
-    public async Task<IResult<RolePermissionSummary>> HandleAsync( BatchGrantRolePermissionsCommand command, CancellationToken cancellationToken = default)
+    public async Task<IResult<RolePermissionSummary>> HandleAsync(BatchGrantRolePermissionsCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.RoleName))
         {

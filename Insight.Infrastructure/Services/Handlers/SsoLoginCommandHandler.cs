@@ -51,7 +51,7 @@ public sealed class SsoLoginCommandHandler : ICommandHandler<SsoLoginCommand, Lo
     /// <param name="sessionVersionStore">权限会话版本存储。</param>
     /// <param name="securityOptions">认证安全配置。</param>
     /// <param name="ssoOptions">单点登录配置。</param>
-    public SsoLoginCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IOptions<AuthSecurityOptions>? securityOptions = null, IOptions<SsoOptions>? ssoOptions = null)
+    public SsoLoginCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IOptions<AuthSecurityOptions>? securityOptions = null, IOptions<SsoOptions>? ssoOptions = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _sessionVersionStore = sessionVersionStore ?? throw new ArgumentNullException(nameof(sessionVersionStore));

@@ -31,7 +31,7 @@ public sealed class RefreshUserPermissionsCommandHandler :
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="sessionVersionStore">权限会话版本存储。</param>
-    public RefreshUserPermissionsCommandHandler( AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore)
+    public RefreshUserPermissionsCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _ = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
@@ -44,7 +44,7 @@ public sealed class RefreshUserPermissionsCommandHandler :
     /// <param name="command">刷新用户权限命令。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>用户最终权限摘要结果。</returns>
-    public async Task<IResult<UserEffectivePermissionSummary>> HandleAsync( RefreshUserPermissionsCommand command, CancellationToken cancellationToken = default)
+    public async Task<IResult<UserEffectivePermissionSummary>> HandleAsync(RefreshUserPermissionsCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.UserId))
         {

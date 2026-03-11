@@ -1,4 +1,4 @@
-﻿using Insight.Application.Modules.PermissionManagement.Enums;
+using Insight.Application.Modules.PermissionManagement.Enums;
 
 namespace Insight.Application.Modules.PermissionManagement.Models;
 
@@ -10,4 +10,4 @@ namespace Insight.Application.Modules.PermissionManagement.Models;
 /// <param name="DisplayName">节点显示名称。</param>
 /// <param name="ResourceType">资源类型。</param>
 /// <param name="Children">子节点集合。</param>
-public sealed record PermissionTreeNode( string Id, string Name, string DisplayName, PermissionResourceType ResourceType, IReadOnlyCollection<PermissionTreeNode> Children);
+public sealed record PermissionTreeNode(string Id, string Name, string DisplayName, PermissionResourceType ResourceType, IReadOnlyCollection<PermissionTreeNode> Children);

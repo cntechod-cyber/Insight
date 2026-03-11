@@ -49,7 +49,7 @@ public sealed class GetRoleAuditLogsQueryHandler : IQueryHandler<GetRoleAuditLog
     /// <param name="query">角色审计日志查询条件。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>审计日志分页结果。</returns>
-    public async Task<IResult<IPaginatedResult<AuditLogSummary>>> HandleAsync( GetRoleAuditLogsQuery query, CancellationToken cancellationToken = default)
+    public async Task<IResult<IPaginatedResult<AuditLogSummary>>> HandleAsync(GetRoleAuditLogsQuery query, CancellationToken cancellationToken = default)
     {
         IQueryable<SecurityAuditLog> source = _dbContext.SecurityAuditLogs.AsNoTracking()
             .Where(log => RoleEventPrefixes.Any(prefix => log.EventType.StartsWith(prefix)));

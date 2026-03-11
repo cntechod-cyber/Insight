@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.PermissionManagement.Models;
 using Insight.Application.Modules.PermissionManagement.Queries;
 using Insight.Infrastructure.Data;
@@ -35,7 +35,7 @@ public sealed class GetUserEffectivePermissionsQueryHandler :
     /// <param name="query">查询参数。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>用户最终权限摘要结果。</returns>
-    public async Task<IResult<UserEffectivePermissionSummary>> HandleAsync( GetUserEffectivePermissionsQuery query, CancellationToken cancellationToken = default)
+    public async Task<IResult<UserEffectivePermissionSummary>> HandleAsync(GetUserEffectivePermissionsQuery query, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(query.UserId))
         {
