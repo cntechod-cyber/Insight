@@ -228,4 +228,101 @@ public class UserControllerTests
         imported.PhoneNumber.Should().Be("13800000000");
         imported.DepartmentId.Should().Be(10);
     }
+
+    [Test]
+    public async Task Should_DisableUser_When_CommandSucceeded()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        DisableUserCommand? captured = null;
+        commandBus.Setup(x => x.SendAsync<DisableUserCommand, UserSummary>(
+                It.IsAny<DisableUserCommand>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<DisableUserCommand, CancellationToken>((command, _) => captured = command)
+            .ReturnsAsync(Result<UserSummary>.Success(
+                new UserSummary("u-901", "禁用用户", "u901@test.local", "Disabled", Array.Empty<string>(), DateTime.UtcNow)));
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-user-disable" }
+            }
+        };
+
+        var result = await controller.DisableAsync("u-901", CancellationToken.None);
+
+        result.Should().BeOfType<OkObjectResult>();
+        captured.Should().NotBeNull();
+        captured!.UserId.Should().Be("u-901");
+    }
+
+    [Test]
+    public async Task Should_DeleteUser_When_CommandSucceeded()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        DeleteUserCommand? captured = null;
+        commandBus.Setup(x => x.SendAsync<DeleteUserCommand, UserSummary>(
+                It.IsAny<DeleteUserCommand>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<DeleteUserCommand, CancellationToken>((command, _) => captured = command)
+            .ReturnsAsync(Result<UserSummary>.Success(
+                new UserSummary("u-902", "删除用户", "u902@test.local", "Deleted", Array.Empty<string>(), DateTime.UtcNow)));
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-user-delete" }
+            }
+        };
+
+        var result = await controller.DeleteAsync("u-902", CancellationToken.None);
+
+        result.Should().BeOfType<OkObjectResult>();
+        captured.Should().NotBeNull();
+        captured!.UserId.Should().Be("u-902");
+    }
+
+    [Test]
+    public async Task Should_ImportUsers_When_RequestProvided()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        ImportUsersCommand? captured = null;
+        commandBus.Setup(x => x.SendAsync<ImportUsersCommand, IReadOnlyCollection<UserSummary>>(
+                It.IsAny<ImportUsersCommand>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<ImportUsersCommand, CancellationToken>((command, _) => captured = command)
+            .ReturnsAsync(Result<IReadOnlyCollection<UserSummary>>.Success(Array.Empty<UserSummary>()));
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-user-import" }
+            }
+        };
+
+        var result = await controller.ImportAsync(new ImportUsersRequest
+        {
+            Users = new[]
+            {
+                new ImportUserItemRequest
+                {
+                    UserId = "u-903",
+                    DisplayName = "批量导入",
+                    Email = "u903@test.local",
+                    Roles = new[] { "admin" },
+                    PhoneNumber = "13900000000",
+                    AvatarUrl = "http://avatar.local/1",
+                    DepartmentId = 12,
+                    Password = "pass"
+                }
+            }
+        }, CancellationToken.None);
+
+        result.Should().BeOfType<OkObjectResult>();
+        captured.Should().NotBeNull();
+        captured!.Users.Should().ContainSingle();
+        captured.Users.First().UserId.Should().Be("u-903");
+    }
 }

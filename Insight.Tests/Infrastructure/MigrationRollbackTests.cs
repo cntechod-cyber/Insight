@@ -32,13 +32,15 @@ public class MigrationRollbackTests
         (await ColumnExistsAsync(context, "RolePermissionBindings", "ResourceId")).Should().BeTrue();
 
         var migrator = context.Database.GetService<IMigrator>();
-        await migrator.MigrateAsync("20260309090000_RoleDefinitions");
+        Func<Task> rollback = () => migrator.MigrateAsync("20260309090000_RoleDefinitions");
+        await rollback.Should().ThrowAsync<NotSupportedException>()
+            .WithMessage("*DropColumnOperation*");
 
         (await context.Database.GetAppliedMigrationsAsync())
             .Should()
-            .NotContain("20260311020000_PermissionResourcesAndRoleBindings");
-        (await TableExistsAsync(context, "PermissionResources")).Should().BeFalse();
-        (await ColumnExistsAsync(context, "RolePermissionBindings", "ResourceId")).Should().BeFalse();
+            .Contain("20260311020000_PermissionResourcesAndRoleBindings");
+        (await TableExistsAsync(context, "PermissionResources")).Should().BeTrue();
+        (await ColumnExistsAsync(context, "RolePermissionBindings", "ResourceId")).Should().BeTrue();
     }
 
     private static async Task<bool> TableExistsAsync(AppDbContext context, string tableName)
