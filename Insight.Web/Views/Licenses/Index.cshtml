@@ -7,15 +7,38 @@
     <a class="btn btn-outline-secondary" href="/swagger/index.html" target="_blank" rel="noopener">打开 API 文档</a>
 </div>
 
-<div class="row g-3">
+<div id="licenseAlert" class="alert d-none" role="alert"></div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h5">服务器硬件状态</h2>
+                <button id="loadServerStatus" class="btn btn-primary mb-3" type="button">查询服务器硬件状态</button>
+                <pre id="serverStatusResult" class="bg-light border rounded p-3 mb-0" style="min-height: 180px;"></pre>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h5">服务器硬件指纹</h2>
+                <button id="loadHardwareFingerprint" class="btn btn-info mb-3" type="button">获取硬件指纹</button>
+                <pre id="hardwareFingerprintResult" class="bg-light border rounded p-3 mb-0" style="min-height: 180px;"></pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
     <div class="col-lg-6">
         <div class="card shadow-sm h-100">
             <div class="card-body">
                 <h2 class="h5">查询授权</h2>
                 <label class="form-label">授权码</label>
-                <input id="licenseKey" class="form-control mb-3" type="text" />
+                <input id="licenseKey" class="form-control mb-3" type="text" placeholder="请输入授权码" />
                 <button id="loadLicense" class="btn btn-primary mb-3" type="button">查询授权信息</button>
-                <pre id="licenseResult" class="bg-light border rounded p-3 mb-0" style="min-height: 220px;"></pre>
+                <pre id="licenseResult" class="bg-light border rounded p-3 mb-0" style="min-height: 200px;"></pre>
             </div>
         </div>
     </div>
@@ -23,10 +46,59 @@
         <div class="card shadow-sm h-100">
             <div class="card-body">
                 <h2 class="h5">激活授权</h2>
-                <label class="form-label">请求体 JSON</label>
-                <textarea id="activatePayload" class="form-control mb-3" rows="7">{}</textarea>
+                <div class="mb-3">
+                    <label class="form-label">授权码</label>
+                    <input id="activateLicenseKey" class="form-control" type="text" placeholder="请输入授权码" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">硬件指纹</label>
+                    <div class="input-group">
+                        <input id="activateHardwareFingerprint" class="form-control" type="text" placeholder="点击右侧按钮获取" readonly />
+                        <button id="fetchFingerprint" class="btn btn-outline-secondary" type="button">获取</button>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">幂等键（自动生成）</label>
+                    <input id="activateIdempotencyKey" class="form-control" type="text" readonly />
+                </div>
                 <button id="activateLicense" class="btn btn-warning mb-3" type="button">执行激活</button>
-                <pre id="activateResult" class="bg-light border rounded p-3 mb-0" style="min-height: 160px;"></pre>
+                <pre id="activateResult" class="bg-light border rounded p-3 mb-0" style="min-height: 100px;"></pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header">
+        <h2 class="h5 mb-0">授权操作</h2>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">授权码</label>
+                <input id="operationLicenseKey" class="form-control" type="text" placeholder="请输入授权码" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">操作类型</label>
+                <select id="operationType" class="form-select">
+                    <option value="downgrade">降级（从 Active 改为 Expired）</option>
+                    <option value="lock">锁定（吊销授权）</option>
+                    <option value="restore">恢复（从 Revoked 恢复为 Active）</option>
+                    <option value="renew">续期（延长过期时间）</option>
+                    <option value="suspend">暂停（临时禁用但可恢复）</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">操作原因</label>
+                <input id="operationReason" class="form-control" type="text" placeholder="请输入操作原因（可选）" />
+            </div>
+            <div class="col-12">
+                <label class="form-label">额外参数（JSON）</label>
+                <textarea id="operationPayload" class="form-control mb-3" rows="3" placeholder='{"renewDays": 30} - 续期时使用'></textarea>
+            </div>
+            <div class="col-12">
+                <button id="executeOperation" class="btn btn-danger" type="button">执行操作</button>
+                <pre id="operationResult" class="bg-light border rounded p-3 mt-3 mb-0" style="min-height: 100px;"></pre>
             </div>
         </div>
     </div>
@@ -35,13 +107,113 @@
 @section Scripts {
     <script>
         (() => {
+            // Alert handling
+            const alertElement = document.getElementById("licenseAlert");
+            function setAlert(message, level) {
+                if (!message) {
+                    alertElement.className = "alert d-none";
+                    alertElement.textContent = "";
+                    return;
+                }
+                alertElement.className = `alert alert-${level}`;
+                alertElement.textContent = message;
+            }
+
+            // Server Status elements
+            const loadServerStatusButton = document.getElementById("loadServerStatus");
+            const serverStatusOutput = document.getElementById("serverStatusResult");
+
+            // Hardware Fingerprint elements
+            const loadFingerprintButton = document.getElementById("loadHardwareFingerprint");
+            const fingerprintOutput = document.getElementById("hardwareFingerprintResult");
+
+            // License Query elements
             const keyInput = document.getElementById("licenseKey");
             const loadButton = document.getElementById("loadLicense");
             const licenseOutput = document.getElementById("licenseResult");
-            const activatePayloadInput = document.getElementById("activatePayload");
+
+            // Activate elements
+            const activateKeyInput = document.getElementById("activateLicenseKey");
+            const activateFingerprintInput = document.getElementById("activateHardwareFingerprint");
+            const activateIdempotencyKeyInput = document.getElementById("activateIdempotencyKey");
+            const fetchFingerprintButton = document.getElementById("fetchFingerprint");
             const activateButton = document.getElementById("activateLicense");
             const activateOutput = document.getElementById("activateResult");
 
+            // Operation elements
+            const operationKeyInput = document.getElementById("operationLicenseKey");
+            const operationTypeSelect = document.getElementById("operationType");
+            const operationReasonInput = document.getElementById("operationReason");
+            const operationPayloadInput = document.getElementById("operationPayload");
+            const executeOperationButton = document.getElementById("executeOperation");
+            const operationOutput = document.getElementById("operationResult");
+
+            // Check authentication
+            function ensureAuth(outputElement) {
+                if (!window.InsightAuth) {
+                    outputElement.textContent = "登录组件未加载。";
+                    return false;
+                }
+                return true;
+            }
+
+            // Format and display JSON
+            function formatJson(text, outputElement, deleteFields = []) {
+                try {
+                    const json = JSON.parse(text);
+                    deleteFields.forEach(field => delete json[field]);
+                    outputElement.textContent = JSON.stringify(json, null, 2);
+                } catch {
+                    outputElement.textContent = text;
+                }
+            }
+
+            // Load Server Status
+            async function loadServerStatusAsync() {
+                if (!ensureAuth(serverStatusOutput)) return;
+                serverStatusOutput.textContent = "加载中...";
+                try {
+                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/licenses/server/status", {
+                        headers: { "Accept": "application/json" }
+                    });
+                    const text = await response.text();
+                    if (!response.ok) {
+                        serverStatusOutput.textContent = `错误: ${text}`;
+                        return;
+                    }
+                    formatJson(text, serverStatusOutput, ["hardwareProfileCount"]);
+                } catch (error) {
+                    serverStatusOutput.textContent = error instanceof Error ? error.message : String(error);
+                }
+            }
+
+            // Load Hardware Fingerprint
+            async function loadHardwareFingerprintAsync() {
+                if (!ensureAuth(fingerprintOutput)) return;
+                fingerprintOutput.textContent = "加载中...";
+                try {
+                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/licenses/server/hardware-fingerprint", {
+                        headers: { "Accept": "application/json" }
+                    });
+                    const text = await response.text();
+                    if (!response.ok) {
+                        fingerprintOutput.textContent = `错误: ${text}`;
+                        return;
+                    }
+                    // API 响应格式: { success: true, data: { fingerprint: "..." } }
+                    const payload = JSON.parse(text);
+                    const fingerprint = payload?.data?.fingerprint;
+                    if (fingerprint) {
+                        fingerprintOutput.textContent = JSON.stringify({ fingerprint: fingerprint }, null, 2);
+                    } else {
+                        fingerprintOutput.textContent = "未能获取到硬件指纹";
+                    }
+                } catch (error) {
+                    fingerprintOutput.textContent = error instanceof Error ? error.message : String(error);
+                }
+            }
+
+            // Load License
             async function loadLicenseAsync() {
                 const licenseKey = keyInput.value.trim();
                 if (licenseKey.length === 0) {
@@ -49,41 +221,86 @@
                     return;
                 }
 
-                if (!window.InsightAuth) {
-                    licenseOutput.textContent = "登录组件未加载。";
-                    return;
-                }
+                if (!ensureAuth(licenseOutput)) return;
 
                 licenseOutput.textContent = "加载中...";
                 try {
                     const response = await window.InsightAuth.fetchWithAuth(`/api/v1/licenses/${encodeURIComponent(licenseKey)}`, {
-                        headers: {
-                            "Accept": "application/json"
-                        }
+                        headers: { "Accept": "application/json" }
                     });
                     const text = await response.text();
-                    // Try to format JSON if possible
-                    try {
-                        const json = JSON.parse(text);
-                        // 移除硬件指纹字段后再显示
-                        delete json.hardwareFingerprint;
-                        licenseOutput.textContent = JSON.stringify(json, null, 2);
-                    } catch {
-                        licenseOutput.textContent = text;
+                    if (!response.ok) {
+                        licenseOutput.textContent = `错误: ${text}`;
+                        return;
                     }
+                    formatJson(text, licenseOutput, ["hardwareFingerprint"]);
                 } catch (error) {
                     licenseOutput.textContent = error instanceof Error ? error.message : String(error);
                 }
             }
 
+            // Generate UUID for idempotency key
+            function generateUuid() {
+                return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+                    const r = Math.random() * 16 | 0;
+                    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+                    return v.toString(16);
+                });
+            }
+
+            // Initialize idempotency key on page load
+            activateIdempotencyKeyInput.value = generateUuid();
+
+            // Fetch Hardware Fingerprint
+            async function fetchHardwareFingerprintAsync() {
+                if (!ensureAuth(activateFingerprintInput)) return;
+                activateFingerprintInput.value = "获取中...";
+                try {
+                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/licenses/server/hardware-fingerprint", {
+                        headers: { "Accept": "application/json" }
+                    });
+                    const text = await response.text();
+                    if (!response.ok) {
+                        activateFingerprintInput.value = "获取失败: " + text;
+                        return;
+                    }
+                    const payload = JSON.parse(text);
+                    // API 响应格式: { success: true, data: { fingerprint: "..." } }
+                    const fingerprint = payload?.data?.fingerprint || "";
+                    if (fingerprint) {
+                        activateFingerprintInput.value = fingerprint;
+                    } else {
+                        activateFingerprintInput.value = "未能获取到硬件指纹";
+                    }
+                } catch (error) {
+                    activateFingerprintInput.value = error instanceof Error ? error.message : String(error);
+                }
+            }
+
+            // Activate License
             async function activateAsync() {
-                if (!window.InsightAuth) {
-                    activateOutput.textContent = "登录组件未加载。";
+                const licenseKey = activateKeyInput.value.trim();
+                const hardwareFingerprint = activateFingerprintInput.value.trim();
+                const idempotencyKey = activateIdempotencyKeyInput.value.trim();
+
+                if (licenseKey.length === 0) {
+                    activateOutput.textContent = "请输入授权码。";
+                    return;
+                }
+                if (hardwareFingerprint.length === 0) {
+                    activateOutput.textContent = "请先获取硬件指纹。";
                     return;
                 }
 
+                if (!ensureAuth(activateOutput)) return;
+
+                const payload = {
+                    licenseKey: licenseKey,
+                    hardwareFingerprint: hardwareFingerprint,
+                    idempotencyKey: idempotencyKey
+                };
+
                 activateOutput.textContent = "提交中...";
-                const payload = activatePayloadInput.value.trim().length > 0 ? activatePayloadInput.value : "{}";
                 try {
                     const response = await window.InsightAuth.fetchWithAuth("/api/v1/licenses/activate", {
                         method: "POST",
@@ -91,19 +308,91 @@
                             "Content-Type": "application/json",
                             "Accept": "application/json"
                         },
-                        body: payload
+                        body: JSON.stringify(payload)
                     });
                     const text = await response.text();
-                    try {
-                        const json = JSON.parse(text);
-                        activateOutput.textContent = JSON.stringify(json, null, 2);
-                    } catch {
-                        activateOutput.textContent = text;
+                    if (!response.ok) {
+                        activateOutput.textContent = `错误: ${text}`;
+                        return;
                     }
+                    formatJson(text, activateOutput);
+                    setAlert("授权激活成功！", "success");
+                    // Generate new idempotency key for next use
+                    activateIdempotencyKeyInput.value = generateUuid();
                 } catch (error) {
                     activateOutput.textContent = error instanceof Error ? error.message : String(error);
+                    setAlert(`激活失败: ${error}`, "danger");
                 }
             }
+
+            // Execute License Operation
+            async function executeOperationAsync() {
+                const licenseKey = operationKeyInput.value.trim();
+                if (licenseKey.length === 0) {
+                    operationOutput.textContent = "请先输入授权码。";
+                    return;
+                }
+
+                const operation = operationTypeSelect.value;
+                const reason = operationReasonInput.value.trim();
+                let payload = {};
+
+                // Parse additional payload if provided
+                const extraPayload = operationPayloadInput.value.trim();
+                if (extraPayload.length > 0) {
+                    try {
+                        payload = JSON.parse(extraPayload);
+                    } catch {
+                        operationOutput.textContent = "额外参数 JSON 格式不正确。";
+                        return;
+                    }
+                }
+
+                // Add reason to payload
+                if (reason.length > 0) {
+                    payload.reason = reason;
+                }
+
+                if (!ensureAuth(operationOutput)) return;
+
+                operationOutput.textContent = "提交中...";
+                try {
+                    const response = await window.InsightAuth.fetchWithAuth(
+                        `/api/v1/licenses/${encodeURIComponent(licenseKey)}/${operation}`,
+                        {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json",
+                                "Accept": "application/json"
+                            },
+                            body: JSON.stringify(payload)
+                        }
+                    );
+                    const text = await response.text();
+                    if (!response.ok) {
+                        operationOutput.textContent = `错误: ${text}`;
+                        return;
+                    }
+                    formatJson(text, operationOutput);
+                    setAlert(`授权操作 "${operation}" 执行成功！`, "success");
+                } catch (error) {
+                    operationOutput.textContent = error instanceof Error ? error.message : String(error);
+                    setAlert(`授权操作失败: ${error}`, "danger");
+                }
+            }
+
+            // Event Listeners
+            loadServerStatusButton.addEventListener("click", () => {
+                loadServerStatusAsync().catch(error => {
+                    serverStatusOutput.textContent = error instanceof Error ? error.message : String(error);
+                });
+            });
+
+            loadFingerprintButton.addEventListener("click", () => {
+                loadHardwareFingerprintAsync().catch(error => {
+                    fingerprintOutput.textContent = error instanceof Error ? error.message : String(error);
+                });
+            });
 
             loadButton.addEventListener("click", () => {
                 loadLicenseAsync().catch(error => {
@@ -111,10 +400,38 @@
                 });
             });
 
+            fetchFingerprintButton.addEventListener("click", () => {
+                fetchHardwareFingerprintAsync().catch(error => {
+                    activateFingerprintInput.value = error instanceof Error ? error.message : String(error);
+                });
+            });
+
             activateButton.addEventListener("click", () => {
                 activateAsync().catch(error => {
                     activateOutput.textContent = error instanceof Error ? error.message : String(error);
                 });
+            });
+
+            executeOperationButton.addEventListener("click", () => {
+                executeOperationAsync().catch(error => {
+                    operationOutput.textContent = error instanceof Error ? error.message : String(error);
+                });
+            });
+
+            // Update placeholder based on operation type
+            operationTypeSelect.addEventListener("change", () => {
+                const operation = operationTypeSelect.value;
+                switch (operation) {
+                    case "renew":
+                        operationPayloadInput.placeholder = '{"renewDays": 30}';
+                        break;
+                    case "downgrade":
+                    case "lock":
+                    case "restore":
+                    case "suspend":
+                        operationPayloadInput.placeholder = '{}';
+                        break;
+                }
             });
         })();
     </script>

@@ -76,7 +76,7 @@ public class ActivateLicenseCommandHandlerTests
         var result = await ExecuteWithTransactionAsync(context, handler, command, CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
-        result.ErrorCode.Should().Be("LICENSE_HARDWARE_MISMATCH");
+        result.ErrorCode.Should().Be("LICENSE_SERVER_MISMATCH");
     }
 
     [Test]
@@ -100,7 +100,7 @@ public class ActivateLicenseCommandHandlerTests
         var result = await ExecuteWithTransactionAsync(context, handler, command, CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
-        result.ErrorCode.Should().Be("HARDWARE_FINGERPRINT_REQUIRED");
+        result.ErrorCode.Should().Be("SERVER_HARDWARE_FINGERPRINT_REQUIRED");
     }
 
     [Test]
@@ -124,7 +124,7 @@ public class ActivateLicenseCommandHandlerTests
         var result = await ExecuteWithTransactionAsync(context, handler, command, CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
-        result.ErrorCode.Should().Be("HARDWARE_FINGERPRINT_INVALID");
+        result.ErrorCode.Should().Be("SERVER_HARDWARE_FINGERPRINT_INVALID");
     }
 
     [Test]

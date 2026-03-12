@@ -6,7 +6,7 @@ namespace Insight.Application.Models;
 public class ServerHardwareSnapshot
 {
     /// <summary>
-    /// 获取或设置服务器硬件指纹（SHA256 哈希的 6 字符十六进制表示），例如 "A1B2C3"。
+    /// 获取或设置服务器硬件指纹（SHA256 哈希的 16 字符十六进制表示），例如 "A1B2C3D4E5F60718"。
     /// </summary>
     public string? Fingerprint { get; set; }
 

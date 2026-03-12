@@ -62,18 +62,18 @@ public class WindowsServerHardwareDetector : IServerHardwareDetector
     }
 
     /// <summary>
-    /// 计算服务器硬件指纹（SHA256 哈希的 6 字符十六进制表示）。
+    /// 计算服务器硬件指纹（SHA256 哈希的 16 字符十六进制表示）。
     /// </summary>
     /// <param name="snapshot">硬件状态快照</param>
-    /// <returns>6 字符硬件指纹</returns>
+    /// <returns>16 字符硬件指纹</returns>
     private string ComputeServerFingerprint(ServerHardwareSnapshot snapshot)
     {
         var combinedHash = snapshot.GetCombinedHash();
         using (var sha256 = SHA256.Create())
         {
             var hashBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(combinedHash));
-            // 取前 3 字节（6 个十六进制字符）
-            var fingerprint = BitConverter.ToString(hashBytes, 0, 3).Replace("-", "").ToUpperInvariant();
+            // 取前 8 字节（16 个十六进制字符）
+            var fingerprint = BitConverter.ToString(hashBytes, 0, 8).Replace("-", "").ToUpperInvariant();
             return fingerprint;
         }
     }
