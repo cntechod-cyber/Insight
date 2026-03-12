@@ -56,7 +56,8 @@ public sealed class HeaderAuthenticationHandler : AuthenticationHandler<HeaderAu
             return AuthenticateResult.NoResult();
         }
 
-        if (!Request.Headers.TryGetValue(Options.ApiKeyHeaderName, out var incomingApiKey))
+        if (!Request.Headers.TryGetValue(Options.ApiKeyHeaderName, out var incomingApiKey)
+            || string.IsNullOrWhiteSpace(incomingApiKey.ToString()))
         {
             return AuthenticateResult.NoResult();
         }

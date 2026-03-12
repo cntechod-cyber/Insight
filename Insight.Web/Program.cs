@@ -18,7 +18,7 @@ using Insight.Web.Services.Options;
 using Insight.Web.Services.Security;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using OpenTelemetry.Exporter;
@@ -168,6 +168,9 @@ builder.Services.AddScoped<IClientIpAccessor, HttpClientIpAccessor>();
 builder.Services.AddSingleton<IUserSessionNotificationHub, UserSessionNotificationHub>();
 // 绑定 HTTP 头认证选项
 builder.Services.Configure<HeaderAuthenticationOptions>(builder.Configuration.GetSection(HeaderAuthenticationOptions.SectionName));
+builder.Services.Configure<HeaderAuthenticationOptions>(
+    HeaderAuthenticationOptions.SchemeName,
+    builder.Configuration.GetSection(HeaderAuthenticationOptions.SectionName));
 builder.Services.Configure<AuthSecurityOptions>(builder.Configuration.GetSection("AuthSecurity"));
 builder.Services.Configure<SsoOptions>(builder.Configuration.GetSection("Sso"));
 builder.Services.AddSingleton<StartupSecurityConfigurationValidator>();
@@ -210,68 +213,31 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-    static string? TryResolveConfigurationPath(object provider)
+    var headerAuthOptions = scope.ServiceProvider
+        .GetRequiredService<IOptionsMonitor<HeaderAuthenticationOptions>>()
+        .Get(HeaderAuthenticationOptions.SchemeName);
+    logger.LogInformation(
+        "认证配置加载结果: ApiKeyConfigured={ApiKeyConfigured}, ApiKeyHeaderName={ApiKeyHeaderName}, UserIdHeaderName={UserIdHeaderName}, UserRolesHeaderName={UserRolesHeaderName}, SessionTokenHeaderName={SessionTokenHeaderName}",
+        !string.IsNullOrWhiteSpace(headerAuthOptions.ApiKey),
+        headerAuthOptions.ApiKeyHeaderName,
+        headerAuthOptions.UserIdHeaderName,
+        headerAuthOptions.UserRolesHeaderName,
+        headerAuthOptions.SessionTokenHeaderName);
+    var readinessCheck = new StartupReadinessHealthCheck(
+        scope.ServiceProvider.GetRequiredService<IConfiguration>(),
+        scope.ServiceProvider.GetRequiredService<IOptions<HeaderAuthenticationOptions>>(),
+        dbContext,
+        null,
+        scope.ServiceProvider,
+        scope.ServiceProvider.GetRequiredService<ApiVersioningOptions>());
+    HealthCheckResult readinessResult = await readinessCheck.CheckHealthAsync(new HealthCheckContext());
+    if (readinessResult.Status == HealthStatus.Healthy)
     {
-        var sourceProperty = provider.GetType().GetProperty("Source");
-        if (sourceProperty == null)
-        {
-            return null;
-        }
-
-        object? source = sourceProperty.GetValue(provider);
-        if (source == null)
-        {
-            return null;
-        }
-
-        var pathProperty = source.GetType().GetProperty("Path");
-        return pathProperty?.GetValue(source)?.ToString();
+        logger.LogInformation("配置合规检查通过");
     }
-    if (builder.Configuration is IConfigurationRoot configurationRoot)
+    else
     {
-        string[] configurationProviders = configurationRoot.Providers
-            .Select(provider =>
-            {
-                string? providerPath = TryResolveConfigurationPath(provider);
-                if (!string.IsNullOrWhiteSpace(providerPath))
-                {
-                    return providerPath;
-                }
-
-                return provider.ToString() ?? provider.GetType().FullName ?? "unknown";
-            })
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-        if (configurationProviders.Length > 0)
-        {
-            logger.LogInformation("配置文件来源: {Providers}", string.Join(", ", configurationProviders));
-        }
-
-        HashSet<string> sensitiveKeywords = new(StringComparer.OrdinalIgnoreCase)
-        {
-            "api_key",
-            "secret",
-            "password",
-            "token",
-            "connectionstring",
-            "connection_string"
-        };
-        KeyValuePair<string, string?>[] configurationValues = configurationRoot
-            .AsEnumerable()
-            .Where(item => !string.IsNullOrWhiteSpace(item.Key))
-            .Select(item =>
-            {
-                string key = item.Key;
-                string? value = item.Value;
-                bool isSensitive = sensitiveKeywords.Any(keyword => key.Contains(keyword, StringComparison.OrdinalIgnoreCase));
-                return isSensitive ? new KeyValuePair<string, string?>(key, "***") : item;
-            })
-            .ToArray();
-        if (configurationValues.Length > 0)
-        {
-            string configPayload = string.Join("; ", configurationValues.Select(item => $"{item.Key}={item.Value}"));
-            logger.LogInformation("配置内容: {Configuration}", configPayload);
-        }
+        logger.LogWarning("配置合规检查失败: {Description}", readinessResult.Description);
     }
     var startupSecurityConfigurationValidator = scope.ServiceProvider.GetRequiredService<StartupSecurityConfigurationValidator>();
     var rolePermissionSeedInitializer = scope.ServiceProvider.GetRequiredService<RolePermissionSeedInitializer>();
