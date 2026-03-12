@@ -213,16 +213,6 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-    var headerAuthOptions = scope.ServiceProvider
-        .GetRequiredService<IOptionsMonitor<HeaderAuthenticationOptions>>()
-        .Get(HeaderAuthenticationOptions.SchemeName);
-    logger.LogInformation(
-        "认证配置加载结果: ApiKeyConfigured={ApiKeyConfigured}, ApiKeyHeaderName={ApiKeyHeaderName}, UserIdHeaderName={UserIdHeaderName}, UserRolesHeaderName={UserRolesHeaderName}, SessionTokenHeaderName={SessionTokenHeaderName}",
-        !string.IsNullOrWhiteSpace(headerAuthOptions.ApiKey),
-        headerAuthOptions.ApiKeyHeaderName,
-        headerAuthOptions.UserIdHeaderName,
-        headerAuthOptions.UserRolesHeaderName,
-        headerAuthOptions.SessionTokenHeaderName);
     var readinessCheck = new StartupReadinessHealthCheck(
         scope.ServiceProvider.GetRequiredService<IConfiguration>(),
         scope.ServiceProvider.GetRequiredService<IOptions<HeaderAuthenticationOptions>>(),
