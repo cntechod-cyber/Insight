@@ -7,7 +7,7 @@ using Insight.Web.Extensions;
 using Insight.Web.Models;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Insight.Web.Controllers;
+namespace Insight.Web.Controllers.Api;
 
 /// <summary>
 /// 角色管理控制器，提供角色的增删改查接口。

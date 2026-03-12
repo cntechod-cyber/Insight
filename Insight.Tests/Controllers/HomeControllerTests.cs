@@ -1,5 +1,5 @@
 using FluentAssertions;
-using Insight.Web.Controllers;
+using Insight.Web.Controllers.Pages;
 using Insight.Web.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

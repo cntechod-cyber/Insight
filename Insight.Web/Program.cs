@@ -180,7 +180,7 @@ builder.Services
     .AddScheme<HeaderAuthenticationOptions, HeaderAuthenticationHandler>(HeaderAuthenticationOptions.SchemeName, _ => { });
 builder.Services.AddAuthorization();
 // 添加应用服务
-builder.Services.AddApplicationServices(typeof(ICommandBus).Assembly, typeof(AppDbContext).Assembly, typeof(Insight.Web.Controllers.AuthController).Assembly);
+builder.Services.AddApplicationServices(typeof(ICommandBus).Assembly, typeof(AppDbContext).Assembly, typeof(Insight.Web.Controllers.Api.AuthController).Assembly);
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddHostedService<OperationalAlertingWorker>();
 // 添加管道行为服务

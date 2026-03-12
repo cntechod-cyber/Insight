@@ -6,7 +6,7 @@ using Insight.Application.Modules.RoleManagement.Queries;
 using Insight.Shared.Pagination.Interfaces;
 using Insight.Shared.Pagination.Models;
 using Insight.Shared.Results.Models;
-using Insight.Web.Controllers;
+using Insight.Web.Controllers.Api;
 using Insight.Web.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

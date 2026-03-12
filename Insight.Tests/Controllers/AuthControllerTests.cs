@@ -16,7 +16,7 @@ using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Events;
 using Insight.Application.Modules.Auth.Models;
 using Insight.Shared.Results.Models;
-using Insight.Web.Controllers;
+using Insight.Web.Controllers.Api;
 using Insight.Web.Models;
 using Insight.Web.Services.Notifications.Interfaces;
 

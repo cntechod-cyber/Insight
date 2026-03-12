@@ -6,7 +6,7 @@ using Insight.Web.Extensions;
 using Insight.Web.Models;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Insight.Web.Controllers;
+namespace Insight.Web.Controllers.Api;
 
 [ApiController]
 [ApiExplorerSettings(GroupName = "v1")]

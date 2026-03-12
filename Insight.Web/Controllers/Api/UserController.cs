@@ -9,7 +9,7 @@ using System.Security;
 using System.Text;
 using System.Xml.Linq;
 
-namespace Insight.Web.Controllers;
+namespace Insight.Web.Controllers.Api;
 
 /// <summary>
 /// 用户管理 API 控制器。

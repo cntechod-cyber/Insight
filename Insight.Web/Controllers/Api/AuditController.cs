@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security;
 using System.Text;
 
-namespace Insight.Web.Controllers;
+namespace Insight.Web.Controllers.Api;
 
 [ApiController]
 [ApiExplorerSettings(GroupName = "v1")]

@@ -7,7 +7,7 @@ using Insight.Web.Services.Notifications.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using System.Text.Json;
 
-namespace Insight.Web.Controllers;
+namespace Insight.Web.Controllers.Api;
 
 [ApiController]
 [ApiExplorerSettings(GroupName = "v1")]

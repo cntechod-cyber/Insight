@@ -4,7 +4,7 @@ using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Queries;
 using Insight.Shared.Results.Models;
-using Insight.Web.Controllers;
+using Insight.Web.Controllers.Api;
 using Insight.Web.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

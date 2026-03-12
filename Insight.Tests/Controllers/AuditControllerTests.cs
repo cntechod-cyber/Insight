@@ -5,7 +5,7 @@ using Insight.Application.Modules.AuditManagement.Queries;
 using Insight.Shared.Pagination.Interfaces;
 using Insight.Shared.Pagination.Models;
 using Insight.Shared.Results.Models;
-using Insight.Web.Controllers;
+using Insight.Web.Controllers.Api;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;

@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Insight.Shared.Results.Models;
-using Insight.Web.Controllers;
+using Insight.Web.Controllers.Pages;
 using Insight.Web.Extensions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

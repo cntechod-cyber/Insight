@@ -2,7 +2,7 @@ using Insight.Web.Models;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 
-namespace Insight.Web.Controllers;
+namespace Insight.Web.Controllers.Pages;
 
 /// <summary>
 /// 首页控制器。

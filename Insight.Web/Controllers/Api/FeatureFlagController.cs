@@ -4,7 +4,7 @@ using Insight.Application.Queries;
 using Insight.Web.Extensions;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Insight.Web.Controllers;
+namespace Insight.Web.Controllers.Api;
 
 /// <summary>
 /// 功能开关 API 控制器。
