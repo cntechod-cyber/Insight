@@ -1,0 +1,143 @@
+@using System.Text.Json
+@inject IConfiguration Configuration
+@{
+    ViewData["Title"] = "登录";
+    string apiKey = Configuration["Authentication:ApiKey"] ?? string.Empty;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h1 class="h4 mb-3">账号登录</h1>
+                <div id="loginAlert" class="alert d-none" role="alert"></div>
+                <div class="mb-3">
+                    <label class="form-label">账号</label>
+                    <input id="loginUserId" class="form-control" type="text" value = "admin" autocomplete="username" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">密码</label>
+                    <input id="loginPassword" class="form-control" type="password" value = "Admin@2026" autocomplete="current-password" />
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <label class="form-label mb-0">验证码</label>
+                        <button id="requestChallenge" class="btn btn-outline-secondary btn-sm" type="button">获取验证码</button>
+                    </div>
+                    <div class="input-group mt-2">
+                        <input id="captchaCode" class="form-control" type="text" placeholder="输入验证码" />
+                        <span class="input-group-text" id="captchaHint">未获取</span>
+                    </div>
+                    <input id="captchaToken" type="hidden" />
+                </div>
+                <div class="d-grid">
+                    <button id="loginButton" class="btn btn-primary" type="button">登录</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const apiKey = @Html.Raw(JsonSerializer.Serialize(apiKey));
+            const alertElement = document.getElementById("loginAlert");
+            const userIdInput = document.getElementById("loginUserId");
+            const passwordInput = document.getElementById("loginPassword");
+            const captchaCodeInput = document.getElementById("captchaCode");
+            const captchaTokenInput = document.getElementById("captchaToken");
+            const captchaHint = document.getElementById("captchaHint");
+            const requestChallengeButton = document.getElementById("requestChallenge");
+            const loginButton = document.getElementById("loginButton");
+
+            function setAlert(message, level) {
+                if (!message) {
+                    alertElement.className = "alert d-none";
+                    alertElement.textContent = "";
+                    return;
+                }
+                alertElement.className = `alert alert-${level}`;
+                alertElement.textContent = message;
+            }
+
+            async function sendApiAsync(url, payload) {
+                const response = await fetch(url, {
+                    method: "POST",
+                    headers: {
+                        "Accept": "application/json",
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    throw new Error(data.error?.message ?? `请求失败：${response.status}`);
+                }
+                return data.data;
+            }
+
+            requestChallengeButton.addEventListener("click", () => {
+                const userId = userIdInput.value.trim();
+                if (!userId) {
+                    setAlert("请输入账号。", "warning");
+                    return;
+                }
+                setAlert("", "info");
+                sendApiAsync("/api/v1/auth/login/challenge", { userId })
+                    .then(result => {
+                        captchaTokenInput.value = result.token;
+                        captchaCodeInput.value = result.code;
+                        captchaHint.textContent = `有效期至 ${new Date(result.expiresAtUtc).toLocaleTimeString()}`;
+                        setAlert("验证码已生成，请完成登录。", "success");
+                    })
+                    .catch(error => {
+                        setAlert(error instanceof Error ? error.message : String(error), "danger");
+                    });
+            });
+
+            loginButton.addEventListener("click", () => {
+                const userId = userIdInput.value.trim();
+                const password = passwordInput.value;
+                const captchaToken = captchaTokenInput.value.trim();
+                const captchaCode = captchaCodeInput.value.trim();
+                if (!userId || !password) {
+                    setAlert("账号和密码不能为空。", "warning");
+                    return;
+                }
+                const payload = {
+                    userId,
+                    password,
+                    captchaToken: captchaToken || null,
+                    captchaCode: captchaCode || null
+                };
+                setAlert("", "info");
+                sendApiAsync("/api/v1/auth/login", payload)
+                    .then(result => {
+                        if (!window.InsightAuth) {
+                            throw new Error("登录组件未加载。");
+                        }
+                        window.InsightAuth.setSession({
+                            userId: result.userId,
+                            roles: result.roles,
+                            token: result.token,
+                            expiresAtUtc: result.expiresAtUtc,
+                            permissionVersion: result.sessionVersion,
+                            apiKey: apiKey
+                        });
+                        window.location.href = "/";
+                    })
+                    .catch(error => {
+                        setAlert(error instanceof Error ? error.message : String(error), "danger");
+                    });
+            });
+
+            if (window.InsightAuth?.getSession()?.token) {
+                setAlert("已登录，正在跳转主页。", "success");
+                setTimeout(() => {
+                    window.location.href = "/";
+                }, 800);
+            }
+        })();
+    </script>
+}

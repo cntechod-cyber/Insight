@@ -4,26 +4,106 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">角色管理</h1>
-    <a class="btn btn-outline-secondary" href="/swagger/index.html" target="_blank" rel="noopener">打开 API 文档</a>
+    <button id="openCreateRoleModal" class="btn btn-primary" type="button">新增角色</button>
+</div>
+
+<div id="roleAlert" class="alert d-none" role="alert"></div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <div class="row g-2">
+            <div class="col-md-4">
+                <label class="form-label">关键字</label>
+                <input id="keyword" class="form-control" type="text" placeholder="角色名称/描述" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">状态</label>
+                <select id="statusFilter" class="form-select">
+                    <option value="">全部</option>
+                    <option value="Active">启用</option>
+                    <option value="Disabled">禁用</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">每页</label>
+                <select id="pageSize" class="form-select">
+                    <option value="10">10</option>
+                    <option value="20" selected>20</option>
+                    <option value="50">50</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-grid align-items-end">
+                <button id="reloadRoles" class="btn btn-outline-primary" type="button">查询</button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <div class="card shadow-sm">
-    <div class="card-body">
-        <div class="row g-2 align-items-end">
-            <div class="col-md-4">
-                <label class="form-label">页码</label>
-                <input id="pageNumber" class="form-control" type="number" value="1" min="1" />
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">每页数量</label>
-                <input id="pageSize" class="form-control" type="number" value="20" min="1" max="100" />
-            </div>
-            <div class="col-md-4">
-                <button id="loadRoles" class="btn btn-primary w-100" type="button">加载角色列表</button>
-            </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>角色名称</th>
+                    <th>描述</th>
+                    <th>数据范围</th>
+                    <th>状态</th>
+                    <th>创建时间</th>
+                    <th class="text-end">操作</th>
+                </tr>
+            </thead>
+            <tbody id="rolesTableBody">
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">加载中...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="card-body border-top d-flex justify-content-between align-items-center">
+        <span id="pageSummary" class="text-muted small"></span>
+        <div class="btn-group">
+            <button id="prevPage" class="btn btn-outline-secondary btn-sm" type="button">上一页</button>
+            <button id="nextPage" class="btn btn-outline-secondary btn-sm" type="button">下一页</button>
         </div>
-        <div class="mt-3">
-            <pre id="rolesResult" class="bg-light border rounded p-3 mb-0" style="min-height: 320px;"></pre>
+    </div>
+</div>
+
+<div class="modal fade" id="roleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="roleModalTitle" class="modal-title h5 mb-0">新增角色</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <input id="originalRoleName" type="hidden" />
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">角色名称</label>
+                        <input id="roleName" class="form-control" type="text" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">新角色名称（编辑时可改名）</label>
+                        <input id="newRoleName" class="form-control" type="text" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">数据范围</label>
+                        <select id="dataScope" class="form-select">
+                            <option value="Self">仅自己</option>
+                            <option value="Department">本部门</option>
+                            <option value="All">全部</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">描述</label>
+                        <input id="description" class="form-control" type="text" />
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">取消</button>
+                <button id="saveRole" class="btn btn-primary" type="button">保存</button>
+            </div>
         </div>
     </div>
 </div>
@@ -31,30 +111,300 @@
 @section Scripts {
     <script>
         (() => {
-            const button = document.getElementById("loadRoles");
-            const output = document.getElementById("rolesResult");
-            const pageNumberInput = document.getElementById("pageNumber");
-            const pageSizeInput = document.getElementById("pageSize");
+            const state = {
+                page: 1,
+                totalPages: 1,
+                roles: []
+            };
 
-            async function loadRolesAsync() {
-                const pageNumber = Math.max(1, Number(pageNumberInput.value || 1));
-                const pageSize = Math.max(1, Number(pageSizeInput.value || 20));
-                const url = `/api/v1/roles?pageNumber=${pageNumber}&pageSize=${pageSize}`;
-                output.textContent = "加载中...";
+            const alertElement = document.getElementById("roleAlert");
+            const keywordInput = document.getElementById("keyword");
+            const statusFilter = document.getElementById("statusFilter");
+            const pageSizeSelect = document.getElementById("pageSize");
+            const reloadButton = document.getElementById("reloadRoles");
+            const createButton = document.getElementById("openCreateRoleModal");
+            const tableBody = document.getElementById("rolesTableBody");
+            const pageSummary = document.getElementById("pageSummary");
+            const prevPageButton = document.getElementById("prevPage");
+            const nextPageButton = document.getElementById("nextPage");
+            const modalElement = document.getElementById("roleModal");
+            const roleModal = new bootstrap.Modal(modalElement);
+            const roleModalTitle = document.getElementById("roleModalTitle");
+            const saveButton = document.getElementById("saveRole");
+            const originalRoleNameInput = document.getElementById("originalRoleName");
+            const roleNameInput = document.getElementById("roleName");
+            const newRoleNameInput = document.getElementById("newRoleName");
+            const dataScopeSelect = document.getElementById("dataScope");
+            const descriptionInput = document.getElementById("description");
 
-                const response = await fetch(url, {
-                    headers: {
-                        "Accept": "application/json"
-                    }
-                });
-                const text = await response.text();
-                output.textContent = text;
+            function setAlert(message, level) {
+                if (!message) {
+                    alertElement.className = "alert d-none";
+                    alertElement.textContent = "";
+                    return;
+                }
+                alertElement.className = `alert alert-${level}`;
+                alertElement.textContent = message;
             }
 
-            button.addEventListener("click", () => {
-                loadRolesAsync().catch(error => {
-                    output.textContent = error instanceof Error ? error.message : String(error);
+            function renderError(message) {
+                tableBody.innerHTML = `<tr><td colspan='6' class='text-center text-muted py-4'>${message}</td></tr>`;
+                pageSummary.textContent = "";
+            }
+
+            function ensureSession() {
+                const session = window.InsightAuth?.getSession();
+                if (!session?.token) {
+                    const message = "请先登录后再加载数据。";
+                    setAlert(message, "warning");
+                    renderError(message);
+                    return false;
+                }
+                return true;
+            }
+
+            async function sendApiAsync(url, options) {
+                const response = await fetch(url, {
+                    headers: {
+                        "Accept": "application/json",
+                        "Content-Type": "application/json"
+                    },
+                    ...options
                 });
+                const payload = await response.json();
+                if (!response.ok || !payload.success) {
+                    throw new Error(payload.error?.message ?? `请求失败：${response.status}`);
+                }
+                return payload.data;
+            }
+
+            async function loadRolesAsync() {
+                if (!ensureSession()) {
+                    return;
+                }
+                const pageSize = Math.max(1, Number(pageSizeSelect.value || 20));
+                const query = new URLSearchParams();
+                query.set("activeOnly", "false");
+                query.set("page", String(state.page));
+                query.set("pageSize", String(pageSize));
+
+                const keyword = keywordInput.value.trim();
+                const status = statusFilter.value;
+                if (keyword) {
+                    query.set("keyword", keyword);
+                }
+                if (status) {
+                    query.set("status", status);
+                }
+
+                const data = await sendApiAsync(`/api/v1/roles?${query.toString()}`, {
+                    method: "GET"
+                });
+                state.roles = Array.isArray(data?.items) ? data.items : [];
+                state.totalPages = Math.max(1, Number(data?.totalPages || 1));
+                renderTable(data?.totalCount || state.roles.length);
+            }
+
+            function renderTable(totalCount) {
+                if (state.roles.length === 0) {
+                    tableBody.innerHTML = "<tr><td colspan='6' class='text-center text-muted py-4'>暂无数据</td></tr>";
+                } else {
+                    tableBody.innerHTML = state.roles.map(item => {
+                        const createdAt = item.createdAtUtc ? new Date(item.createdAtUtc).toLocaleString() : "-";
+                        const statusBadge = item.status === "Active"
+                            ? "<span class='badge text-bg-success'>启用</span>"
+                            : "<span class='badge text-bg-secondary'>禁用</span>";
+                        const encodedRoleName = encodeURIComponent(item.roleName);
+                        return `<tr>
+                            <td>${item.roleName}</td>
+                            <td>${item.description ?? "-"}</td>
+                            <td>${item.dataScope ?? "-"}</td>
+                            <td>${statusBadge}</td>
+                            <td>${createdAt}</td>
+                            <td class='text-end'>
+                                <div class='btn-group btn-group-sm'>
+                                    <button class='btn btn-outline-primary' data-action='edit' data-role-name='${encodedRoleName}'>编辑</button>
+                                    <button class='btn btn-outline-success' data-action='enable' data-role-name='${encodedRoleName}'>启用</button>
+                                    <button class='btn btn-outline-warning' data-action='disable' data-role-name='${encodedRoleName}'>禁用</button>
+                                    <button class='btn btn-outline-danger' data-action='delete' data-role-name='${encodedRoleName}'>删除</button>
+                                </div>
+                            </td>
+                        </tr>`;
+                    }).join("");
+                }
+
+                pageSummary.textContent = `第 ${state.page} / ${state.totalPages} 页，共 ${totalCount} 条`;
+                prevPageButton.disabled = state.page <= 1;
+                nextPageButton.disabled = state.page >= state.totalPages;
+            }
+
+            function openCreateModal() {
+                roleModalTitle.textContent = "新增角色";
+                originalRoleNameInput.value = "";
+                roleNameInput.value = "";
+                roleNameInput.disabled = false;
+                newRoleNameInput.value = "";
+                descriptionInput.value = "";
+                dataScopeSelect.value = "Department";
+                roleModal.show();
+            }
+
+            function openEditModal(roleName) {
+                const role = state.roles.find(item => item.roleName === roleName);
+                if (!role) {
+                    return;
+                }
+
+                roleModalTitle.textContent = "编辑角色";
+                originalRoleNameInput.value = role.roleName;
+                roleNameInput.value = role.roleName;
+                roleNameInput.disabled = true;
+                newRoleNameInput.value = role.roleName;
+                descriptionInput.value = role.description ?? "";
+                dataScopeSelect.value = role.dataScope ?? "Department";
+                roleModal.show();
+            }
+
+            async function saveRoleAsync() {
+                const originalRoleName = originalRoleNameInput.value.trim();
+                const isCreate = originalRoleName.length === 0;
+                const roleName = roleNameInput.value.trim();
+                const newRoleName = newRoleNameInput.value.trim();
+                const dataScope = dataScopeSelect.value;
+                const description = descriptionInput.value.trim();
+                if (!roleName) {
+                    setAlert("角色名称不能为空。", "warning");
+                    return;
+                }
+
+                if (isCreate) {
+                    await sendApiAsync("/api/v1/roles", {
+                        method: "POST",
+                        body: JSON.stringify({
+                            roleName: roleName,
+                            description: description || null,
+                            dataScope: dataScope
+                        })
+                    });
+                    setAlert("角色创建成功。", "success");
+                } else {
+                    await sendApiAsync(`/api/v1/roles/${encodeURIComponent(originalRoleName)}`, {
+                        method: "PUT",
+                        body: JSON.stringify({
+                            newRoleName: newRoleName && newRoleName !== originalRoleName ? newRoleName : null,
+                            description: description || null,
+                            dataScope: dataScope
+                        })
+                    });
+                    setAlert("角色更新成功。", "success");
+                }
+
+                roleModal.hide();
+                await loadRolesAsync();
+            }
+
+            async function doRoleActionAsync(roleName, action) {
+                if (action === "enable" || action === "disable") {
+                    await sendApiAsync(`/api/v1/roles/${encodeURIComponent(roleName)}/${action}`, {
+                        method: "POST",
+                        body: JSON.stringify({})
+                    });
+                    setAlert(`角色 ${roleName} 已${action === "enable" ? "启用" : "禁用"}。`, "success");
+                    await loadRolesAsync();
+                    return;
+                }
+
+                if (action === "delete") {
+                    await sendApiAsync(`/api/v1/roles/${encodeURIComponent(roleName)}`, {
+                        method: "DELETE",
+                        body: JSON.stringify({})
+                    });
+                    setAlert(`角色 ${roleName} 已删除。`, "success");
+                    await loadRolesAsync();
+                }
+            }
+
+            reloadButton.addEventListener("click", () => {
+                state.page = 1;
+                loadRolesAsync().catch(error => {
+                    const message = error instanceof Error ? error.message : String(error);
+                    setAlert(message, "danger");
+                    renderError(message);
+                });
+            });
+
+            pageSizeSelect.addEventListener("change", () => {
+                state.page = 1;
+                loadRolesAsync().catch(error => {
+                    const message = error instanceof Error ? error.message : String(error);
+                    setAlert(message, "danger");
+                    renderError(message);
+                });
+            });
+
+            createButton.addEventListener("click", openCreateModal);
+
+            saveButton.addEventListener("click", () => {
+                saveRoleAsync().catch(error => {
+                    setAlert(error instanceof Error ? error.message : String(error), "danger");
+                });
+            });
+
+            prevPageButton.addEventListener("click", () => {
+                if (state.page > 1) {
+                    state.page--;
+                    loadRolesAsync().catch(error => {
+                        const message = error instanceof Error ? error.message : String(error);
+                        setAlert(message, "danger");
+                        renderError(message);
+                    });
+                }
+            });
+
+            nextPageButton.addEventListener("click", () => {
+                if (state.page < state.totalPages) {
+                    state.page++;
+                    loadRolesAsync().catch(error => {
+                        const message = error instanceof Error ? error.message : String(error);
+                        setAlert(message, "danger");
+                        renderError(message);
+                    });
+                }
+            });
+
+            tableBody.addEventListener("click", event => {
+                const target = event.target;
+                if (!(target instanceof HTMLElement)) {
+                    return;
+                }
+
+                const action = target.getAttribute("data-action");
+                const roleName = target.getAttribute("data-role-name");
+                if (!action || !roleName) {
+                    return;
+                }
+
+                const decodedRoleName = decodeURIComponent(roleName);
+                if (action === "edit") {
+                    openEditModal(decodedRoleName);
+                    return;
+                }
+
+                if (action === "delete") {
+                    if (!window.confirm(`确认删除角色 ${decodedRoleName} 吗？`)) {
+                        return;
+                    }
+                }
+
+                doRoleActionAsync(decodedRoleName, action).catch(error => {
+                    setAlert(error instanceof Error ? error.message : String(error), "danger");
+                });
+            });
+
+            loadRolesAsync().catch(error => {
+                const message = error instanceof Error ? error.message : String(error);
+                setAlert(message, "danger");
+                renderError(message);
             });
         })();
     </script>

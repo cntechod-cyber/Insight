@@ -76,6 +76,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IUserPermissionSessionVersionStore, UserPermissionSessionVersionStore>();
         services.AddSingleton<IRolePermissionSeedStatusStore, RolePermissionSeedStatusStore>();
         services.AddScoped<RolePermissionSeedInitializer>();
+        services.AddScoped<UserIdentitySeedInitializer>();
         services.AddSingleton<IFailureCounter, InMemoryFailureCounter>();
         services.AddSingleton<InMemoryDistributedLock>();
         if (string.Equals(cachingProviderSettings.Provider, "Redis", StringComparison.OrdinalIgnoreCase) &&

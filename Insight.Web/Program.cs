@@ -211,6 +211,7 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
     var startupSecurityConfigurationValidator = scope.ServiceProvider.GetRequiredService<StartupSecurityConfigurationValidator>();
     var rolePermissionSeedInitializer = scope.ServiceProvider.GetRequiredService<RolePermissionSeedInitializer>();
+    var userIdentitySeedInitializer = scope.ServiceProvider.GetRequiredService<UserIdentitySeedInitializer>();
     var rolePermissionSeedStatusStore = scope.ServiceProvider.GetRequiredService<IRolePermissionSeedStatusStore>();
     startupSecurityConfigurationValidator.Validate();
     string[] pendingMigrations = Array.Empty<string>();
@@ -237,6 +238,7 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
     if (!pendingMigrations.Any())
     {
         await rolePermissionSeedInitializer.SeedAsync();
+        await userIdentitySeedInitializer.SeedAsync();
     }
     else
     {

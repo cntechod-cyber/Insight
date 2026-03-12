@@ -4,26 +4,117 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">权限管理</h1>
-    <a class="btn btn-outline-secondary" href="/swagger/index.html" target="_blank" rel="noopener">打开 API 文档</a>
+    <button id="openResourceModal" class="btn btn-primary" type="button">新增权限资源</button>
+</div>
+
+<div id="permissionAlert" class="alert d-none" role="alert"></div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">角色</label>
+                <select id="roleSelect" class="form-select"></select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">关键字</label>
+                <input id="keyword" class="form-control" type="text" placeholder="权限名称/描述/模块" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">每页</label>
+                <select id="pageSize" class="form-select">
+                    <option value="10">10</option>
+                    <option value="20" selected>20</option>
+                    <option value="50">50</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-grid">
+                <button id="reloadPermissions" class="btn btn-outline-primary" type="button">刷新</button>
+            </div>
+            <div class="col-md-2 d-grid">
+                <button id="savePermissions" class="btn btn-primary" type="button">保存角色权限</button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <div class="card shadow-sm">
-    <div class="card-body">
-        <div class="row g-2 align-items-end">
-            <div class="col-md-4">
-                <label class="form-label">资源编码</label>
-                <input id="resourceCode" class="form-control" type="text" placeholder="可选，例如: user.management" />
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">操作编码</label>
-                <input id="actionCode" class="form-control" type="text" placeholder="可选，例如: read" />
-            </div>
-            <div class="col-md-4">
-                <button id="loadPermissions" class="btn btn-primary w-100" type="button">加载权限列表</button>
-            </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:64px;">
+                        <input id="checkAll" class="form-check-input" type="checkbox" />
+                    </th>
+                    <th>权限名称</th>
+                    <th>说明</th>
+                    <th>模块</th>
+                </tr>
+            </thead>
+            <tbody id="permissionsTableBody">
+                <tr>
+                    <td colspan="4" class="text-center text-muted py-4">加载中...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="card-body border-top d-flex justify-content-between align-items-center">
+        <span id="pageSummary" class="text-muted small"></span>
+        <div class="btn-group">
+            <button id="prevPage" class="btn btn-outline-secondary btn-sm" type="button">上一页</button>
+            <button id="nextPage" class="btn btn-outline-secondary btn-sm" type="button">下一页</button>
         </div>
-        <div class="mt-3">
-            <pre id="permissionsResult" class="bg-light border rounded p-3 mb-0" style="min-height: 320px;"></pre>
+    </div>
+</div>
+
+<div class="modal fade" id="resourceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="resourceModalTitle" class="modal-title h5 mb-0">新增权限资源</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">资源键</label>
+                        <input id="resourceKey" class="form-control" type="text" placeholder="如: menu:user-center" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">资源名称</label>
+                        <input id="resourceName" class="form-control" type="text" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">显示名称</label>
+                        <input id="resourceDisplayName" class="form-control" type="text" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">资源类型</label>
+                        <select id="resourceType" class="form-select">
+                            <option value="1">Menu</option>
+                            <option value="2">Button</option>
+                            <option value="3">Api</option>
+                            <option value="4">Data</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">模块</label>
+                        <input id="resourceModule" class="form-control" type="text" placeholder="如: UserManagement" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">权限名称</label>
+                        <input id="permissionName" class="form-control" type="text" placeholder="如: users.read" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">上级资源键</label>
+                        <input id="parentResourceKey" class="form-control" type="text" placeholder="可选" />
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">取消</button>
+                <button id="saveResource" class="btn btn-primary" type="button">保存资源</button>
+            </div>
         </div>
     </div>
 </div>
@@ -31,38 +122,342 @@
 @section Scripts {
     <script>
         (() => {
-            const button = document.getElementById("loadPermissions");
-            const output = document.getElementById("permissionsResult");
-            const resourceInput = document.getElementById("resourceCode");
-            const actionInput = document.getElementById("actionCode");
+            const state = {
+                roles: [],
+                catalog: [],
+                filteredCatalog: [],
+                selectedPermissions: new Set(),
+                pageIndex: 0
+            };
 
-            async function loadPermissionsAsync() {
-                const query = new URLSearchParams();
-                const resourceCode = resourceInput.value.trim();
-                const actionCode = actionInput.value.trim();
-                if (resourceCode.length > 0) {
-                    query.set("resourceCode", resourceCode);
+            const alertElement = document.getElementById("permissionAlert");
+            const roleSelect = document.getElementById("roleSelect");
+            const keywordInput = document.getElementById("keyword");
+            const pageSizeSelect = document.getElementById("pageSize");
+            const reloadButton = document.getElementById("reloadPermissions");
+            const savePermissionsButton = document.getElementById("savePermissions");
+            const tableBody = document.getElementById("permissionsTableBody");
+            const checkAllBox = document.getElementById("checkAll");
+            const pageSummary = document.getElementById("pageSummary");
+            const prevPageButton = document.getElementById("prevPage");
+            const nextPageButton = document.getElementById("nextPage");
+            const openResourceModalButton = document.getElementById("openResourceModal");
+            const saveResourceButton = document.getElementById("saveResource");
+            const resourceModalElement = document.getElementById("resourceModal");
+            const resourceModal = new bootstrap.Modal(resourceModalElement);
+            const resourceKeyInput = document.getElementById("resourceKey");
+            const resourceNameInput = document.getElementById("resourceName");
+            const resourceDisplayNameInput = document.getElementById("resourceDisplayName");
+            const resourceTypeSelect = document.getElementById("resourceType");
+            const resourceModuleInput = document.getElementById("resourceModule");
+            const permissionNameInput = document.getElementById("permissionName");
+            const parentResourceKeyInput = document.getElementById("parentResourceKey");
+
+            function setAlert(message, level) {
+                if (!message) {
+                    alertElement.className = "alert d-none";
+                    alertElement.textContent = "";
+                    return;
                 }
-                if (actionCode.length > 0) {
-                    query.set("actionCode", actionCode);
-                }
-
-                const url = query.size > 0 ? `/api/v1/permissions?${query}` : "/api/v1/permissions";
-                output.textContent = "加载中...";
-
-                const response = await fetch(url, {
-                    headers: {
-                        "Accept": "application/json"
-                    }
-                });
-                const text = await response.text();
-                output.textContent = text;
+                alertElement.className = `alert alert-${level}`;
+                alertElement.textContent = message;
             }
 
-            button.addEventListener("click", () => {
-                loadPermissionsAsync().catch(error => {
-                    output.textContent = error instanceof Error ? error.message : String(error);
+            function renderError(message) {
+                tableBody.innerHTML = `<tr><td colspan='4' class='text-center text-muted py-4'>${message}</td></tr>`;
+                pageSummary.textContent = "";
+            }
+
+            function ensureSession() {
+                const session = window.InsightAuth?.getSession();
+                if (!session?.token) {
+                    const message = "请先登录后再加载数据。";
+                    setAlert(message, "warning");
+                    renderError(message);
+                    return false;
+                }
+                return true;
+            }
+
+            async function sendApiAsync(url, options) {
+                const response = await fetch(url, {
+                    headers: {
+                        "Accept": "application/json",
+                        "Content-Type": "application/json"
+                    },
+                    ...options
                 });
+                const payload = await response.json();
+                if (!response.ok || !payload.success) {
+                    throw new Error(payload.error?.message ?? `请求失败：${response.status}`);
+                }
+                return payload.data;
+            }
+
+            function applyFilters() {
+                const keyword = keywordInput.value.trim().toLowerCase();
+                if (!keyword) {
+                    state.filteredCatalog = [...state.catalog];
+                } else {
+                    state.filteredCatalog = state.catalog.filter(item => {
+                        const source = `${item.name} ${item.description} ${item.module}`.toLowerCase();
+                        return source.includes(keyword);
+                    });
+                }
+                state.pageIndex = 0;
+                renderTable();
+            }
+
+            function renderTable() {
+                const pageSize = Math.max(1, Number(pageSizeSelect.value || 20));
+                const totalCount = state.filteredCatalog.length;
+                const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+                if (state.pageIndex >= totalPages) {
+                    state.pageIndex = totalPages - 1;
+                }
+
+                const start = state.pageIndex * pageSize;
+                const pageItems = state.filteredCatalog.slice(start, start + pageSize);
+                if (pageItems.length === 0) {
+                    tableBody.innerHTML = "<tr><td colspan='4' class='text-center text-muted py-4'>暂无权限定义</td></tr>";
+                } else {
+                    tableBody.innerHTML = pageItems.map(item => {
+                        const checked = state.selectedPermissions.has(item.name) ? "checked" : "";
+                        return `<tr>
+                            <td><input class='form-check-input permission-check' data-permission='${item.name}' type='checkbox' ${checked}></td>
+                            <td>${item.name}</td>
+                            <td>${item.description}</td>
+                            <td>${item.module}</td>
+                        </tr>`;
+                    }).join("");
+                }
+
+                pageSummary.textContent = `第 ${state.pageIndex + 1} / ${totalPages} 页，共 ${totalCount} 条权限`;
+                prevPageButton.disabled = state.pageIndex === 0;
+                nextPageButton.disabled = state.pageIndex >= totalPages - 1;
+                syncCheckAllState(pageItems);
+            }
+
+            function syncCheckAllState(pageItems) {
+                if (pageItems.length === 0) {
+                    checkAllBox.checked = false;
+                    checkAllBox.indeterminate = false;
+                    return;
+                }
+
+                const selectedCount = pageItems.filter(item => state.selectedPermissions.has(item.name)).length;
+                checkAllBox.checked = selectedCount === pageItems.length;
+                checkAllBox.indeterminate = selectedCount > 0 && selectedCount < pageItems.length;
+            }
+
+            async function loadRolesAsync() {
+                if (!ensureSession()) {
+                    return;
+                }
+                const roleData = await sendApiAsync("/api/v1/roles?activeOnly=true&page=1&pageSize=200", {
+                    method: "GET"
+                });
+                state.roles = Array.isArray(roleData?.items) ? roleData.items : [];
+                roleSelect.innerHTML = state.roles.map(item => `<option value="${item.roleName}">${item.roleName}</option>`).join("");
+                if (state.roles.length === 0) {
+                    roleSelect.innerHTML = "<option value=''>无可用角色</option>";
+                }
+            }
+
+            async function loadCatalogAsync() {
+                if (!ensureSession()) {
+                    return;
+                }
+                const catalog = await sendApiAsync("/api/v1/permissions/catalog", {
+                    method: "GET"
+                });
+                state.catalog = (Array.isArray(catalog) ? catalog : []).map(item => ({
+                    name: item.name,
+                    description: item.description,
+                    module: item.module
+                }));
+            }
+
+            async function loadRolePermissionsAsync() {
+                if (!ensureSession()) {
+                    return;
+                }
+                const roleName = roleSelect.value;
+                if (!roleName) {
+                    state.selectedPermissions = new Set();
+                    renderTable();
+                    return;
+                }
+
+                const summary = await sendApiAsync(`/api/v1/permissions/roles/${encodeURIComponent(roleName)}`, {
+                    method: "GET"
+                });
+                const permissionNames = Array.isArray(summary?.permissionNames) ? summary.permissionNames : [];
+                state.selectedPermissions = new Set(permissionNames);
+                renderTable();
+            }
+
+            async function reloadAllAsync() {
+                if (!ensureSession()) {
+                    return;
+                }
+                await loadRolesAsync();
+                await loadCatalogAsync();
+                applyFilters();
+                await loadRolePermissionsAsync();
+            }
+
+            async function savePermissionsAsync() {
+                if (!ensureSession()) {
+                    return;
+                }
+                const roleName = roleSelect.value;
+                if (!roleName) {
+                    setAlert("请先选择角色。", "warning");
+                    return;
+                }
+
+                await sendApiAsync(`/api/v1/permissions/roles/${encodeURIComponent(roleName)}/batch`, {
+                    method: "POST",
+                    body: JSON.stringify({
+                        permissionNames: Array.from(state.selectedPermissions),
+                        resourceKeys: [],
+                        mode: "replace",
+                        inverseSelection: false
+                    })
+                });
+                setAlert(`角色 ${roleName} 权限已保存。`, "success");
+            }
+
+            function resetResourceModal() {
+                resourceKeyInput.value = "";
+                resourceNameInput.value = "";
+                resourceDisplayNameInput.value = "";
+                resourceTypeSelect.value = "1";
+                resourceModuleInput.value = "";
+                permissionNameInput.value = "";
+                parentResourceKeyInput.value = "";
+            }
+
+            async function saveResourceAsync() {
+                if (!ensureSession()) {
+                    return;
+                }
+                const payload = {
+                    resourceKey: resourceKeyInput.value.trim(),
+                    name: resourceNameInput.value.trim(),
+                    displayName: resourceDisplayNameInput.value.trim(),
+                    resourceType: Number(resourceTypeSelect.value),
+                    module: resourceModuleInput.value.trim(),
+                    permissionName: permissionNameInput.value.trim() || null,
+                    parentResourceKey: parentResourceKeyInput.value.trim() || null
+                };
+                if (!payload.resourceKey || !payload.name || !payload.displayName || !payload.module) {
+                    setAlert("资源键、名称、显示名称、模块不能为空。", "warning");
+                    return;
+                }
+
+                await sendApiAsync("/api/v1/permissions/resources", {
+                    method: "POST",
+                    body: JSON.stringify(payload)
+                });
+                resourceModal.hide();
+                setAlert("权限资源保存成功。", "success");
+                await loadCatalogAsync();
+                applyFilters();
+            }
+
+            reloadButton.addEventListener("click", () => {
+                reloadAllAsync().catch(error => {
+                    const message = error instanceof Error ? error.message : String(error);
+                    setAlert(message, "danger");
+                    renderError(message);
+                });
+            });
+
+            roleSelect.addEventListener("change", () => {
+                loadRolePermissionsAsync().catch(error => {
+                    const message = error instanceof Error ? error.message : String(error);
+                    setAlert(message, "danger");
+                    renderError(message);
+                });
+            });
+
+            keywordInput.addEventListener("input", applyFilters);
+            pageSizeSelect.addEventListener("change", renderTable);
+            savePermissionsButton.addEventListener("click", () => {
+                savePermissionsAsync().catch(error => {
+                    const message = error instanceof Error ? error.message : String(error);
+                    setAlert(message, "danger");
+                    renderError(message);
+                });
+            });
+
+            prevPageButton.addEventListener("click", () => {
+                if (state.pageIndex > 0) {
+                    state.pageIndex--;
+                    renderTable();
+                }
+            });
+            nextPageButton.addEventListener("click", () => {
+                const pageSize = Math.max(1, Number(pageSizeSelect.value || 20));
+                const totalPages = Math.max(1, Math.ceil(state.filteredCatalog.length / pageSize));
+                if (state.pageIndex < totalPages - 1) {
+                    state.pageIndex++;
+                    renderTable();
+                }
+            });
+
+            checkAllBox.addEventListener("change", () => {
+                const pageSize = Math.max(1, Number(pageSizeSelect.value || 20));
+                const start = state.pageIndex * pageSize;
+                const pageItems = state.filteredCatalog.slice(start, start + pageSize);
+                pageItems.forEach(item => {
+                    if (checkAllBox.checked) {
+                        state.selectedPermissions.add(item.name);
+                    } else {
+                        state.selectedPermissions.delete(item.name);
+                    }
+                });
+                renderTable();
+            });
+
+            tableBody.addEventListener("change", event => {
+                const target = event.target;
+                if (!(target instanceof HTMLInputElement) || !target.classList.contains("permission-check")) {
+                    return;
+                }
+
+                const permissionName = target.getAttribute("data-permission");
+                if (!permissionName) {
+                    return;
+                }
+
+                if (target.checked) {
+                    state.selectedPermissions.add(permissionName);
+                } else {
+                    state.selectedPermissions.delete(permissionName);
+                }
+                renderTable();
+            });
+
+            openResourceModalButton.addEventListener("click", () => {
+                resetResourceModal();
+                resourceModal.show();
+            });
+
+            saveResourceButton.addEventListener("click", () => {
+                saveResourceAsync().catch(error => {
+                    const message = error instanceof Error ? error.message : String(error);
+                    setAlert(message, "danger");
+                    renderError(message);
+                });
+            });
+
+            reloadAllAsync().catch(error => {
+                const message = error instanceof Error ? error.message : String(error);
+                setAlert(message, "danger");
+                renderError(message);
             });
         })();
     </script>

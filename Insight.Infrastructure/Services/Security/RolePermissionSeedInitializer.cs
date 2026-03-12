@@ -3,6 +3,7 @@ using Insight.Application.Models;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
+using Insight.Models.Enums;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -99,39 +100,78 @@ public sealed class RolePermissionSeedInitializer
         }
 
         Dictionary<string, HashSet<string>> targetBindings = BuildTargetBindings(allPermissions);
+        IReadOnlyDictionary<string, (string Description, RoleDataScope DataScope)> roleDefinitions = BuildRoleDefinitions();
         int addedCount = 0;
         int roleAddedCount = 0;
+        int roleUpdatedCount = 0;
         int bindingUpdatedCount = 0;
         int permissionResourceChangedCount = 0;
         DateTime utcNow = DateTime.UtcNow;
         HashSet<string> roleNames = targetBindings.Keys
-            .Concat(new[] { "user" })
+            .Concat(roleDefinitions.Keys)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (string roleName in roleNames)
+        Dictionary<string, RoleDefinition> existingRoles = await _dbContext.RoleDefinitions
+            .Where(item => roleNames.Contains(item.RoleName))
+            .ToDictionaryAsync(item => item.RoleName, StringComparer.OrdinalIgnoreCase, cancellationToken);
+        foreach (string roleName in roleNames.OrderBy(item => item, StringComparer.OrdinalIgnoreCase))
         {
-            bool roleExists = await _dbContext.RoleDefinitions.AnyAsync(
-                item => item.RoleName == roleName && !item.IsDeleted,
-                cancellationToken);
-            if (roleExists)
+            (string Description, RoleDataScope DataScope) roleProfile = roleDefinitions.TryGetValue(roleName, out var profile)
+                ? profile
+                : ("基础角色", RoleDataScope.Self);
+            if (!existingRoles.TryGetValue(roleName, out RoleDefinition? role))
             {
+                await _roleRepository.AddAsync(new RoleDefinition
+                {
+                    RoleName = roleName,
+                    Description = roleProfile.Description,
+                    DataScope = roleProfile.DataScope,
+                    Status = RoleStatus.Active,
+                    CreatedAt = utcNow,
+                    CreatedBy = "seed"
+                }, cancellationToken);
+                roleAddedCount++;
                 continue;
             }
 
-            await _roleRepository.AddAsync(new RoleDefinition
+            bool roleChanged = false;
+            if (!string.Equals(role.Description, roleProfile.Description, StringComparison.Ordinal))
             {
-                RoleName = roleName,
-                Status = Insight.Models.Enums.RoleStatus.Active,
-                CreatedAt = utcNow,
-                CreatedBy = "seed"
-            }, cancellationToken);
-            roleAddedCount++;
+                role.Description = roleProfile.Description;
+                roleChanged = true;
+            }
+
+            if (role.DataScope != roleProfile.DataScope)
+            {
+                role.DataScope = roleProfile.DataScope;
+                roleChanged = true;
+            }
+
+            if (role.Status != RoleStatus.Active)
+            {
+                role.Status = RoleStatus.Active;
+                roleChanged = true;
+            }
+
+            if (role.IsDeleted)
+            {
+                role.IsDeleted = false;
+                role.DeletedAt = null;
+                roleChanged = true;
+            }
+
+            if (roleChanged)
+            {
+                role.UpdatedAt = utcNow;
+                role.UpdatedBy = "seed";
+                roleUpdatedCount++;
+            }
         }
 
         permissionResourceChangedCount = await SeedPermissionResourcesAsync(
             permissionDefinitions,
             utcNow,
             cancellationToken);
-        if (permissionResourceChangedCount > 0 || roleAddedCount > 0)
+        if (permissionResourceChangedCount > 0 || roleAddedCount > 0 || roleUpdatedCount > 0)
         {
             await _unitOfWork.CommitAsync(cancellationToken);
         }
@@ -188,16 +228,18 @@ public sealed class RolePermissionSeedInitializer
 
         if (addedCount > 0
             || roleAddedCount > 0
+            || roleUpdatedCount > 0
             || bindingUpdatedCount > 0
             || permissionResourceChangedCount > 0)
         {
             await _unitOfWork.CommitAsync(cancellationToken);
             stopwatch.Stop();
             _logger.LogInformation(
-                "角色权限初始化完成，新增绑定 {AddedCount} 条，更新绑定 {BindingUpdatedCount} 条，新增角色 {RoleAddedCount} 个，权限资源变更 {PermissionResourceChangedCount} 条，耗时 {DurationMs}ms。",
+                "角色权限初始化完成，新增绑定 {AddedCount} 条，更新绑定 {BindingUpdatedCount} 条，新增角色 {RoleAddedCount} 个，更新角色 {RoleUpdatedCount} 个，权限资源变更 {PermissionResourceChangedCount} 条，耗时 {DurationMs}ms。",
                 addedCount,
                 bindingUpdatedCount,
                 roleAddedCount,
+                roleUpdatedCount,
                 permissionResourceChangedCount,
                 stopwatch.ElapsedMilliseconds);
             _statusStore.Report("seeded", addedCount, "ok", stopwatch.ElapsedMilliseconds);
@@ -210,14 +252,43 @@ public sealed class RolePermissionSeedInitializer
 
     private static Dictionary<string, HashSet<string>> BuildTargetBindings(IReadOnlyCollection<string> allPermissions)
     {
+        HashSet<string> allPermissionSet = allPermissions.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> readOnlyPermissions = allPermissions
+            .Where(permission => permission.EndsWith(".read", StringComparison.OrdinalIgnoreCase))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> identityAdminPermissions = allPermissions
+            .Where(permission =>
+                permission.StartsWith("users.", StringComparison.OrdinalIgnoreCase)
+                || permission.StartsWith("roles.", StringComparison.OrdinalIgnoreCase)
+                || permission.StartsWith("permissions.", StringComparison.OrdinalIgnoreCase)
+                || permission.StartsWith("departments.", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(permission, "audits.read", StringComparison.OrdinalIgnoreCase))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> basicUserPermissions = allPermissions
+            .Where(permission => string.Equals(permission, "users.read", StringComparison.OrdinalIgnoreCase))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         Dictionary<string, HashSet<string>> mappings = new(StringComparer.OrdinalIgnoreCase)
         {
-            ["admin"] = allPermissions.ToHashSet(StringComparer.OrdinalIgnoreCase),
-            ["operator"] = allPermissions
-                .Where(permission => permission.EndsWith(".read", StringComparison.OrdinalIgnoreCase))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase)
+            ["admin"] = allPermissionSet,
+            ["identity_admin"] = identityAdminPermissions,
+            ["operator"] = readOnlyPermissions,
+            ["auditor"] = readOnlyPermissions,
+            ["user"] = basicUserPermissions
         };
         return mappings;
+    }
+
+    private static IReadOnlyDictionary<string, (string Description, RoleDataScope DataScope)> BuildRoleDefinitions()
+    {
+        Dictionary<string, (string Description, RoleDataScope DataScope)> definitions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["admin"] = ("平台超级管理员，具备全部权限。", RoleDataScope.All),
+            ["identity_admin"] = ("身份与权限管理员，负责用户角色权限配置。", RoleDataScope.All),
+            ["operator"] = ("运维操作员，默认只读访问各管理模块。", RoleDataScope.Department),
+            ["auditor"] = ("审计员，负责审计与合规只读查询。", RoleDataScope.All),
+            ["user"] = ("普通用户基础角色。", RoleDataScope.Self)
+        };
+        return definitions;
     }
 
     private async Task<int> SeedPermissionResourcesAsync(IReadOnlyCollection<PermissionDefinition> definitions, DateTime utcNow, CancellationToken cancellationToken)

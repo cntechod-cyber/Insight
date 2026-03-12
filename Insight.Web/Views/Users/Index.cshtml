@@ -4,26 +4,119 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">用户管理</h1>
-    <a class="btn btn-outline-secondary" href="/swagger/index.html" target="_blank" rel="noopener">打开 API 文档</a>
+    <button id="openCreateUserModal" class="btn btn-primary" type="button">新增用户</button>
+</div>
+
+<div id="userAlert" class="alert d-none" role="alert"></div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <div class="row g-2">
+            <div class="col-md-4">
+                <label class="form-label">关键字</label>
+                <input id="keyword" class="form-control" type="text" placeholder="支持账号、名称、邮箱" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">状态</label>
+                <select id="statusFilter" class="form-select">
+                    <option value="all">全部</option>
+                    <option value="Active">启用</option>
+                    <option value="Disabled">禁用</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">每页</label>
+                <select id="pageSize" class="form-select">
+                    <option value="10">10</option>
+                    <option value="20" selected>20</option>
+                    <option value="50">50</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-grid align-items-end">
+                <button id="reloadUsers" class="btn btn-outline-primary" type="button">刷新列表</button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <div class="card shadow-sm">
-    <div class="card-body">
-        <div class="row g-2 align-items-end">
-            <div class="col-md-4">
-                <label class="form-label">页码</label>
-                <input id="pageNumber" class="form-control" type="number" value="1" min="1" />
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">每页数量</label>
-                <input id="pageSize" class="form-control" type="number" value="20" min="1" max="100" />
-            </div>
-            <div class="col-md-4">
-                <button id="loadUsers" class="btn btn-primary w-100" type="button">加载用户列表</button>
-            </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>账号</th>
+                    <th>名称</th>
+                    <th>邮箱</th>
+                    <th>角色</th>
+                    <th>状态</th>
+                    <th>创建时间</th>
+                    <th class="text-end">操作</th>
+                </tr>
+            </thead>
+            <tbody id="usersTableBody">
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">加载中...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="card-body border-top d-flex justify-content-between align-items-center">
+        <span id="pageSummary" class="text-muted small"></span>
+        <div class="btn-group">
+            <button id="prevPage" class="btn btn-outline-secondary btn-sm" type="button">上一页</button>
+            <button id="nextPage" class="btn btn-outline-secondary btn-sm" type="button">下一页</button>
         </div>
-        <div class="mt-3">
-            <pre id="usersResult" class="bg-light border rounded p-3 mb-0" style="min-height: 320px;"></pre>
+    </div>
+</div>
+
+<div class="modal fade" id="userModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="userModalTitle" class="modal-title h5 mb-0">新增用户</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <input id="originalUserId" type="hidden" />
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">用户标识</label>
+                        <input id="userId" class="form-control" type="text" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">显示名称</label>
+                        <input id="displayName" class="form-control" type="text" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">邮箱</label>
+                        <input id="email" class="form-control" type="email" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">角色（逗号分隔）</label>
+                        <input id="roles" class="form-control" type="text" placeholder="admin,operator" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">手机号</label>
+                        <input id="phoneNumber" class="form-control" type="text" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">部门 ID</label>
+                        <input id="departmentId" class="form-control" type="number" min="1" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">头像地址</label>
+                        <input id="avatarUrl" class="form-control" type="text" />
+                    </div>
+                    <div id="passwordGroup" class="col-12">
+                        <label class="form-label">初始密码</label>
+                        <input id="password" class="form-control" type="text" placeholder="可选，不填则不设置密码" />
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">取消</button>
+                <button id="saveUser" class="btn btn-primary" type="button">保存</button>
+            </div>
         </div>
     </div>
 </div>
@@ -31,30 +124,355 @@
 @section Scripts {
     <script>
         (() => {
-            const button = document.getElementById("loadUsers");
-            const output = document.getElementById("usersResult");
-            const pageNumberInput = document.getElementById("pageNumber");
-            const pageSizeInput = document.getElementById("pageSize");
+            const state = {
+                users: [],
+                filteredUsers: [],
+                pageIndex: 0
+            };
 
-            async function loadUsersAsync() {
-                const pageNumber = Math.max(1, Number(pageNumberInput.value || 1));
-                const pageSize = Math.max(1, Number(pageSizeInput.value || 20));
-                const url = `/api/v1/users?pageNumber=${pageNumber}&pageSize=${pageSize}`;
-                output.textContent = "加载中...";
+            const alertElement = document.getElementById("userAlert");
+            const keywordInput = document.getElementById("keyword");
+            const statusFilter = document.getElementById("statusFilter");
+            const pageSizeSelect = document.getElementById("pageSize");
+            const reloadButton = document.getElementById("reloadUsers");
+            const createButton = document.getElementById("openCreateUserModal");
+            const tableBody = document.getElementById("usersTableBody");
+            const prevPageButton = document.getElementById("prevPage");
+            const nextPageButton = document.getElementById("nextPage");
+            const pageSummary = document.getElementById("pageSummary");
+            const saveButton = document.getElementById("saveUser");
+            const modalElement = document.getElementById("userModal");
+            const userModal = new bootstrap.Modal(modalElement);
+            const userModalTitle = document.getElementById("userModalTitle");
+            const originalUserIdInput = document.getElementById("originalUserId");
+            const userIdInput = document.getElementById("userId");
+            const displayNameInput = document.getElementById("displayName");
+            const emailInput = document.getElementById("email");
+            const rolesInput = document.getElementById("roles");
+            const phoneNumberInput = document.getElementById("phoneNumber");
+            const departmentIdInput = document.getElementById("departmentId");
+            const avatarUrlInput = document.getElementById("avatarUrl");
+            const passwordInput = document.getElementById("password");
+            const passwordGroup = document.getElementById("passwordGroup");
 
-                const response = await fetch(url, {
-                    headers: {
-                        "Accept": "application/json"
-                    }
-                });
-                const text = await response.text();
-                output.textContent = text;
+            function setAlert(message, level) {
+                if (!message) {
+                    alertElement.className = "alert d-none";
+                    alertElement.textContent = "";
+                    return;
+                }
+                alertElement.className = `alert alert-${level}`;
+                alertElement.textContent = message;
             }
 
-            button.addEventListener("click", () => {
-                loadUsersAsync().catch(error => {
-                    output.textContent = error instanceof Error ? error.message : String(error);
+            function renderError(message) {
+                tableBody.innerHTML = `<tr><td colspan='7' class='text-center text-muted py-4'>${message}</td></tr>`;
+                pageSummary.textContent = "";
+            }
+
+            function ensureSession() {
+                const session = window.InsightAuth?.getSession();
+                if (!session?.token) {
+                    const message = "请先登录后再加载数据。";
+                    setAlert(message, "warning");
+                    renderError(message);
+                    return false;
+                }
+                return true;
+            }
+
+            async function sendApiAsync(url, options) {
+                const response = await fetch(url, {
+                    headers: {
+                        "Accept": "application/json",
+                        "Content-Type": "application/json"
+                    },
+                    ...options
                 });
+                const payload = await response.json();
+                if (!response.ok || !payload.success) {
+                    throw new Error(payload.error?.message ?? `请求失败：${response.status}`);
+                }
+                return payload.data;
+            }
+
+            async function loadUsersAsync() {
+                if (!ensureSession()) {
+                    return;
+                }
+                const url = "/api/v1/users?activeOnly=false";
+                const users = await sendApiAsync(url, {
+                    method: "GET"
+                });
+                state.users = Array.isArray(users) ? users : [];
+                applyFilters();
+            }
+
+            function applyFilters() {
+                const keyword = keywordInput.value.trim().toLowerCase();
+                const status = statusFilter.value;
+                state.filteredUsers = state.users.filter(item => {
+                    if (status !== "all" && item.status !== status) {
+                        return false;
+                    }
+
+                    if (!keyword) {
+                        return true;
+                    }
+
+                    const roles = Array.isArray(item.roles) ? item.roles.join(",") : "";
+                    const source = `${item.userId} ${item.displayName} ${item.email} ${roles}`.toLowerCase();
+                    return source.includes(keyword);
+                });
+                state.pageIndex = 0;
+                renderTable();
+            }
+
+            function renderTable() {
+                const pageSize = Math.max(1, Number(pageSizeSelect.value || 20));
+                const totalCount = state.filteredUsers.length;
+                const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+                if (state.pageIndex >= totalPages) {
+                    state.pageIndex = totalPages - 1;
+                }
+
+                const start = state.pageIndex * pageSize;
+                const pageItems = state.filteredUsers.slice(start, start + pageSize);
+                if (pageItems.length === 0) {
+                    tableBody.innerHTML = "<tr><td colspan='7' class='text-center text-muted py-4'>暂无数据</td></tr>";
+                } else {
+                    tableBody.innerHTML = pageItems.map(item => {
+                        const roles = Array.isArray(item.roles) ? item.roles.join(", ") : "";
+                        const createdAt = item.createdAtUtc ? new Date(item.createdAtUtc).toLocaleString() : "-";
+                        const statusBadge = item.status === "Active"
+                            ? "<span class='badge text-bg-success'>启用</span>"
+                            : "<span class='badge text-bg-secondary'>禁用</span>";
+                        const encodedUserId = encodeURIComponent(item.userId);
+                        return `<tr>
+                            <td>${item.userId}</td>
+                            <td>${item.displayName}</td>
+                            <td>${item.email}</td>
+                            <td>${roles}</td>
+                            <td>${statusBadge}</td>
+                            <td>${createdAt}</td>
+                            <td class='text-end'>
+                                <div class='btn-group btn-group-sm'>
+                                    <button class='btn btn-outline-primary' data-action='edit' data-user-id='${encodedUserId}'>编辑</button>
+                                    <button class='btn btn-outline-secondary' data-action='force-logout' data-user-id='${encodedUserId}'>强制下线</button>
+                                    <button class='btn btn-outline-warning' data-action='disable' data-user-id='${encodedUserId}'>禁用</button>
+                                    <button class='btn btn-outline-danger' data-action='delete' data-user-id='${encodedUserId}'>删除</button>
+                                </div>
+                            </td>
+                        </tr>`;
+                    }).join("");
+                }
+
+                pageSummary.textContent = `第 ${state.pageIndex + 1} / ${totalPages} 页，共 ${totalCount} 条`;
+                prevPageButton.disabled = state.pageIndex === 0;
+                nextPageButton.disabled = state.pageIndex >= totalPages - 1;
+            }
+
+            function parseRoles(value) {
+                return value
+                    .split(",")
+                    .map(item => item.trim())
+                    .filter(item => item.length > 0);
+            }
+
+            function resetModal(isCreate) {
+                originalUserIdInput.value = "";
+                userIdInput.value = "";
+                displayNameInput.value = "";
+                emailInput.value = "";
+                rolesInput.value = "";
+                phoneNumberInput.value = "";
+                departmentIdInput.value = "";
+                avatarUrlInput.value = "";
+                passwordInput.value = "";
+                userIdInput.disabled = !isCreate;
+                passwordGroup.classList.toggle("d-none", !isCreate);
+                userModalTitle.textContent = isCreate ? "新增用户" : "编辑用户";
+            }
+
+            function openCreateModal() {
+                resetModal(true);
+                userModal.show();
+            }
+
+            function openEditModal(userId) {
+                const user = state.users.find(item => item.userId === userId);
+                if (!user) {
+                    return;
+                }
+
+                resetModal(false);
+                originalUserIdInput.value = user.userId;
+                userIdInput.value = user.userId;
+                displayNameInput.value = user.displayName ?? "";
+                emailInput.value = user.email ?? "";
+                rolesInput.value = Array.isArray(user.roles) ? user.roles.join(",") : "";
+                phoneNumberInput.value = user.phoneNumber ?? "";
+                departmentIdInput.value = user.departmentId ?? "";
+                avatarUrlInput.value = user.avatarUrl ?? "";
+                userModal.show();
+            }
+
+            async function saveUserAsync() {
+                const originalUserId = originalUserIdInput.value.trim();
+                const isCreate = originalUserId.length === 0;
+                const userId = userIdInput.value.trim();
+                const displayName = displayNameInput.value.trim();
+                const email = emailInput.value.trim();
+                if (!userId || !displayName || !email) {
+                    setAlert("用户标识、显示名称、邮箱不能为空。", "warning");
+                    return;
+                }
+
+                const payload = {
+                    displayName: displayName,
+                    email: email,
+                    roles: parseRoles(rolesInput.value),
+                    phoneNumber: phoneNumberInput.value.trim() || null,
+                    avatarUrl: avatarUrlInput.value.trim() || null,
+                    departmentId: departmentIdInput.value ? Number(departmentIdInput.value) : null
+                };
+
+                if (isCreate) {
+                    payload.userId = userId;
+                    payload.password = passwordInput.value.trim() || null;
+                    await sendApiAsync("/api/v1/users", {
+                        method: "POST",
+                        body: JSON.stringify(payload)
+                    });
+                    setAlert("用户创建成功。", "success");
+                } else {
+                    await sendApiAsync(`/api/v1/users/${encodeURIComponent(originalUserId)}`, {
+                        method: "PUT",
+                        body: JSON.stringify(payload)
+                    });
+                    setAlert("用户更新成功。", "success");
+                }
+
+                userModal.hide();
+                await loadUsersAsync();
+            }
+
+            async function disableUserAsync(userId) {
+                await sendApiAsync(`/api/v1/users/${encodeURIComponent(userId)}/disable`, {
+                    method: "POST",
+                    body: JSON.stringify({})
+                });
+                setAlert(`用户 ${userId} 已禁用。`, "success");
+                await loadUsersAsync();
+            }
+
+            async function deleteUserAsync(userId) {
+                await sendApiAsync(`/api/v1/users/${encodeURIComponent(userId)}`, {
+                    method: "DELETE",
+                    body: JSON.stringify({})
+                });
+                setAlert(`用户 ${userId} 已删除。`, "success");
+                await loadUsersAsync();
+            }
+
+            async function forceLogoutAsync(userId) {
+                if (!window.InsightAuth) {
+                    throw new Error("登录组件未加载。");
+                }
+                const result = await window.InsightAuth.forceLogout(userId);
+                if (!result?.success) {
+                    throw new Error(result?.error?.message ?? "强制下线失败。");
+                }
+                setAlert(`用户 ${userId} 已强制下线。`, "success");
+            }
+
+            reloadButton.addEventListener("click", () => {
+                setAlert("", "info");
+                if (!ensureSession()) {
+                    return;
+                }
+                loadUsersAsync().catch(error => {
+                    const message = error instanceof Error ? error.message : String(error);
+                    setAlert(message, "danger");
+                    renderError(message);
+                });
+            });
+
+            createButton.addEventListener("click", openCreateModal);
+            saveButton.addEventListener("click", () => {
+                saveUserAsync().catch(error => {
+                    setAlert(error instanceof Error ? error.message : String(error), "danger");
+                });
+            });
+
+            keywordInput.addEventListener("input", applyFilters);
+            statusFilter.addEventListener("change", applyFilters);
+            pageSizeSelect.addEventListener("change", renderTable);
+
+            prevPageButton.addEventListener("click", () => {
+                if (state.pageIndex > 0) {
+                    state.pageIndex--;
+                    renderTable();
+                }
+            });
+            nextPageButton.addEventListener("click", () => {
+                const pageSize = Math.max(1, Number(pageSizeSelect.value || 20));
+                const totalPages = Math.max(1, Math.ceil(state.filteredUsers.length / pageSize));
+                if (state.pageIndex < totalPages - 1) {
+                    state.pageIndex++;
+                    renderTable();
+                }
+            });
+
+            tableBody.addEventListener("click", event => {
+                const target = event.target;
+                if (!(target instanceof HTMLElement)) {
+                    return;
+                }
+
+                const action = target.getAttribute("data-action");
+                const userId = target.getAttribute("data-user-id");
+                if (!action || !userId) {
+                    return;
+                }
+
+                const decodedUserId = decodeURIComponent(userId);
+                if (action === "edit") {
+                    openEditModal(decodedUserId);
+                    return;
+                }
+
+                if (action === "disable") {
+                    disableUserAsync(decodedUserId).catch(error => {
+                        setAlert(error instanceof Error ? error.message : String(error), "danger");
+                    });
+                    return;
+                }
+
+                if (action === "force-logout") {
+                    if (!window.confirm(`确认强制下线用户 ${decodedUserId} 吗？`)) {
+                        return;
+                    }
+                    forceLogoutAsync(decodedUserId).catch(error => {
+                        setAlert(error instanceof Error ? error.message : String(error), "danger");
+                    });
+                    return;
+                }
+
+                if (action === "delete") {
+                    if (!window.confirm(`确认删除用户 ${decodedUserId} 吗？`)) {
+                        return;
+                    }
+                    deleteUserAsync(decodedUserId).catch(error => {
+                        setAlert(error instanceof Error ? error.message : String(error), "danger");
+                    });
+                }
+            });
+
+            loadUsersAsync().catch(error => {
+                const message = error instanceof Error ? error.message : String(error);
+                setAlert(message, "danger");
+                renderError(message);
             });
         })();
     </script>
