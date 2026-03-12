@@ -1,0 +1,90 @@
+@{
+    ViewData["Title"] = "授权管理";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">授权管理</h1>
+    <a class="btn btn-outline-secondary" href="/swagger/index.html" target="_blank" rel="noopener">打开 API 文档</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h5">查询授权</h2>
+                <label class="form-label">授权码</label>
+                <input id="licenseKey" class="form-control mb-3" type="text" />
+                <button id="loadLicense" class="btn btn-primary mb-3" type="button">查询授权信息</button>
+                <pre id="licenseResult" class="bg-light border rounded p-3 mb-0" style="min-height: 220px;"></pre>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h5">激活授权</h2>
+                <label class="form-label">请求体 JSON</label>
+                <textarea id="activatePayload" class="form-control mb-3" rows="7">{}</textarea>
+                <button id="activateLicense" class="btn btn-warning mb-3" type="button">执行激活</button>
+                <pre id="activateResult" class="bg-light border rounded p-3 mb-0" style="min-height: 160px;"></pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const keyInput = document.getElementById("licenseKey");
+            const loadButton = document.getElementById("loadLicense");
+            const licenseOutput = document.getElementById("licenseResult");
+            const activatePayloadInput = document.getElementById("activatePayload");
+            const activateButton = document.getElementById("activateLicense");
+            const activateOutput = document.getElementById("activateResult");
+
+            async function loadLicenseAsync() {
+                const licenseKey = keyInput.value.trim();
+                if (licenseKey.length === 0) {
+                    licenseOutput.textContent = "请先输入授权码。";
+                    return;
+                }
+
+                licenseOutput.textContent = "加载中...";
+                const response = await fetch(`/api/v1/licenses/${encodeURIComponent(licenseKey)}`, {
+                    headers: {
+                        "Accept": "application/json"
+                    }
+                });
+                const text = await response.text();
+                licenseOutput.textContent = text;
+            }
+
+            async function activateAsync() {
+                activateOutput.textContent = "提交中...";
+                const payload = activatePayloadInput.value.trim().length > 0 ? activatePayloadInput.value : "{}";
+                const response = await fetch("/api/v1/licenses/activate", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json"
+                    },
+                    body: payload
+                });
+                const text = await response.text();
+                activateOutput.textContent = text;
+            }
+
+            loadButton.addEventListener("click", () => {
+                loadLicenseAsync().catch(error => {
+                    licenseOutput.textContent = error instanceof Error ? error.message : String(error);
+                });
+            });
+
+            activateButton.addEventListener("click", () => {
+                activateAsync().catch(error => {
+                    activateOutput.textContent = error instanceof Error ? error.message : String(error);
+                });
+            });
+        })();
+    </script>
+}

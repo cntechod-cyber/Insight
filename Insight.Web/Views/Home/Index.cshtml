@@ -1,8 +1,91 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    ViewData["Title"] = "管理首页";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="mb-4">
+    <h1 class="display-6">管理平台</h1>
+    <p class="text-muted mb-0">进入各业务模块页面，直接联调对应 API。</p>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6 col-xl-3">
+        <a class="text-decoration-none" href="/pages/users">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h2 class="h5 text-dark">用户管理</h2>
+                    <p class="text-muted mb-0">用户列表查询与管理入口。</p>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <a class="text-decoration-none" href="/pages/roles">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h2 class="h5 text-dark">角色管理</h2>
+                    <p class="text-muted mb-0">角色维护与权限绑定入口。</p>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <a class="text-decoration-none" href="/pages/permissions">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h2 class="h5 text-dark">权限管理</h2>
+                    <p class="text-muted mb-0">权限资源与动作查询入口。</p>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <a class="text-decoration-none" href="/pages/departments">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h2 class="h5 text-dark">部门管理</h2>
+                    <p class="text-muted mb-0">部门信息维护入口。</p>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <a class="text-decoration-none" href="/pages/audits">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h2 class="h5 text-dark">审计日志</h2>
+                    <p class="text-muted mb-0">角色、权限、操作和登录日志。</p>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <a class="text-decoration-none" href="/pages/licenses">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h2 class="h5 text-dark">授权管理</h2>
+                    <p class="text-muted mb-0">授权查询与激活入口。</p>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <a class="text-decoration-none" href="/pages/systems">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h2 class="h5 text-dark">系统运维</h2>
+                    <p class="text-muted mb-0">状态查询与恢复操作入口。</p>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <a class="text-decoration-none" href="/swagger/index.html" target="_blank" rel="noopener">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h2 class="h5 text-dark">Swagger 文档</h2>
+                    <p class="text-muted mb-0">查看完整 API 契约定义。</p>
+                </div>
+            </div>
+        </a>
+    </div>
 </div>

@@ -1,0 +1,61 @@
+@{
+    ViewData["Title"] = "用户管理";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">用户管理</h1>
+    <a class="btn btn-outline-secondary" href="/swagger/index.html" target="_blank" rel="noopener">打开 API 文档</a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">页码</label>
+                <input id="pageNumber" class="form-control" type="number" value="1" min="1" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">每页数量</label>
+                <input id="pageSize" class="form-control" type="number" value="20" min="1" max="100" />
+            </div>
+            <div class="col-md-4">
+                <button id="loadUsers" class="btn btn-primary w-100" type="button">加载用户列表</button>
+            </div>
+        </div>
+        <div class="mt-3">
+            <pre id="usersResult" class="bg-light border rounded p-3 mb-0" style="min-height: 320px;"></pre>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const button = document.getElementById("loadUsers");
+            const output = document.getElementById("usersResult");
+            const pageNumberInput = document.getElementById("pageNumber");
+            const pageSizeInput = document.getElementById("pageSize");
+
+            async function loadUsersAsync() {
+                const pageNumber = Math.max(1, Number(pageNumberInput.value || 1));
+                const pageSize = Math.max(1, Number(pageSizeInput.value || 20));
+                const url = `/api/v1/users?pageNumber=${pageNumber}&pageSize=${pageSize}`;
+                output.textContent = "加载中...";
+
+                const response = await fetch(url, {
+                    headers: {
+                        "Accept": "application/json"
+                    }
+                });
+                const text = await response.text();
+                output.textContent = text;
+            }
+
+            button.addEventListener("click", () => {
+                loadUsersAsync().catch(error => {
+                    output.textContent = error instanceof Error ? error.message : String(error);
+                });
+            });
+        })();
+    </script>
+}

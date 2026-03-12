@@ -1,0 +1,69 @@
+@{
+    ViewData["Title"] = "权限管理";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">权限管理</h1>
+    <a class="btn btn-outline-secondary" href="/swagger/index.html" target="_blank" rel="noopener">打开 API 文档</a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">资源编码</label>
+                <input id="resourceCode" class="form-control" type="text" placeholder="可选，例如: user.management" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">操作编码</label>
+                <input id="actionCode" class="form-control" type="text" placeholder="可选，例如: read" />
+            </div>
+            <div class="col-md-4">
+                <button id="loadPermissions" class="btn btn-primary w-100" type="button">加载权限列表</button>
+            </div>
+        </div>
+        <div class="mt-3">
+            <pre id="permissionsResult" class="bg-light border rounded p-3 mb-0" style="min-height: 320px;"></pre>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const button = document.getElementById("loadPermissions");
+            const output = document.getElementById("permissionsResult");
+            const resourceInput = document.getElementById("resourceCode");
+            const actionInput = document.getElementById("actionCode");
+
+            async function loadPermissionsAsync() {
+                const query = new URLSearchParams();
+                const resourceCode = resourceInput.value.trim();
+                const actionCode = actionInput.value.trim();
+                if (resourceCode.length > 0) {
+                    query.set("resourceCode", resourceCode);
+                }
+                if (actionCode.length > 0) {
+                    query.set("actionCode", actionCode);
+                }
+
+                const url = query.size > 0 ? `/api/v1/permissions?${query}` : "/api/v1/permissions";
+                output.textContent = "加载中...";
+
+                const response = await fetch(url, {
+                    headers: {
+                        "Accept": "application/json"
+                    }
+                });
+                const text = await response.text();
+                output.textContent = text;
+            }
+
+            button.addEventListener("click", () => {
+                loadPermissionsAsync().catch(error => {
+                    output.textContent = error instanceof Error ? error.message : String(error);
+                });
+            });
+        })();
+    </script>
+}

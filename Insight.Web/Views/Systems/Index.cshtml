@@ -1,0 +1,81 @@
+@{
+    ViewData["Title"] = "系统运维";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">系统运维</h1>
+    <a class="btn btn-outline-secondary" href="/swagger/index.html" target="_blank" rel="noopener">打开 API 文档</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h5">系统状态</h2>
+                <button id="loadStatus" class="btn btn-primary mb-3" type="button">查询系统状态</button>
+                <pre id="statusResult" class="bg-light border rounded p-3 mb-0" style="min-height: 280px;"></pre>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h5">系统恢复</h2>
+                <label class="form-label">请求体 JSON</label>
+                <textarea id="recoverPayload" class="form-control mb-3" rows="7">{}</textarea>
+                <button id="recoverSystem" class="btn btn-warning mb-3" type="button">执行恢复</button>
+                <pre id="recoverResult" class="bg-light border rounded p-3 mb-0" style="min-height: 160px;"></pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const loadStatusButton = document.getElementById("loadStatus");
+            const statusOutput = document.getElementById("statusResult");
+            const recoverButton = document.getElementById("recoverSystem");
+            const recoverOutput = document.getElementById("recoverResult");
+            const recoverPayloadInput = document.getElementById("recoverPayload");
+
+            async function loadStatusAsync() {
+                statusOutput.textContent = "加载中...";
+                const response = await fetch("/api/v1/system/status", {
+                    headers: {
+                        "Accept": "application/json"
+                    }
+                });
+                const text = await response.text();
+                statusOutput.textContent = text;
+            }
+
+            async function recoverAsync() {
+                recoverOutput.textContent = "提交中...";
+                const payload = recoverPayloadInput.value.trim().length > 0 ? recoverPayloadInput.value : "{}";
+                const response = await fetch("/api/v1/system/recover", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json"
+                    },
+                    body: payload
+                });
+                const text = await response.text();
+                recoverOutput.textContent = text;
+            }
+
+            loadStatusButton.addEventListener("click", () => {
+                loadStatusAsync().catch(error => {
+                    statusOutput.textContent = error instanceof Error ? error.message : String(error);
+                });
+            });
+
+            recoverButton.addEventListener("click", () => {
+                recoverAsync().catch(error => {
+                    recoverOutput.textContent = error instanceof Error ? error.message : String(error);
+                });
+            });
+        })();
+    </script>
+}

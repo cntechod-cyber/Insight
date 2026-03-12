@@ -1,0 +1,20 @@
+using Microsoft.AspNetCore.Mvc;
+
+namespace Insight.Web.Controllers.Pages;
+
+/// <summary>
+/// 部门管理页面控制器。
+/// </summary>
+[Route("pages/departments")]
+public sealed class DepartmentsController : Controller
+{
+    /// <summary>
+    /// 返回部门管理首页。
+    /// </summary>
+    /// <returns>部门管理视图。</returns>
+    [HttpGet("")]
+    public IActionResult Index()
+    {
+        return View();
+    }
+}
