@@ -57,7 +57,7 @@ public class ActivateLicenseCommandHandlerTests
         await context.Licenses.AddAsync(new License
         {
             LicenseKey = "LIC-002",
-            HardwareFingerprint = "hw-old-0001",
+            ServerHardwareFingerprint = "hw-old-0001",
             ExpiresAt = DateTime.UtcNow.AddDays(10),
             Status = LicenseStatus.Active,
             CreatedAt = DateTime.UtcNow,
@@ -140,7 +140,7 @@ public class ActivateLicenseCommandHandlerTests
         await context.Licenses.AddAsync(new License
         {
             LicenseKey = "LIC-005",
-            HardwareFingerprint = "hw-revoked-001",
+            ServerHardwareFingerprint = "hw-revoked-001",
             ExpiresAt = DateTime.UtcNow.AddDays(10),
             Status = LicenseStatus.Revoked,
             CreatedAt = DateTime.UtcNow,
@@ -196,7 +196,7 @@ public class ActivateLicenseCommandHandlerTests
         var existing = new License
         {
             LicenseKey = "LIC-UPDATE-001",
-            HardwareFingerprint = "hw-update",
+            ServerHardwareFingerprint = "hw-update",
             ActivatedAt = DateTime.UtcNow.AddDays(-10),
             ExpiresAt = DateTime.UtcNow.AddDays(10),
             Status = LicenseStatus.Active,

@@ -13,9 +13,10 @@ public class License : BaseEntity
     public string LicenseKey { get; set; } = string.Empty;
 
     /// <summary>
-    /// 绑定硬件指纹。
+    /// 绑定的服务器硬件指纹。
+    /// 许可证绑定到特定服务器的硬件指纹，防止许可证被转移到其他服务器使用。
     /// </summary>
-    public string? HardwareFingerprint { get; set; }
+    public string? ServerHardwareFingerprint { get; set; }
 
     /// <summary>
     /// 激活时间（UTC）。
@@ -31,4 +32,10 @@ public class License : BaseEntity
     /// 授权状态。
     /// </summary>
     public LicenseStatus Status { get; set; } = LicenseStatus.Pending;
+
+    /// <summary>
+    /// 服务器硬件最后一次验证通过的时间。
+    /// 用于检测服务器硬件是否被破坏或入侵。
+    /// </summary>
+    public DateTime? ServerHardwareVerifiedAt { get; set; }
 }

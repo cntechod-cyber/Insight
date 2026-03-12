@@ -102,7 +102,7 @@ namespace Insight.Infrastructure.Data
                 builder.HasKey(entity => entity.Id);
                 builder.Property(entity => entity.LicenseKey).IsRequired().HasMaxLength(128);
                 builder.HasIndex(entity => entity.LicenseKey).IsUnique();
-                builder.Property(entity => entity.HardwareFingerprint).HasMaxLength(128);
+                builder.Property(entity => entity.ServerHardwareFingerprint).HasMaxLength(128);
                 builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
                 builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
             });

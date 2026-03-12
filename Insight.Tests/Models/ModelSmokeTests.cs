@@ -77,7 +77,7 @@ public class ModelSmokeTests
         var license = new License
         {
             LicenseKey = "k1",
-            HardwareFingerprint = "fp1",
+            ServerHardwareFingerprint = "fp1",
             ActivatedAt = activatedAt,
             ExpiresAt = expiresAt,
             Status = LicenseStatus.Active
@@ -111,7 +111,7 @@ public class ModelSmokeTests
         outbox.Status.Should().Be(OutboxStatus.DeadLetter);
         outbox.RetryCount.Should().Be(3);
         license.Status.Should().Be(LicenseStatus.Active);
-        license.HardwareFingerprint.Should().Be("fp1");
+        license.ServerHardwareFingerprint.Should().Be("fp1");
         profile.MachineName.Should().Be("host");
         record.StatusCode.Should().Be(200);
         security.OutboxId.Should().Be(9);

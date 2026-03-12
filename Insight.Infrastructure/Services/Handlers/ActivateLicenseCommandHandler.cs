@@ -66,14 +66,14 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
 
         if (string.IsNullOrWhiteSpace(command.HardwareFingerprint))
         {
-            return Result<LicenseActivationResult>.Fail("硬件指纹不能为空。", "HARDWARE_FINGERPRINT_REQUIRED");
+            return Result<LicenseActivationResult>.Fail("服务器硬件指纹不能为空。", "SERVER_HARDWARE_FINGERPRINT_REQUIRED");
         }
 
         string normalizedLicenseKey = command.LicenseKey.Trim();
-        string fingerprint = command.HardwareFingerprint.Trim();
-        if (!InputFormatValidator.IsValidHardwareFingerprint(fingerprint))
+        string serverFingerprint = command.HardwareFingerprint.Trim();
+        if (!InputFormatValidator.IsValidHardwareFingerprint(serverFingerprint))
         {
-            return Result<LicenseActivationResult>.Fail("硬件指纹格式无效。", "HARDWARE_FINGERPRINT_INVALID");
+            return Result<LicenseActivationResult>.Fail("服务器硬件指纹格式无效。", "SERVER_HARDWARE_FINGERPRINT_INVALID");
         }
 
         DateTime utcNow = _timeProvider.UtcNow;
@@ -87,8 +87,9 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
             license = new License
             {
                 LicenseKey = normalizedLicenseKey,
-                HardwareFingerprint = fingerprint,
+                ServerHardwareFingerprint = serverFingerprint,
                 ActivatedAt = utcNow,
+                ServerHardwareVerifiedAt = utcNow,
                 ExpiresAt = utcNow.AddDays(30),
                 Status = LicenseStatus.Active,
                 CreatedAt = utcNow,
@@ -103,14 +104,18 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
                 return Result<LicenseActivationResult>.Fail("授权已吊销，无法激活。", "LICENSE_REVOKED");
             }
 
-            if (!string.IsNullOrWhiteSpace(license.HardwareFingerprint) &&
-                !string.Equals(license.HardwareFingerprint, fingerprint, StringComparison.Ordinal))
+            // 检查服务器硬件指纹是否与许可证已绑定的指纹一致
+            if (!string.IsNullOrWhiteSpace(license.ServerHardwareFingerprint) &&
+                !string.Equals(license.ServerHardwareFingerprint, serverFingerprint, StringComparison.Ordinal))
             {
-                return Result<LicenseActivationResult>.Fail("硬件指纹与授权绑定不匹配。", "LICENSE_HARDWARE_MISMATCH");
+                return Result<LicenseActivationResult>.Fail(
+                    "许可证已绑定到不同的服务器硬件。无法在当前服务器激活。", 
+                    "LICENSE_SERVER_MISMATCH");
             }
 
-            license.HardwareFingerprint = fingerprint;
+            license.ServerHardwareFingerprint = serverFingerprint;
             license.ActivatedAt = utcNow;
+            license.ServerHardwareVerifiedAt = utcNow;
             license.ExpiresAt = utcNow.AddDays(30);
             license.Status = LicenseStatus.Active;
             license.UpdatedAt = utcNow;
@@ -131,7 +136,7 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
                 license.Status.ToString(),
                 license.ActivatedAt,
                 license.ExpiresAt,
-                license.HardwareFingerprint);
+                license.ServerHardwareFingerprint);
             await _licenseQueryCache.MarkExistingAsync(summary, cancellationToken);
         }
 

@@ -31,7 +31,7 @@ public class GetLicenseQueryHandlerTests
             Status = LicenseStatus.Active,
             ActivatedAt = DateTime.UtcNow,
             ExpiresAt = DateTime.UtcNow.AddDays(30),
-            HardwareFingerprint = "hw-001"
+            ServerHardwareFingerprint = "hw-001"
         });
         await dbContext.SaveChangesAsync();
         var handler = new GetLicenseQueryHandler(dbContext, CreateLicenseQueryCache());

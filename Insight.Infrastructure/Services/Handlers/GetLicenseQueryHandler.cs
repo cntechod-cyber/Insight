@@ -66,7 +66,7 @@ public sealed class GetLicenseQueryHandler : IQueryHandler<GetLicenseQuery, Lice
                     license.Status.ToString(),
                     license.ActivatedAt,
                     license.ExpiresAt,
-                    license.HardwareFingerprint);
+                    license.ServerHardwareFingerprint);
             },
             cancellationToken);
         if (summary == null)
