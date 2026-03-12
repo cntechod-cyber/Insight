@@ -7,6 +7,8 @@ using Insight.Models.Enums;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,6 +35,7 @@ public sealed class UnassignUserRoleCommandHandler : ICommandHandler<UnassignUse
     /// 请求上下文访问器，用于获取当前用户与数据范围。
     /// </summary>
     private readonly IRequestContextAccessor? _requestContextAccessor;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化解除用户角色绑定处理器。
@@ -41,12 +44,13 @@ public sealed class UnassignUserRoleCommandHandler : ICommandHandler<UnassignUse
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="sessionVersionStore">权限会话版本存储。</param>
     /// <param name="requestContextAccessor">请求上下文访问器。</param>
-    public UnassignUserRoleCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IRequestContextAccessor? requestContextAccessor = null)
+    public UnassignUserRoleCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IRequestContextAccessor? requestContextAccessor = null, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _userRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserAccount, int>();
         _sessionVersionStore = sessionVersionStore ?? throw new ArgumentNullException(nameof(sessionVersionStore));
         _requestContextAccessor = requestContextAccessor;
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -121,7 +125,7 @@ public sealed class UnassignUserRoleCommandHandler : ICommandHandler<UnassignUse
         }
 
         entity.Roles = SerializeRoles(remainingRoles);
-        entity.UpdatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
+        entity.UpdatedAt = _timeProvider.UtcNow;
         entity.UpdatedBy = "system";
         await _userRepository.UpdateAsync(entity, cancellationToken);
         await _sessionVersionStore.RefreshAsync(normalizedUserId, "RoleUnassigned", cancellationToken);

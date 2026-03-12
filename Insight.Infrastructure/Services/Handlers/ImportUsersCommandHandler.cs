@@ -10,6 +10,8 @@ using Insight.Shared.Cryptography;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -33,6 +35,7 @@ public sealed class ImportUsersCommandHandler : ICommandHandler<ImportUsersComma
     /// 用户仓储。
     /// </summary>
     private readonly IRepository<UserAccount, int> _userRepository;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化批量导入用户命令处理器。
@@ -40,11 +43,12 @@ public sealed class ImportUsersCommandHandler : ICommandHandler<ImportUsersComma
     /// <param name="dbContext">数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="options">认证安全配置。</param>
-    public ImportUsersCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IOptions<AuthSecurityOptions>? options = null)
+    public ImportUsersCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IOptions<AuthSecurityOptions>? options = null, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _options = options?.Value ?? new AuthSecurityOptions();
         _userRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserAccount, int>();
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -123,7 +127,7 @@ public sealed class ImportUsersCommandHandler : ICommandHandler<ImportUsersComma
             }
         }
 
-        DateTime now = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
+        DateTime now = _timeProvider.UtcNow;
         List<UserAccount> entities = new();
         foreach (ImportUserItem item in items)
         {

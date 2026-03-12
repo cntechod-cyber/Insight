@@ -6,6 +6,8 @@ using Insight.Models.Entities;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -34,6 +36,7 @@ public sealed class GrantRolePermissionCommandHandler : ICommandHandler<GrantRol
     /// 用户权限会话版本存储，用于刷新权限缓存。
     /// </summary>
     private readonly IUserPermissionSessionVersionStore _sessionVersionStore;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化授予角色权限命令处理器实例。
@@ -42,12 +45,13 @@ public sealed class GrantRolePermissionCommandHandler : ICommandHandler<GrantRol
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="modulePermissionRegistry">模块权限注册表。</param>
     /// <param name="sessionVersionStore">权限会话版本存储。</param>
-    public GrantRolePermissionCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IModulePermissionRegistry modulePermissionRegistry, IUserPermissionSessionVersionStore sessionVersionStore)
+    public GrantRolePermissionCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IModulePermissionRegistry modulePermissionRegistry, IUserPermissionSessionVersionStore sessionVersionStore, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _bindingRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<RolePermissionBinding, int>();
         _modulePermissionRegistry = modulePermissionRegistry ?? throw new ArgumentNullException(nameof(modulePermissionRegistry));
         _sessionVersionStore = sessionVersionStore ?? throw new ArgumentNullException(nameof(sessionVersionStore));
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -91,7 +95,7 @@ public sealed class GrantRolePermissionCommandHandler : ICommandHandler<GrantRol
                 RoleName = normalizedRoleName,
                 PermissionName = normalizedPermissionName,
                 ResourceId = resource?.Id,
-                CreatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow,
+                CreatedAt = _timeProvider.UtcNow,
                 CreatedBy = "system"
             }, cancellationToken);
         }
@@ -104,7 +108,7 @@ public sealed class GrantRolePermissionCommandHandler : ICommandHandler<GrantRol
 
         await RefreshRoleSessionsAsync(normalizedRoleName, cancellationToken);
         return Result<RolePermissionSummary>.Success(
-            new RolePermissionSummary(normalizedRoleName, permissions, global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow));
+            new RolePermissionSummary(normalizedRoleName, permissions, _timeProvider.UtcNow));
     }
 
     private async Task RefreshRoleSessionsAsync(string roleName, CancellationToken cancellationToken)

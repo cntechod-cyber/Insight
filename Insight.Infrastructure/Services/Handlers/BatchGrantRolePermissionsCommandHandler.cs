@@ -7,6 +7,8 @@ using Insight.Models.Entities;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -36,6 +38,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
     /// 用户权限会话版本存储，用于刷新权限缓存。
     /// </summary>
     private readonly IUserPermissionSessionVersionStore _sessionVersionStore;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化批量授予角色权限命令处理器实例。
@@ -44,7 +47,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="modulePermissionRegistry">模块权限注册表。</param>
     /// <param name="sessionVersionStore">权限会话版本存储。</param>
-    public BatchGrantRolePermissionsCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IModulePermissionRegistry modulePermissionRegistry, IUserPermissionSessionVersionStore sessionVersionStore)
+    public BatchGrantRolePermissionsCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IModulePermissionRegistry modulePermissionRegistry, IUserPermissionSessionVersionStore sessionVersionStore, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         var resolvedUnitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
@@ -52,6 +55,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
         _modulePermissionRegistry = modulePermissionRegistry ??
             throw new ArgumentNullException(nameof(modulePermissionRegistry));
         _sessionVersionStore = sessionVersionStore ?? throw new ArgumentNullException(nameof(sessionVersionStore));
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -187,7 +191,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
 
         await RefreshRoleSessionsAsync(normalizedRoleName, cancellationToken);
         return Result<RolePermissionSummary>.Success(
-            new RolePermissionSummary(normalizedRoleName, finalPermissions, global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow));
+            new RolePermissionSummary(normalizedRoleName, finalPermissions, _timeProvider.UtcNow));
     }
 
     private async Task RefreshRoleSessionsAsync(string roleName, CancellationToken cancellationToken)
@@ -221,7 +225,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
             if (resourceIdByPermission.TryGetValue(binding.PermissionName, out int resourceId))
             {
                 binding.ResourceId = resourceId;
-                binding.UpdatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
+                binding.UpdatedAt = _timeProvider.UtcNow;
                 binding.UpdatedBy = "system";
             }
         }
@@ -234,7 +238,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
                 RoleName = roleName,
                 PermissionName = permission,
                 ResourceId = resourceId == 0 ? null : resourceId,
-                CreatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow,
+                CreatedAt = _timeProvider.UtcNow,
                 CreatedBy = "system"
             }, cancellationToken);
         }
@@ -248,7 +252,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
             if (resourceIdByPermission.TryGetValue(binding.PermissionName, out int resourceId))
             {
                 binding.ResourceId = resourceId;
-                binding.UpdatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
+                binding.UpdatedAt = _timeProvider.UtcNow;
                 binding.UpdatedBy = "system";
             }
         }
@@ -261,7 +265,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
                 RoleName = roleName,
                 PermissionName = permission,
                 ResourceId = resourceId == 0 ? null : resourceId,
-                CreatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow,
+                CreatedAt = _timeProvider.UtcNow,
                 CreatedBy = "system"
             }, cancellationToken);
         }

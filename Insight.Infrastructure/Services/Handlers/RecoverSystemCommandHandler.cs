@@ -6,6 +6,8 @@ using Insight.Models.Entities;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -58,6 +60,7 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
     /// 恢复令牌仓储。
     /// </summary>
     private readonly IRepository<RecoveryToken, int> _recoveryTokenRepository;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化系统恢复命令处理器实例。
@@ -66,7 +69,7 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
     /// <param name="adminKeyService">管理员密钥校验服务。</param>
     /// <param name="failureCounter">失败计数器。</param>
     /// <param name="distributedLock">分布式锁服务。</param>
-    public RecoverSystemCommandHandler(AppDbContext dbContext, IAdminKeyService adminKeyService, IFailureCounter failureCounter, IDistributedLock distributedLock, IUnitOfWork unitOfWork)
+    public RecoverSystemCommandHandler(AppDbContext dbContext, IAdminKeyService adminKeyService, IFailureCounter failureCounter, IDistributedLock distributedLock, IUnitOfWork unitOfWork, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _adminKeyService = adminKeyService ?? throw new ArgumentNullException(nameof(adminKeyService));
@@ -75,6 +78,7 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
         IUnitOfWork nonNullUnitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _hardwareProfileRepository = nonNullUnitOfWork.GetRepository<HardwareProfile, int>();
         _recoveryTokenRepository = nonNullUnitOfWork.GetRepository<RecoveryToken, int>();
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -101,7 +105,7 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
         }
 
         string normalizedAdminKey = command.AdminKey.Trim();
-        DateTime utcNow = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
+        DateTime utcNow = _timeProvider.UtcNow;
         string normalizedToken = command.RecoveryToken.Trim();
         string fingerprint = command.HardwareFingerprint.Trim();
         if (!InputFormatValidator.IsValidRecoveryToken(normalizedToken))

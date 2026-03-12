@@ -4,6 +4,8 @@ using Insight.Application.Queries;
 using Insight.Infrastructure.Data;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Services.Handlers;
@@ -17,14 +19,16 @@ public sealed class GetSystemStatusQueryHandler : IQueryHandler<GetSystemStatusQ
     /// 应用数据库上下文。
     /// </summary>
     private readonly AppDbContext _dbContext;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化系统状态查询处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
-    public GetSystemStatusQueryHandler(AppDbContext dbContext)
+    public GetSystemStatusQueryHandler(AppDbContext dbContext, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -45,7 +49,7 @@ public sealed class GetSystemStatusQueryHandler : IQueryHandler<GetSystemStatusQ
             hardwareProfileCount,
             adminKeyCount,
             recoveryTokenCount,
-            global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow);
+            _timeProvider.UtcNow);
         return Result<SystemStatusSummary>.Success(summary);
     }
 }

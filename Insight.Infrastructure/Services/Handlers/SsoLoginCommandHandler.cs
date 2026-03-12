@@ -9,6 +9,8 @@ using Insight.Shared.Cryptography;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -42,6 +44,7 @@ public sealed class SsoLoginCommandHandler : ICommandHandler<SsoLoginCommand, Lo
     /// 会话仓储。
     /// </summary>
     private readonly IRepository<UserSession, int> _sessionRepository;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化单点登录命令处理器。
@@ -51,13 +54,14 @@ public sealed class SsoLoginCommandHandler : ICommandHandler<SsoLoginCommand, Lo
     /// <param name="sessionVersionStore">权限会话版本存储。</param>
     /// <param name="securityOptions">认证安全配置。</param>
     /// <param name="ssoOptions">单点登录配置。</param>
-    public SsoLoginCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IOptions<AuthSecurityOptions>? securityOptions = null, IOptions<SsoOptions>? ssoOptions = null)
+    public SsoLoginCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IOptions<AuthSecurityOptions>? securityOptions = null, IOptions<SsoOptions>? ssoOptions = null, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _sessionVersionStore = sessionVersionStore ?? throw new ArgumentNullException(nameof(sessionVersionStore));
         _securityOptions = securityOptions?.Value ?? new AuthSecurityOptions();
         _ssoOptions = ssoOptions?.Value ?? new SsoOptions();
         _sessionRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserSession, int>();
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -78,7 +82,7 @@ public sealed class SsoLoginCommandHandler : ICommandHandler<SsoLoginCommand, Lo
             return Result<LoginResult>.Fail("SSO 令牌不能为空。", "SSO_TOKEN_REQUIRED");
         }
 
-        if (!TryParseToken(command.Token, _ssoOptions.SharedSecret, _ssoOptions.TokenLifetimeMinutes, out string userId))
+        if (!TryParseToken(command.Token, _ssoOptions.SharedSecret, _ssoOptions.TokenLifetimeMinutes, _timeProvider.UtcNow, out string userId))
         {
             return Result<LoginResult>.Fail("SSO 令牌无效。", "SSO_TOKEN_INVALID");
         }
@@ -96,7 +100,7 @@ public sealed class SsoLoginCommandHandler : ICommandHandler<SsoLoginCommand, Lo
             return Result<LoginResult>.Fail("账号已禁用。", "USER_DISABLED");
         }
 
-        DateTime now = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
+        DateTime now = _timeProvider.UtcNow;
         string sessionVersion = await _sessionVersionStore.GetOrCreateAsync(userId, cancellationToken);
         string token = CreateToken();
         string tokenHash = HashHelper.Sha256(token);
@@ -124,7 +128,7 @@ public sealed class SsoLoginCommandHandler : ICommandHandler<SsoLoginCommand, Lo
         return Convert.ToBase64String(bytes);
     }
 
-    private static bool TryParseToken(string token, string secret, int ttlMinutes, out string userId)
+    private static bool TryParseToken(string token, string secret, int ttlMinutes, DateTime now, out string userId)
     {
         userId = string.Empty;
         string raw = token;
@@ -146,7 +150,6 @@ public sealed class SsoLoginCommandHandler : ICommandHandler<SsoLoginCommand, Lo
         }
 
         DateTime issuedAt = DateTimeOffset.FromUnixTimeSeconds(timestamp).UtcDateTime;
-        DateTime now = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         if (issuedAt > now || now - issuedAt > TimeSpan.FromMinutes(ttlMinutes))
         {
             return false;

@@ -3,6 +3,8 @@ using Insight.Application.Models;
 using Insight.Application.Queries;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
@@ -15,14 +17,16 @@ public class GetFeatureFlagQueryHandler : IQueryHandler<GetFeatureFlagQuery, Fea
     /// 功能开关服务。
     /// </summary>
     private readonly IFeatureFlagService _featureFlagService;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化功能开关查询处理器实例。
     /// </summary>
     /// <param name="featureFlagService">功能开关服务。</param>
-    public GetFeatureFlagQueryHandler(IFeatureFlagService featureFlagService)
+    public GetFeatureFlagQueryHandler(IFeatureFlagService featureFlagService, ITimeProvider? timeProvider = null)
     {
         _featureFlagService = featureFlagService ?? throw new ArgumentNullException(nameof(featureFlagService));
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -41,7 +45,7 @@ public class GetFeatureFlagQueryHandler : IQueryHandler<GetFeatureFlagQuery, Fea
         string normalizedFlag = query.FlagName.Trim();
         bool enabled = await _featureFlagService.IsEnabledAsync(normalizedFlag, cancellationToken);
 
-        FeatureFlagValue value = new(normalizedFlag, enabled, global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow);
+        FeatureFlagValue value = new(normalizedFlag, enabled, _timeProvider.UtcNow);
         return Result<FeatureFlagValue>.Success(value);
     }
 }

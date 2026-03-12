@@ -4,6 +4,8 @@ using Insight.Application.Modules.PermissionManagement.Queries;
 using Insight.Infrastructure.Data;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Services.Handlers;
@@ -17,14 +19,16 @@ public sealed class GetRolePermissionsQueryHandler : IQueryHandler<GetRolePermis
     /// 应用数据库上下文。
     /// </summary>
     private readonly AppDbContext _dbContext;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化角色权限查询处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
-    public GetRolePermissionsQueryHandler(AppDbContext dbContext)
+    public GetRolePermissionsQueryHandler(AppDbContext dbContext, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -64,6 +68,6 @@ public sealed class GetRolePermissionsQueryHandler : IQueryHandler<GetRolePermis
             .ToArrayAsync(cancellationToken);
 
         return Result<RolePermissionSummary>.Success(
-            new RolePermissionSummary(normalizedRoleName, permissions, global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow));
+            new RolePermissionSummary(normalizedRoleName, permissions, _timeProvider.UtcNow));
     }
 }
