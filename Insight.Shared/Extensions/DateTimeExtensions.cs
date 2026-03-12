@@ -1,3 +1,6 @@
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
+
 namespace Insight.Shared.Extensions;
 
 /// <summary>
@@ -112,40 +115,48 @@ public static class DateTimeExtensions
     /// 判断日期时间是否为今天。
     /// </summary>
     /// <param name="dateTime">日期时间</param>
+    /// <param name="timeProvider">时间提供程序</param>
     /// <returns>如果为今天返回 true，否则返回 false</returns>
-    public static bool IsToday(this DateTime dateTime)
+    public static bool IsToday(this DateTime dateTime, ITimeProvider? timeProvider = null)
     {
-        return dateTime.Date == global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.Today;
+        ITimeProvider provider = timeProvider ?? SystemTimeProvider.Instance;
+        return dateTime.Date == provider.Today;
     }
 
     /// <summary>
     /// 判断日期时间是否为昨天。
     /// </summary>
     /// <param name="dateTime">日期时间</param>
+    /// <param name="timeProvider">时间提供程序</param>
     /// <returns>如果为昨天返回 true，否则返回 false</returns>
-    public static bool IsYesterday(this DateTime dateTime)
+    public static bool IsYesterday(this DateTime dateTime, ITimeProvider? timeProvider = null)
     {
-        return dateTime.Date == global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.Today.AddDays(-1);
+        ITimeProvider provider = timeProvider ?? SystemTimeProvider.Instance;
+        return dateTime.Date == provider.Today.AddDays(-1);
     }
 
     /// <summary>
     /// 判断日期时间是否为明天。
     /// </summary>
     /// <param name="dateTime">日期时间</param>
+    /// <param name="timeProvider">时间提供程序</param>
     /// <returns>如果为明天返回 true，否则返回 false</returns>
-    public static bool IsTomorrow(this DateTime dateTime)
+    public static bool IsTomorrow(this DateTime dateTime, ITimeProvider? timeProvider = null)
     {
-        return dateTime.Date == global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.Today.AddDays(1);
+        ITimeProvider provider = timeProvider ?? SystemTimeProvider.Instance;
+        return dateTime.Date == provider.Today.AddDays(1);
     }
 
     /// <summary>
     /// 获取相对时间描述（如：刚刚、5分钟前、2小时后）。
     /// </summary>
     /// <param name="dateTime">日期时间</param>
+    /// <param name="timeProvider">时间提供程序</param>
     /// <returns>相对时间描述</returns>
-    public static string ToRelativeString(this DateTime dateTime)
+    public static string ToRelativeString(this DateTime dateTime, ITimeProvider? timeProvider = null)
     {
-        var timeSpan = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow - dateTime;
+        ITimeProvider provider = timeProvider ?? SystemTimeProvider.Instance;
+        var timeSpan = provider.UtcNow - dateTime;
 
         if (timeSpan.TotalSeconds < 60)
         {
