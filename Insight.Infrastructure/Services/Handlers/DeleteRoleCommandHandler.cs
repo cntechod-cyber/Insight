@@ -7,6 +7,8 @@ using Insight.Models.Enums;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,16 +27,18 @@ public sealed class DeleteRoleCommandHandler : ICommandHandler<DeleteRoleCommand
     /// 角色仓储。
     /// </summary>
     private readonly IRepository<RoleDefinition, int> _roleRepository;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化删除角色命令处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
-    public DeleteRoleCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
+    public DeleteRoleCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _roleRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<RoleDefinition, int>();
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -74,7 +78,7 @@ public sealed class DeleteRoleCommandHandler : ICommandHandler<DeleteRoleCommand
             return Result<RoleSummary>.Fail("角色仍被用户引用。", "ROLE_IN_USE");
         }
 
-        DateTime utcNow = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
+        DateTime utcNow = _timeProvider.UtcNow;
         entity.Status = RoleStatus.Disabled;
         entity.IsDeleted = true;
         entity.DeletedAt = utcNow;

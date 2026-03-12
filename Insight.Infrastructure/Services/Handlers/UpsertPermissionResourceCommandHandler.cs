@@ -7,6 +7,8 @@ using Insight.Models.Entities;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -29,6 +31,7 @@ public sealed class UpsertPermissionResourceCommandHandler : ICommandHandler<Ups
     /// 模块权限注册表。
     /// </summary>
     private readonly IModulePermissionRegistry _modulePermissionRegistry;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化权限资源命令处理器。
@@ -36,11 +39,12 @@ public sealed class UpsertPermissionResourceCommandHandler : ICommandHandler<Ups
     /// <param name="dbContext">数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="modulePermissionRegistry">模块权限注册表。</param>
-    public UpsertPermissionResourceCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IModulePermissionRegistry modulePermissionRegistry)
+    public UpsertPermissionResourceCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IModulePermissionRegistry modulePermissionRegistry, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _resourceRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<PermissionResource, int>();
         _modulePermissionRegistry = modulePermissionRegistry ?? throw new ArgumentNullException(nameof(modulePermissionRegistry));
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -125,7 +129,7 @@ public sealed class UpsertPermissionResourceCommandHandler : ICommandHandler<Ups
             cancellationToken);
         if (entity == null)
         {
-            DateTime utcNow = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
+            DateTime utcNow = _timeProvider.UtcNow;
             entity = new PermissionResource
             {
                 ResourceKey = normalizedResourceKey,
@@ -148,7 +152,7 @@ public sealed class UpsertPermissionResourceCommandHandler : ICommandHandler<Ups
             entity.Module = normalizedModule;
             entity.PermissionName = normalizedPermissionName;
             entity.ParentId = parentResource?.Id;
-            entity.UpdatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
+            entity.UpdatedAt = _timeProvider.UtcNow;
             entity.UpdatedBy = "system";
             await _resourceRepository.UpdateAsync(entity, cancellationToken);
         }

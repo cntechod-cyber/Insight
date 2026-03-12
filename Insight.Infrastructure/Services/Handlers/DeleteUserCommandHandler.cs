@@ -7,6 +7,8 @@ using Insight.Models.Enums;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,16 +27,18 @@ public sealed class DeleteUserCommandHandler : ICommandHandler<DeleteUserCommand
     /// 用户仓储。
     /// </summary>
     private readonly IRepository<UserAccount, int> _userRepository;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化删除用户命令处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
-    public DeleteUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
+    public DeleteUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _userRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserAccount, int>();
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -59,7 +63,7 @@ public sealed class DeleteUserCommandHandler : ICommandHandler<DeleteUserCommand
             return Result<UserSummary>.Fail("用户不存在。", "USER_NOT_FOUND");
         }
 
-        DateTime utcNow = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
+        DateTime utcNow = _timeProvider.UtcNow;
         entity.Status = UserStatus.Disabled;
         entity.IsDeleted = true;
         entity.DeletedAt = utcNow;

@@ -7,6 +7,8 @@ using Insight.Models.Enums;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,16 +27,18 @@ public sealed class EnableRoleCommandHandler : ICommandHandler<EnableRoleCommand
     /// 角色仓储。
     /// </summary>
     private readonly IRepository<RoleDefinition, int> _roleRepository;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化启用角色命令处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
-    public EnableRoleCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
+    public EnableRoleCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _roleRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<RoleDefinition, int>();
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -60,7 +64,7 @@ public sealed class EnableRoleCommandHandler : ICommandHandler<EnableRoleCommand
         }
 
         entity.Status = RoleStatus.Active;
-        entity.UpdatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
+        entity.UpdatedAt = _timeProvider.UtcNow;
         entity.UpdatedBy = "system";
         await _roleRepository.UpdateAsync(entity, cancellationToken);
 

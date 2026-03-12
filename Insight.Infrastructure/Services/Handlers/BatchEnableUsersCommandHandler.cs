@@ -6,6 +6,8 @@ using Insight.Models.Enums;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,16 +26,18 @@ public sealed class BatchEnableUsersCommandHandler : ICommandHandler<BatchEnable
     /// 用户仓储。
     /// </summary>
     private readonly IRepository<UserAccount, int> _userRepository;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化批量启用用户命令处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
-    public BatchEnableUsersCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
+    public BatchEnableUsersCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _userRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserAccount, int>();
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -54,7 +58,7 @@ public sealed class BatchEnableUsersCommandHandler : ICommandHandler<BatchEnable
             return Result<int>.Fail("用户标识为空。", "USER_IDS_REQUIRED");
         }
 
-        DateTime now = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
+        DateTime now = _timeProvider.UtcNow;
         List<UserAccount> entities = await _dbContext.UserAccounts
             .Where(item => userIds.Contains(item.UserId) && !item.IsDeleted)
             .ToListAsync(cancellationToken);

@@ -6,6 +6,8 @@ using Insight.Models.Entities;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -30,18 +32,20 @@ public sealed class CopyRoleCommandHandler : ICommandHandler<CopyRoleCommand, Ro
     /// 角色权限绑定仓储。
     /// </summary>
     private readonly IRepository<RolePermissionBinding, int> _bindingRepository;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化复制角色命令处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
-    public CopyRoleCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
+    public CopyRoleCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         var resolvedUnitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _roleRepository = resolvedUnitOfWork.GetRepository<RoleDefinition, int>();
         _bindingRepository = resolvedUnitOfWork.GetRepository<RolePermissionBinding, int>();
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -85,7 +89,7 @@ public sealed class CopyRoleCommandHandler : ICommandHandler<CopyRoleCommand, Ro
             return Result<RoleSummary>.Fail("角色已存在。", "ROLE_NAME_CONFLICT");
         }
 
-        DateTime utcNow = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
+        DateTime utcNow = _timeProvider.UtcNow;
         string? description = command.Description?.Trim();
         RoleDefinition targetRole = new()
         {

@@ -7,6 +7,8 @@ using Insight.Models.Enums;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,16 +27,18 @@ public sealed class CreateRoleCommandHandler : ICommandHandler<CreateRoleCommand
     /// 角色仓储。
     /// </summary>
     private readonly IRepository<RoleDefinition, int> _roleRepository;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化创建角色命令处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
-    public CreateRoleCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
+    public CreateRoleCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _roleRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<RoleDefinition, int>();
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -66,7 +70,7 @@ public sealed class CreateRoleCommandHandler : ICommandHandler<CreateRoleCommand
             return Result<RoleSummary>.Fail("数据范围参数无效。", "ROLE_DATA_SCOPE_INVALID");
         }
 
-        DateTime utcNow = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
+        DateTime utcNow = _timeProvider.UtcNow;
         RoleDefinition entity = new()
         {
             RoleName = normalizedRoleName,

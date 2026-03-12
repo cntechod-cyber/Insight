@@ -10,6 +10,8 @@ using Insight.Shared.Cryptography;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,6 +35,7 @@ public sealed class CreateUserCommandHandler : ICommandHandler<CreateUserCommand
     /// 请求上下文访问器，用于获取当前用户信息。
     /// </summary>
     private readonly IRequestContextAccessor? _requestContextAccessor;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化创建用户命令处理器实例。
@@ -40,11 +43,12 @@ public sealed class CreateUserCommandHandler : ICommandHandler<CreateUserCommand
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="requestContextAccessor">请求上下文访问器。</param>
-    public CreateUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IRequestContextAccessor? requestContextAccessor = null)
+    public CreateUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IRequestContextAccessor? requestContextAccessor = null, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _userRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserAccount, int>();
         _requestContextAccessor = requestContextAccessor;
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -168,7 +172,7 @@ public sealed class CreateUserCommandHandler : ICommandHandler<CreateUserCommand
             passwordHash = HashHelper.HashPassword(command.Password, passwordSalt);
         }
 
-        DateTime utcNow = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
+        DateTime utcNow = _timeProvider.UtcNow;
         UserAccount entity = new()
         {
             UserId = normalizedUserId,

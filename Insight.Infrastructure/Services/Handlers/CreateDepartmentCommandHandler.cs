@@ -6,6 +6,8 @@ using Insight.Models.Entities;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,16 +26,18 @@ public sealed class CreateDepartmentCommandHandler : ICommandHandler<CreateDepar
     /// 部门仓储。
     /// </summary>
     private readonly IRepository<Department, int> _departmentRepository;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化创建部门命令处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
-    public CreateDepartmentCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
+    public CreateDepartmentCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _departmentRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<Department, int>();
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -69,7 +73,7 @@ public sealed class CreateDepartmentCommandHandler : ICommandHandler<CreateDepar
             }
         }
 
-        DateTime now = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
+        DateTime now = _timeProvider.UtcNow;
         Department entity = new()
         {
             DepartmentCode = code,

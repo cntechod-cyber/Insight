@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Models;
 using Insight.Application.Modules.Auth.Options;
@@ -287,7 +287,7 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
 
         string tokenHash = HashHelper.Sha256(token.Trim());
         string codeHash = HashHelper.Sha256(code.Trim());
-        DateTime now = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
+        DateTime now = _timeProvider.UtcNow;
         LoginChallenge? challenge = await _dbContext.LoginChallenges.FirstOrDefaultAsync(
             item => item.UserId == userId && item.TokenHash == tokenHash && item.ConsumedAtUtc == null,
             cancellationToken);
@@ -302,7 +302,7 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
     private async Task ConsumeChallengeAsync(string userId, string token, CancellationToken cancellationToken)
     {
         string tokenHash = HashHelper.Sha256(token.Trim());
-        DateTime now = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
+        DateTime now = _timeProvider.UtcNow;
         List<LoginChallenge> challenges = await _dbContext.LoginChallenges
             .Where(item => item.UserId == userId && item.TokenHash == tokenHash && item.ConsumedAtUtc == null)
             .ToListAsync(cancellationToken);
