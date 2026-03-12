@@ -6,6 +6,7 @@ namespace Insight.Application.Commands;
 /// <summary>
 /// 改变许可证状态命令。
 /// 用于改变许可证的状态，如降级、锁定、恢复、续期等。
+/// 服务器硬件指纹验证由服务端通过 IServerHardwareDetector 检测获取，无需客户端提交。
 /// </summary>
 public sealed class ChangeLicenseStatusCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IHardwareGuardedRequest
 {
@@ -35,14 +36,8 @@ public sealed class ChangeLicenseStatusCommand : BaseCommand, IAuthenticatedRequ
     public string? ChangedBy { get; init; }
 
     /// <summary>
-    /// 获取或设置硬件指纹。
-    /// 对于需要硬件验证的命令，此值应包含合法的硬件指纹。
-    /// </summary>
-    public string HardwareFingerprint { get; init; } = string.Empty;
-
-    /// <summary>
     /// 获取或设置是否需要硬件验证。
-    /// 状态改变操作需要验证服务器硬件完整性。
+    /// 状态改变操作需要验证服务器硬件与许可证绑定的硬件是否一致，防止许可证被转移到其他服务器。
     /// </summary>
     public bool RequireHardwareValidation => true;
 

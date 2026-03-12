@@ -8,6 +8,7 @@ namespace Insight.Application.Behaviors;
 /// <summary>
 /// 硬件保护行为，检测服务器硬件和系统完整性。
 /// 防止服务器硬件被破坏、系统被降级或被入侵。
+/// 注：硬件指纹的绑定和验证由各个命令处理器负责，本行为只负责硬件状态检查。
 /// </summary>
 /// <typeparam name="TRequest">请求类型</typeparam>
 /// <typeparam name="TResponse">响应类型</typeparam>
@@ -50,24 +51,10 @@ public class HardwareGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
         // 如果是需要硬件验证的请求，检查服务器硬件状态
         if (request is IHardwareGuardedRequest hardwareGuardedRequest && hardwareGuardedRequest.RequireHardwareValidation)
         {
-            // 验证服务器硬件指纹格式（向后兼容）
-            string fingerprint = hardwareGuardedRequest.HardwareFingerprint?.Trim() ?? string.Empty;
-            if (string.IsNullOrWhiteSpace(fingerprint))
-            {
-                throw new Exceptions.ApplicationException("硬件指纹不能为空。", "HARDWARE_FINGERPRINT_REQUIRED");
-            }
-
-            if (!InputFormatValidator.IsValidHardwareFingerprint(fingerprint))
-            {
-                throw new Exceptions.ApplicationException("硬件指纹格式无效。", "HARDWARE_FINGERPRINT_INVALID");
-            }
-
-            _logger.LogDebug("硬件指纹验证通过: {Fingerprint}", fingerprint);
-
             // 如果配置了硬件检测器，检查服务器硬件状态
             if (_hardwareDetector != null)
             {
-                await ValidateServerHardwareHealthAsync(fingerprint, cancellationToken);
+                await ValidateServerHardwareHealthAsync(cancellationToken);
             }
         }
 
@@ -76,27 +63,14 @@ public class HardwareGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
 
     /// <summary>
     /// 验证服务器硬件健康状态。
+    /// 检查硬件是否被破坏、系统是否被降级或被入侵。
     /// </summary>
-    private async Task ValidateServerHardwareHealthAsync(string expectedServerFingerprint, CancellationToken cancellationToken)
+    private async Task ValidateServerHardwareHealthAsync(CancellationToken cancellationToken)
     {
         try
         {
             var currentHardware = await _hardwareDetector!.CaptureHardwareStateAsync();
             var verifyResult = _hardwareDetector.VerifyHardwareIntegrity(currentHardware);
-
-            // 检查当前服务器硬件指纹是否与许可证绑定的指纹一致
-            if (currentHardware.Fingerprint != expectedServerFingerprint)
-            {
-                _logger.LogError(
-                    "服务器硬件指纹不匹配！许可证绑定的指纹: {Expected}, 当前指纹: {Current}。" +
-                    "许可证可能被转移到了不同的服务器。",
-                    expectedServerFingerprint,
-                    currentHardware.Fingerprint);
-
-                throw new Exceptions.ApplicationException(
-                    "许可证与当前服务器硬件不匹配。许可证已绑定到不同的服务器。",
-                    "SERVER_HARDWARE_MISMATCH");
-            }
 
             // 检查服务器硬件是否被破坏或入侵
             if (verifyResult.Status == HardwareStatusEnum.Compromised)

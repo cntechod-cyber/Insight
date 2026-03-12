@@ -4,6 +4,7 @@ namespace Insight.Application.Commands;
 
 /// <summary>
 /// 系统恢复命令。
+/// 服务器硬件指纹验证由服务端通过 IServerHardwareDetector 检测获取，无需客户端提交。
 /// </summary>
 public sealed class RecoverSystemCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRateLimitedRequest, IIdempotentRequest, IHardwareGuardedRequest
 {
@@ -21,11 +22,6 @@ public sealed class RecoverSystemCommand : BaseCommand, IAuthenticatedRequest, I
     /// 幂等键。
     /// </summary>
     public string IdempotencyKey { get; init; } = string.Empty;
-
-    /// <summary>
-    /// 硬件指纹。
-    /// </summary>
-    public string HardwareFingerprint { get; init; } = string.Empty;
 
     /// <summary>
     /// 是否要求认证。
@@ -59,6 +55,7 @@ public sealed class RecoverSystemCommand : BaseCommand, IAuthenticatedRequest, I
 
     /// <summary>
     /// 是否要求硬件校验。
+    /// 系统恢复操作需要验证服务器硬件完整性，防止在被入侵的服务器上执行恢复。
     /// </summary>
     public bool RequireHardwareValidation => true;
 }

@@ -5,6 +5,7 @@ namespace Insight.Application.Commands;
 /// <summary>
 /// 授权激活命令。
 /// 用于将许可证激活并绑定到目标服务器。
+/// 服务器硬件指纹由服务端通过 IServerHardwareDetector 检测获取，无需客户端提交。
 /// </summary>
 public sealed class ActivateLicenseCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRateLimitedRequest, IIdempotentRequest, IHardwareGuardedRequest
 {
@@ -12,12 +13,6 @@ public sealed class ActivateLicenseCommand : BaseCommand, IAuthenticatedRequest,
     /// 授权码。
     /// </summary>
     public string LicenseKey { get; init; } = string.Empty;
-
-    /// <summary>
-    /// 部署服务的服务器硬件指纹。
-    /// 许可证将绑定到该服务器指纹，防止许可证被转移到其他服务器使用。
-    /// </summary>
-    public string HardwareFingerprint { get; init; } = string.Empty;
 
     /// <summary>
     /// 幂等键。
@@ -56,6 +51,7 @@ public sealed class ActivateLicenseCommand : BaseCommand, IAuthenticatedRequest,
 
     /// <summary>
     /// 是否要求硬件校验。
+    /// 激活时需要检测并绑定当前服务器硬件指纹。
     /// </summary>
     public bool RequireHardwareValidation => true;
 }
