@@ -15,32 +15,43 @@ public class ProgramConfigurationTests
     [Test]
     public void Should_RegisterOpenTelemetryServices_When_Enabled()
     {
-        using var factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder =>
-            {
-                builder.ConfigureAppConfiguration((_, config) =>
+        string databasePath = CreateTestDatabasePath();
+        try
+        {
+            using var factory = new WebApplicationFactory<Program>()
+                .WithWebHostBuilder(builder =>
                 {
-                    config.AddInMemoryCollection(new Dictionary<string, string?>
+                    builder.ConfigureAppConfiguration((_, config) =>
                     {
-                        ["OpenTelemetry:Enabled"] = "true",
-                        ["OpenTelemetry:EnableTracing"] = "true",
-                        ["OpenTelemetry:EnableMetrics"] = "true",
-                        ["OpenTelemetry:UseConsoleExporter"] = "true",
-                        ["OpenTelemetry:UseOtlpExporter"] = "false",
-                        ["Startup:ApplyMigrationsOnStartup"] = "false",
-                        ["Startup:FailOnPendingMigrations"] = "false"
+                        config.AddInMemoryCollection(new Dictionary<string, string?>
+                        {
+                            ["OpenTelemetry:Enabled"] = "true",
+                            ["OpenTelemetry:EnableTracing"] = "true",
+                            ["OpenTelemetry:EnableMetrics"] = "true",
+                            ["OpenTelemetry:UseConsoleExporter"] = "true",
+                            ["OpenTelemetry:UseOtlpExporter"] = "false",
+                            ["ConnectionStrings:DefaultConnection"] = $"Data Source={databasePath}",
+                            ["Startup:ApplyMigrationsOnStartup"] = "true",
+                            ["Startup:FailOnPendingMigrations"] = "false"
+                        });
                     });
                 });
-            });
 
-        // Trigger host initialization
-        _ = factory.CreateClient();
+            _ = factory.CreateClient();
 
-        var tracerProvider = factory.Services.GetService<TracerProvider>();
-        tracerProvider.Should().NotBeNull();
+            var tracerProvider = factory.Services.GetService<TracerProvider>();
+            tracerProvider.Should().NotBeNull();
 
-        var meterProvider = factory.Services.GetService<MeterProvider>();
-        meterProvider.Should().NotBeNull();
+            var meterProvider = factory.Services.GetService<MeterProvider>();
+            meterProvider.Should().NotBeNull();
+        }
+        finally
+        {
+            if (File.Exists(databasePath))
+            {
+                File.Delete(databasePath);
+            }
+        }
     }
 
     [Test]
@@ -86,65 +97,88 @@ public class ProgramConfigurationTests
     [Test]
     public void Should_ConfigureOtlpExporter_When_Enabled()
     {
-        using var factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder =>
-            {
-                builder.ConfigureAppConfiguration((_, config) =>
+        string databasePath = CreateTestDatabasePath();
+        try
+        {
+            using var factory = new WebApplicationFactory<Program>()
+                .WithWebHostBuilder(builder =>
                 {
-                    config.AddInMemoryCollection(new Dictionary<string, string?>
+                    builder.ConfigureAppConfiguration((_, config) =>
                     {
-                        ["OpenTelemetry:Enabled"] = "true",
-                        ["OpenTelemetry:EnableTracing"] = "true",
-                        ["OpenTelemetry:EnableMetrics"] = "true",
-                        ["OpenTelemetry:UseOtlpExporter"] = "true",
-                        ["OpenTelemetry:OtlpEndpoint"] = "http://localhost:4317",
-                        ["OpenTelemetry:OtlpProtocol"] = "grpc",
-                        ["Startup:ApplyMigrationsOnStartup"] = "false",
-                        ["Startup:FailOnPendingMigrations"] = "false"
+                        config.AddInMemoryCollection(new Dictionary<string, string?>
+                        {
+                            ["OpenTelemetry:Enabled"] = "true",
+                            ["OpenTelemetry:EnableTracing"] = "true",
+                            ["OpenTelemetry:EnableMetrics"] = "true",
+                            ["OpenTelemetry:UseOtlpExporter"] = "true",
+                            ["OpenTelemetry:OtlpEndpoint"] = "http://localhost:4317",
+                            ["OpenTelemetry:OtlpProtocol"] = "grpc",
+                            ["ConnectionStrings:DefaultConnection"] = $"Data Source={databasePath}",
+                            ["Startup:ApplyMigrationsOnStartup"] = "true",
+                            ["Startup:FailOnPendingMigrations"] = "false"
+                        });
                     });
                 });
-            });
 
-        // Trigger host initialization
-        _ = factory.CreateClient();
+            _ = factory.CreateClient();
 
-        // If no exception is thrown, it means configuration was successful
-        var tracerProvider = factory.Services.GetService<TracerProvider>();
-        tracerProvider.Should().NotBeNull();
+            var tracerProvider = factory.Services.GetService<TracerProvider>();
+            tracerProvider.Should().NotBeNull();
+        }
+        finally
+        {
+            if (File.Exists(databasePath))
+            {
+                File.Delete(databasePath);
+            }
+        }
     }
 
     [Test]
     public async Task Should_DisableRateLimiting_When_Configured()
     {
-        using var factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder =>
-            {
-                builder.ConfigureAppConfiguration((_, config) =>
+        string databasePath = CreateTestDatabasePath();
+        try
+        {
+            using var factory = new WebApplicationFactory<Program>()
+                .WithWebHostBuilder(builder =>
                 {
-                    config.AddInMemoryCollection(new Dictionary<string, string?>
+                    builder.ConfigureAppConfiguration((_, config) =>
                     {
-                        ["GatewayRateLimiting:Enabled"] = "false",
-                        // Set limits low so that if it WAS enabled, it would fail
-                        ["GatewayRateLimiting:PermitLimit"] = "1",
-                        ["GatewayRateLimiting:WindowSeconds"] = "60",
-                        ["GatewayRateLimiting:QueueLimit"] = "0",
-                        ["Startup:ApplyMigrationsOnStartup"] = "false",
-                        ["Startup:FailOnPendingMigrations"] = "false"
+                        config.AddInMemoryCollection(new Dictionary<string, string?>
+                        {
+                            ["GatewayRateLimiting:Enabled"] = "false",
+                            ["GatewayRateLimiting:PermitLimit"] = "1",
+                            ["GatewayRateLimiting:WindowSeconds"] = "60",
+                            ["GatewayRateLimiting:QueueLimit"] = "0",
+                            ["ConnectionStrings:DefaultConnection"] = $"Data Source={databasePath}",
+                            ["Startup:ApplyMigrationsOnStartup"] = "true",
+                            ["Startup:FailOnPendingMigrations"] = "false"
+                        });
                     });
                 });
-            });
 
-        var client = factory.CreateClient();
+            var client = factory.CreateClient();
 
-        // Send multiple requests. If rate limiting was enabled, the 2nd request would fail (PermitLimit=1).
-        // Since it's disabled, all should succeed.
+            var responses = new List<HttpResponseMessage>();
+            for (int i = 0; i < 5; i++)
+            {
+                responses.Add(await client.GetAsync("/api/v1/system/status"));
+            }
 
-        var responses = new List<HttpResponseMessage>();
-        for (int i = 0; i < 5; i++)
-        {
-            responses.Add(await client.GetAsync("/api/v1/system/status"));
+            responses.Should().OnlyContain(r => r.IsSuccessStatusCode);
         }
+        finally
+        {
+            if (File.Exists(databasePath))
+            {
+                File.Delete(databasePath);
+            }
+        }
+    }
 
-        responses.Should().OnlyContain(r => r.IsSuccessStatusCode);
+    private static string CreateTestDatabasePath()
+    {
+        return Path.Combine(Path.GetTempPath(), $"insight-tests-{Guid.NewGuid():N}.db");
     }
 }
