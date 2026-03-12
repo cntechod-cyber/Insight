@@ -3,6 +3,7 @@ using Insight.Application.Behaviors;
 using Insight.Application.Commands;
 using Insight.Application.Extensions;
 using Insight.Application.Interfaces;
+using Insight.Application.Models;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Repositories;
 using Insight.Infrastructure.Services;
@@ -17,6 +18,7 @@ using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using NUnit.Framework;
 using System.Security.Cryptography;
 
@@ -44,6 +46,15 @@ public class CoreFlowIntegrationTests
         services.AddScoped<IAdminKeyService, AdminKeyService>();
         services.AddSingleton<IFailureCounter, InMemoryFailureCounter>();
         services.AddSingleton<IDistributedLock, InMemoryDistributedLock>();
+        Mock<IServerHardwareDetector> detector = new();
+        var snapshot = new ServerHardwareSnapshot { Fingerprint = "flow-hw-001" };
+        detector.Setup(x => x.CaptureHardwareStateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(snapshot);
+        detector.Setup(x => x.VerifyHardwareIntegrity(snapshot)).Returns(new ServerHardwareIntegrityResult
+        {
+            Status = HardwareStatusEnum.Intact,
+            RiskLevel = HardwareRiskLevel.Safe
+        });
+        services.AddSingleton<IServerHardwareDetector>(detector.Object);
         services.AddScoped<IAuditOutboxWriter, EfAuditOutboxWriter>();
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthenticationBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
@@ -69,8 +80,7 @@ public class CoreFlowIntegrationTests
         {
             AdminKey = "admin-flow-key",
             RecoveryToken = "flow-token-001",
-            IdempotencyKey = "flow-1",
-            HardwareFingerprint = "flow-hw-001"
+            IdempotencyKey = "flow-1"
         };
 
         object result = await commandBus.SendAsync<RecoverSystemCommand, SystemRecoverResult>(command, CancellationToken.None);

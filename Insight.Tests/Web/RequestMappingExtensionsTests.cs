@@ -15,14 +15,12 @@ public class RequestMappingExtensionsTests
         ActivateLicenseRequest request = new()
         {
             LicenseKey = "LIC-001",
-            HardwareFingerprint = "hw-001",
             IdempotencyKey = "idp-001"
         };
 
         var command = request.ToCommand();
 
         command.LicenseKey.Should().Be("LIC-001");
-        command.HardwareFingerprint.Should().Be("hw-001");
         command.IdempotencyKey.Should().Be("idp-001");
     }
 
@@ -33,8 +31,7 @@ public class RequestMappingExtensionsTests
         {
             AdminKey = "admin-key",
             RecoveryToken = "recover-token",
-            IdempotencyKey = "idp-002",
-            HardwareFingerprint = "hw-002"
+            IdempotencyKey = "idp-002"
         };
 
         var command = request.ToCommand();
@@ -42,7 +39,6 @@ public class RequestMappingExtensionsTests
         command.AdminKey.Should().Be("admin-key");
         command.RecoveryToken.Should().Be("recover-token");
         command.IdempotencyKey.Should().Be("idp-002");
-        command.HardwareFingerprint.Should().Be("hw-002");
     }
 
     [Test]

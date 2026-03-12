@@ -2,6 +2,7 @@ using FluentAssertions;
 using Insight.Application.Behaviors;
 using Insight.Application.Commands;
 using Insight.Application.Interfaces;
+using Insight.Application.Models;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services;
 using Insight.Infrastructure.Services.Handlers;
@@ -33,13 +34,19 @@ public class RecoverSystemCommandHandlerTests
         await context.Database.EnsureCreatedAsync();
         await SeedAdminKeyAsync(context, "admin-key-001");
         await SeedRecoveryTokenAsync(context, "recover-token-001");
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = CreateDetector("hw-test-001");
+        var handler = new RecoverSystemCommandHandler(
+            context,
+            new AdminKeyService(context),
+            new InMemoryFailureCounter(),
+            new InMemoryDistributedLock(),
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            detector.Object);
         var command = new RecoverSystemCommand
         {
             AdminKey = "admin-key-001",
             RecoveryToken = "recover-token-001",
-            IdempotencyKey = "recover-1",
-            HardwareFingerprint = "hw-test-001"
+            IdempotencyKey = "recover-1"
         };
 
         var result = await ExecuteWithTransactionAsync(context, handler, command, CancellationToken.None);
@@ -61,13 +68,19 @@ public class RecoverSystemCommandHandlerTests
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
         await SeedAdminKeyAsync(context, "admin-key-001");
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = CreateDetector("hw-test-002");
+        var handler = new RecoverSystemCommandHandler(
+            context,
+            new AdminKeyService(context),
+            new InMemoryFailureCounter(),
+            new InMemoryDistributedLock(),
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            detector.Object);
         var command = new RecoverSystemCommand
         {
             AdminKey = "admin-key-001",
             RecoveryToken = "invalid-token",
-            IdempotencyKey = "recover-2",
-            HardwareFingerprint = "hw-test-002"
+            IdempotencyKey = "recover-2"
         };
 
         var result = await ExecuteWithTransactionAsync(context, handler, command, CancellationToken.None);
@@ -87,13 +100,19 @@ public class RecoverSystemCommandHandlerTests
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
         await SeedAdminKeyAsync(context, "admin-key-001");
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = CreateDetector("hw-test-002");
+        var handler = new RecoverSystemCommandHandler(
+            context,
+            new AdminKeyService(context),
+            new InMemoryFailureCounter(),
+            new InMemoryDistributedLock(),
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            detector.Object);
         var command = new RecoverSystemCommand
         {
             AdminKey = "admin-key-001",
             RecoveryToken = "bad token",
-            IdempotencyKey = "recover-token-format",
-            HardwareFingerprint = "hw-test-002"
+            IdempotencyKey = "recover-token-format"
         };
 
         var result = await ExecuteWithTransactionAsync(context, handler, command, CancellationToken.None);
@@ -114,13 +133,19 @@ public class RecoverSystemCommandHandlerTests
         await context.Database.EnsureCreatedAsync();
         await SeedAdminKeyAsync(context, "admin-key-001");
         await SeedRecoveryTokenAsync(context, "recover-token-format-001");
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = CreateDetector("bad fingerprint");
+        var handler = new RecoverSystemCommandHandler(
+            context,
+            new AdminKeyService(context),
+            new InMemoryFailureCounter(),
+            new InMemoryDistributedLock(),
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            detector.Object);
         var command = new RecoverSystemCommand
         {
             AdminKey = "admin-key-001",
             RecoveryToken = "recover-token-format-001",
-            IdempotencyKey = "recover-fingerprint-format",
-            HardwareFingerprint = "bad fingerprint"
+            IdempotencyKey = "recover-fingerprint-format"
         };
 
         var result = await ExecuteWithTransactionAsync(context, handler, command, CancellationToken.None);
@@ -141,22 +166,27 @@ public class RecoverSystemCommandHandlerTests
         await context.Database.EnsureCreatedAsync();
         await SeedAdminKeyAsync(context, "admin-key-001");
         await SeedRecoveryTokenAsync(context, "recover-token-once");
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = CreateDetector("hw-test-once");
+        var handler = new RecoverSystemCommandHandler(
+            context,
+            new AdminKeyService(context),
+            new InMemoryFailureCounter(),
+            new InMemoryDistributedLock(),
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            detector.Object);
 
         var first = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
         {
             AdminKey = "admin-key-001",
             RecoveryToken = "recover-token-once",
-            IdempotencyKey = "recover-once-1",
-            HardwareFingerprint = "hw-test-once"
+            IdempotencyKey = "recover-once-1"
         }, CancellationToken.None);
 
         var second = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
         {
             AdminKey = "admin-key-001",
             RecoveryToken = "recover-token-once",
-            IdempotencyKey = "recover-once-2",
-            HardwareFingerprint = "hw-test-once"
+            IdempotencyKey = "recover-once-2"
         }, CancellationToken.None);
 
         first.IsSuccess.Should().BeTrue();
@@ -180,7 +210,14 @@ public class RecoverSystemCommandHandlerTests
             await SeedRecoveryTokenAsync(context, $"recover-token-003-{index}");
         }
         var failureCounter = new InMemoryFailureCounter();
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), failureCounter, new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = CreateDetector("hw-test-003");
+        var handler = new RecoverSystemCommandHandler(
+            context,
+            new AdminKeyService(context),
+            failureCounter,
+            new InMemoryDistributedLock(),
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            detector.Object);
 
         for (int index = 0; index < 4; index++)
         {
@@ -188,8 +225,7 @@ public class RecoverSystemCommandHandlerTests
             {
                 AdminKey = "wrong-key",
                 RecoveryToken = $"recover-token-003-{index}",
-                IdempotencyKey = $"recover-failed-{index}",
-                HardwareFingerprint = "hw-test-003"
+                IdempotencyKey = $"recover-failed-{index}"
             }, CancellationToken.None);
 
             failed.IsSuccess.Should().BeFalse();
@@ -200,8 +236,7 @@ public class RecoverSystemCommandHandlerTests
         {
             AdminKey = "wrong-key",
             RecoveryToken = "recover-token-003-4",
-            IdempotencyKey = "recover-failed-5",
-            HardwareFingerprint = "hw-test-003"
+            IdempotencyKey = "recover-failed-5"
         }, CancellationToken.None);
 
         locked.IsSuccess.Should().BeFalse();
@@ -220,14 +255,20 @@ public class RecoverSystemCommandHandlerTests
         await context.Database.EnsureCreatedAsync();
         await SeedAdminKeyAsync(context, "admin-key-001");
         await SeedRecoveryTokenAsync(context, "recover-token-not-consume");
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = CreateDetector("hw-test-004");
+        var handler = new RecoverSystemCommandHandler(
+            context,
+            new AdminKeyService(context),
+            new InMemoryFailureCounter(),
+            new InMemoryDistributedLock(),
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            detector.Object);
 
         var failed = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
         {
             AdminKey = "wrong-key",
             RecoveryToken = "recover-token-not-consume",
-            IdempotencyKey = "recover-wrong-admin",
-            HardwareFingerprint = "hw-test-004"
+            IdempotencyKey = "recover-wrong-admin"
         }, CancellationToken.None);
 
         failed.IsSuccess.Should().BeFalse();
@@ -248,14 +289,20 @@ public class RecoverSystemCommandHandlerTests
         await context.Database.EnsureCreatedAsync();
         await SeedAdminKeyAsync(context, "admin-key-001");
         await SeedRecoveryTokenAsync(context, "recover-token-lock-fail");
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new AlwaysNotAcquiredDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = CreateDetector("hw-test-005");
+        var handler = new RecoverSystemCommandHandler(
+            context,
+            new AdminKeyService(context),
+            new InMemoryFailureCounter(),
+            new AlwaysNotAcquiredDistributedLock(),
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            detector.Object);
 
         var failed = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
         {
             AdminKey = "admin-key-001",
             RecoveryToken = "recover-token-lock-fail",
-            IdempotencyKey = "recover-lock-fail",
-            HardwareFingerprint = "hw-test-005"
+            IdempotencyKey = "recover-lock-fail"
         }, CancellationToken.None);
 
         failed.IsSuccess.Should().BeFalse();
@@ -272,14 +319,20 @@ public class RecoverSystemCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = CreateDetector("hw-test-required-admin");
+        var handler = new RecoverSystemCommandHandler(
+            context,
+            new AdminKeyService(context),
+            new InMemoryFailureCounter(),
+            new InMemoryDistributedLock(),
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            detector.Object);
 
         var result = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
         {
             AdminKey = " ",
             RecoveryToken = "recover-token-required",
-            IdempotencyKey = "recover-required-admin",
-            HardwareFingerprint = "hw-test-required-admin"
+            IdempotencyKey = "recover-required-admin"
         }, CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
@@ -297,14 +350,20 @@ public class RecoverSystemCommandHandlerTests
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
         await SeedAdminKeyAsync(context, "admin-key-required");
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = CreateDetector("hw-test-required-token");
+        var handler = new RecoverSystemCommandHandler(
+            context,
+            new AdminKeyService(context),
+            new InMemoryFailureCounter(),
+            new InMemoryDistributedLock(),
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            detector.Object);
 
         var result = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
         {
             AdminKey = "admin-key-required",
             RecoveryToken = " ",
-            IdempotencyKey = "recover-required-token",
-            HardwareFingerprint = "hw-test-required-token"
+            IdempotencyKey = "recover-required-token"
         }, CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
@@ -333,14 +392,20 @@ public class RecoverSystemCommandHandlerTests
         await context.SaveChangesAsync();
         await SeedAdminKeyAsync(context, "admin-key-update");
         await SeedRecoveryTokenAsync(context, "recover-token-update");
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = CreateDetector("hw-test-update");
+        var handler = new RecoverSystemCommandHandler(
+            context,
+            new AdminKeyService(context),
+            new InMemoryFailureCounter(),
+            new InMemoryDistributedLock(),
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            detector.Object);
 
         var result = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
         {
             AdminKey = "admin-key-update",
             RecoveryToken = "recover-token-update",
-            IdempotencyKey = "recover-update-profile",
-            HardwareFingerprint = "hw-test-update"
+            IdempotencyKey = "recover-update-profile"
         }, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
@@ -360,14 +425,20 @@ public class RecoverSystemCommandHandlerTests
         await context.Database.EnsureCreatedAsync();
         await SeedAdminKeyAsync(context, "admin-inmemory");
         await SeedRecoveryTokenAsync(context, "recover-inmemory");
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = CreateDetector("hw-inmemory-001");
+        var handler = new RecoverSystemCommandHandler(
+            context,
+            new AdminKeyService(context),
+            new InMemoryFailureCounter(),
+            new InMemoryDistributedLock(),
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            detector.Object);
 
         var result = await handler.HandleAsync(new RecoverSystemCommand
         {
             AdminKey = "admin-inmemory",
             RecoveryToken = "recover-inmemory",
-            IdempotencyKey = "recover-inmemory-1",
-            HardwareFingerprint = "hw-inmemory-001"
+            IdempotencyKey = "recover-inmemory-1"
         }, CancellationToken.None);
 
         await context.SaveChangesAsync();
@@ -393,14 +464,20 @@ public class RecoverSystemCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), new InMemoryDistributedLock(), new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = CreateDetector("hw-inmemory-002");
+        var handler = new RecoverSystemCommandHandler(
+            context,
+            new AdminKeyService(context),
+            new InMemoryFailureCounter(),
+            new InMemoryDistributedLock(),
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            detector.Object);
 
         var result = await handler.HandleAsync(new RecoverSystemCommand
         {
             AdminKey = "admin-inmemory-expired",
             RecoveryToken = "recover-expired",
-            IdempotencyKey = "recover-inmemory-expired",
-            HardwareFingerprint = "hw-inmemory-002"
+            IdempotencyKey = "recover-inmemory-expired"
         }, CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
@@ -434,14 +511,20 @@ public class RecoverSystemCommandHandlerTests
                 It.IsAny<TimeSpan>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new global::Insight.Tests.Infrastructure.TestDistributedLockHandle(false));
-        var handler = new RecoverSystemCommandHandler(context, new AdminKeyService(context), new InMemoryFailureCounter(), distributedLock.Object, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = CreateDetector("hw-inmemory-003");
+        var handler = new RecoverSystemCommandHandler(
+            context,
+            new AdminKeyService(context),
+            new InMemoryFailureCounter(),
+            distributedLock.Object,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            detector.Object);
 
         var result = await handler.HandleAsync(new RecoverSystemCommand
         {
             AdminKey = "admin-inmemory-lock",
             RecoveryToken = "recover-inmemory-lock",
-            IdempotencyKey = "recover-inmemory-lock-1",
-            HardwareFingerprint = "hw-inmemory-003"
+            IdempotencyKey = "recover-inmemory-lock-1"
         }, CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
@@ -480,6 +563,14 @@ public class RecoverSystemCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
+    }
+
+    private static Mock<IServerHardwareDetector> CreateDetector(string? fingerprint)
+    {
+        Mock<IServerHardwareDetector> detector = new();
+        detector.Setup(x => x.CaptureHardwareStateAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ServerHardwareSnapshot { Fingerprint = fingerprint });
+        return detector;
     }
 
     private static async Task<IResult<SystemRecoverResult>> ExecuteWithTransactionAsync(AppDbContext context, RecoverSystemCommandHandler handler, RecoverSystemCommand command, CancellationToken cancellationToken)

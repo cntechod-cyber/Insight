@@ -51,13 +51,6 @@
                     <input id="activateLicenseKey" class="form-control" type="text" placeholder="请输入授权码" />
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">硬件指纹</label>
-                    <div class="input-group">
-                        <input id="activateHardwareFingerprint" class="form-control" type="text" placeholder="点击右侧按钮获取" readonly />
-                        <button id="fetchFingerprint" class="btn btn-outline-secondary" type="button">获取</button>
-                    </div>
-                </div>
-                <div class="mb-3">
                     <label class="form-label">幂等键（自动生成）</label>
                     <input id="activateIdempotencyKey" class="form-control" type="text" readonly />
                 </div>
@@ -134,9 +127,7 @@
 
             // Activate elements
             const activateKeyInput = document.getElementById("activateLicenseKey");
-            const activateFingerprintInput = document.getElementById("activateHardwareFingerprint");
             const activateIdempotencyKeyInput = document.getElementById("activateIdempotencyKey");
-            const fetchFingerprintButton = document.getElementById("fetchFingerprint");
             const activateButton = document.getElementById("activateLicense");
             const activateOutput = document.getElementById("activateResult");
 
@@ -251,52 +242,19 @@
             // Initialize idempotency key on page load
             activateIdempotencyKeyInput.value = generateUuid();
 
-            // Fetch Hardware Fingerprint
-            async function fetchHardwareFingerprintAsync() {
-                if (!ensureAuth(activateFingerprintInput)) return;
-                activateFingerprintInput.value = "获取中...";
-                try {
-                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/licenses/server/hardware-fingerprint", {
-                        headers: { "Accept": "application/json" }
-                    });
-                    const text = await response.text();
-                    if (!response.ok) {
-                        activateFingerprintInput.value = "获取失败: " + text;
-                        return;
-                    }
-                    const payload = JSON.parse(text);
-                    // API 响应格式: { success: true, data: { fingerprint: "..." } }
-                    const fingerprint = payload?.data?.fingerprint || "";
-                    if (fingerprint) {
-                        activateFingerprintInput.value = fingerprint;
-                    } else {
-                        activateFingerprintInput.value = "未能获取到硬件指纹";
-                    }
-                } catch (error) {
-                    activateFingerprintInput.value = error instanceof Error ? error.message : String(error);
-                }
-            }
-
             // Activate License
             async function activateAsync() {
                 const licenseKey = activateKeyInput.value.trim();
-                const hardwareFingerprint = activateFingerprintInput.value.trim();
                 const idempotencyKey = activateIdempotencyKeyInput.value.trim();
 
                 if (licenseKey.length === 0) {
                     activateOutput.textContent = "请输入授权码。";
                     return;
                 }
-                if (hardwareFingerprint.length === 0) {
-                    activateOutput.textContent = "请先获取硬件指纹。";
-                    return;
-                }
-
                 if (!ensureAuth(activateOutput)) return;
 
                 const payload = {
                     licenseKey: licenseKey,
-                    hardwareFingerprint: hardwareFingerprint,
                     idempotencyKey: idempotencyKey
                 };
 
@@ -397,12 +355,6 @@
             loadButton.addEventListener("click", () => {
                 loadLicenseAsync().catch(error => {
                     licenseOutput.textContent = error instanceof Error ? error.message : String(error);
-                });
-            });
-
-            fetchFingerprintButton.addEventListener("click", () => {
-                fetchHardwareFingerprintAsync().catch(error => {
-                    activateFingerprintInput.value = error instanceof Error ? error.message : String(error);
                 });
             });
 

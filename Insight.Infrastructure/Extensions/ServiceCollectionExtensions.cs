@@ -59,7 +59,10 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IFileIntegrityChecker, FileIntegrityChecker>();
 
         // 注册服务器硬件检测器服务
-        services.AddSingleton<IServerHardwareDetector, WindowsServerHardwareDetector>();
+        if (OperatingSystem.IsWindows())
+        {
+            services.AddSingleton<IServerHardwareDetector, WindowsServerHardwareDetector>();
+        }
 
         // 获取数据库连接字符串并注册数据库上下文
         string? connectionString = configuration.GetConnectionString("DefaultConnection");

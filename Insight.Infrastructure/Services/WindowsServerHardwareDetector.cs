@@ -1,4 +1,5 @@
 using System.Management;
+using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
 using Insight.Application.Interfaces;
@@ -10,6 +11,7 @@ namespace Insight.Infrastructure.Services;
 /// <summary>
 /// Windows 服务器硬件检测器实现，使用 WMI 采集硬件信息。
 /// </summary>
+[SupportedOSPlatform("windows")]
 public class WindowsServerHardwareDetector : IServerHardwareDetector
 {
     /// <summary>

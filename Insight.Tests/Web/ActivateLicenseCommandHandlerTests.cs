@@ -1,6 +1,8 @@
 using FluentAssertions;
 using Insight.Application.Behaviors;
 using Insight.Application.Commands;
+using Insight.Application.Interfaces;
+using Insight.Application.Models;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Interfaces;
 using Insight.Infrastructure.Services.Handlers;
@@ -30,11 +32,17 @@ public class ActivateLicenseCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
-        var handler = new ActivateLicenseCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = new();
+        detector.Setup(x => x.CaptureHardwareStateAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ServerHardwareSnapshot { Fingerprint = "hw-lic-001" });
+        var handler = new ActivateLicenseCommandHandler(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            null,
+            detector.Object);
         var command = new ActivateLicenseCommand
         {
             LicenseKey = "LIC-001",
-            HardwareFingerprint = "hw-lic-001",
             IdempotencyKey = "lic-1"
         };
 
@@ -65,11 +73,17 @@ public class ActivateLicenseCommandHandlerTests
         });
         await context.SaveChangesAsync();
 
-        var handler = new ActivateLicenseCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = new();
+        detector.Setup(x => x.CaptureHardwareStateAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ServerHardwareSnapshot { Fingerprint = "hw-new-0002" });
+        var handler = new ActivateLicenseCommandHandler(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            null,
+            detector.Object);
         var command = new ActivateLicenseCommand
         {
             LicenseKey = "LIC-002",
-            HardwareFingerprint = "hw-new-0002",
             IdempotencyKey = "lic-2"
         };
 
@@ -89,11 +103,17 @@ public class ActivateLicenseCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
-        var handler = new ActivateLicenseCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = new();
+        detector.Setup(x => x.CaptureHardwareStateAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ServerHardwareSnapshot { Fingerprint = " " });
+        var handler = new ActivateLicenseCommandHandler(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            null,
+            detector.Object);
         var command = new ActivateLicenseCommand
         {
             LicenseKey = "LIC-003",
-            HardwareFingerprint = " ",
             IdempotencyKey = "lic-3"
         };
 
@@ -113,11 +133,17 @@ public class ActivateLicenseCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
-        var handler = new ActivateLicenseCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = new();
+        detector.Setup(x => x.CaptureHardwareStateAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ServerHardwareSnapshot { Fingerprint = "fingerprint invalid" });
+        var handler = new ActivateLicenseCommandHandler(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            null,
+            detector.Object);
         var command = new ActivateLicenseCommand
         {
             LicenseKey = "LIC-004",
-            HardwareFingerprint = "fingerprint invalid",
             IdempotencyKey = "lic-4"
         };
 
@@ -147,12 +173,18 @@ public class ActivateLicenseCommandHandlerTests
             CreatedBy = "seed"
         });
         await context.SaveChangesAsync();
-        var handler = new ActivateLicenseCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = new();
+        detector.Setup(x => x.CaptureHardwareStateAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ServerHardwareSnapshot { Fingerprint = "hw-revoked-001" });
+        var handler = new ActivateLicenseCommandHandler(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            null,
+            detector.Object);
 
         var result = await ExecuteWithTransactionAsync(context, handler, new ActivateLicenseCommand
         {
             LicenseKey = "LIC-005",
-            HardwareFingerprint = "hw-revoked-001",
             IdempotencyKey = "lic-revoked"
         }, CancellationToken.None);
 
@@ -170,12 +202,18 @@ public class ActivateLicenseCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
-        var handler = new ActivateLicenseCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = new();
+        detector.Setup(x => x.CaptureHardwareStateAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ServerHardwareSnapshot { Fingerprint = "hw-lic-required" });
+        var handler = new ActivateLicenseCommandHandler(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            null,
+            detector.Object);
 
         var result = await ExecuteWithTransactionAsync(context, handler, new ActivateLicenseCommand
         {
             LicenseKey = " ",
-            HardwareFingerprint = "hw-lic-required",
             IdempotencyKey = "lic-required"
         }, CancellationToken.None);
 
@@ -205,12 +243,18 @@ public class ActivateLicenseCommandHandlerTests
         };
         await context.Licenses.AddAsync(existing);
         await context.SaveChangesAsync();
-        var handler = new ActivateLicenseCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        Mock<IServerHardwareDetector> detector = new();
+        detector.Setup(x => x.CaptureHardwareStateAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ServerHardwareSnapshot { Fingerprint = "hw-update" });
+        var handler = new ActivateLicenseCommandHandler(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            null,
+            detector.Object);
 
         var result = await ExecuteWithTransactionAsync(context, handler, new ActivateLicenseCommand
         {
             LicenseKey = "LIC-UPDATE-001",
-            HardwareFingerprint = "hw-update",
             IdempotencyKey = "lic-update"
         }, CancellationToken.None);
 
@@ -229,12 +273,18 @@ public class ActivateLicenseCommandHandlerTests
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
         Mock<ILicenseQueryCache> licenseQueryCache = new();
-        var handler = new ActivateLicenseCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context), licenseQueryCache.Object);
+        Mock<IServerHardwareDetector> detector = new();
+        detector.Setup(x => x.CaptureHardwareStateAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ServerHardwareSnapshot { Fingerprint = "hw-lic-cache" });
+        var handler = new ActivateLicenseCommandHandler(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            licenseQueryCache.Object,
+            detector.Object);
 
         var result = await ExecuteWithTransactionAsync(context, handler, new ActivateLicenseCommand
         {
             LicenseKey = "LIC-CACHE-001",
-            HardwareFingerprint = "hw-lic-cache",
             IdempotencyKey = "lic-cache"
         }, CancellationToken.None);
 

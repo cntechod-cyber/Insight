@@ -17,12 +17,10 @@ public class CommandRequestTests
         var command = new ActivateLicenseCommand
         {
             LicenseKey = "LIC-1",
-            HardwareFingerprint = "HW-1",
             IdempotencyKey = "IDP-1"
         };
 
         command.LicenseKey.Should().Be("LIC-1");
-        command.HardwareFingerprint.Should().Be("HW-1");
         command.IdempotencyKey.Should().Be("IDP-1");
         command.RequireAuthentication.Should().BeTrue();
         command.RequiredRoles.Should().Contain(new[] { "admin", "operator" });
@@ -40,14 +38,12 @@ public class CommandRequestTests
         {
             AdminKey = "ADMIN",
             RecoveryToken = "TOKEN",
-            IdempotencyKey = "IDP",
-            HardwareFingerprint = "HW"
+            IdempotencyKey = "IDP"
         };
 
         command.AdminKey.Should().Be("ADMIN");
         command.RecoveryToken.Should().Be("TOKEN");
         command.IdempotencyKey.Should().Be("IDP");
-        command.HardwareFingerprint.Should().Be("HW");
         command.RequireAuthentication.Should().BeTrue();
         command.RequiredRoles.Should().ContainSingle(item => item == "admin");
         command.RateLimitKey.Should().Be("system-recover");

@@ -36,6 +36,7 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
     /// </summary>
     private readonly ILicenseQueryCache? _licenseQueryCache;
     private readonly ITimeProvider _timeProvider;
+    private readonly IServerHardwareDetector? _hardwareDetector;
 
     /// <summary>
     /// 初始化授权激活命令处理器实例。
@@ -43,11 +44,17 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="licenseQueryCache">授权查询缓存服务。</param>
-    public ActivateLicenseCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, ILicenseQueryCache? licenseQueryCache = null, ITimeProvider? timeProvider = null)
+    public ActivateLicenseCommandHandler(
+        AppDbContext dbContext,
+        IUnitOfWork unitOfWork,
+        ILicenseQueryCache? licenseQueryCache = null,
+        IServerHardwareDetector? hardwareDetector = null,
+        ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _licenseRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<License, int>();
         _licenseQueryCache = licenseQueryCache;
+        _hardwareDetector = hardwareDetector;
         _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
@@ -64,13 +71,20 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
             return Result<LicenseActivationResult>.Fail("授权码不能为空。", "LICENSE_KEY_REQUIRED");
         }
 
-        if (string.IsNullOrWhiteSpace(command.HardwareFingerprint))
+        if (_hardwareDetector == null)
+        {
+            return Result<LicenseActivationResult>.Fail("服务器硬件检测器不可用。", "SERVER_HARDWARE_DETECTOR_UNAVAILABLE");
+        }
+
+        ServerHardwareSnapshot hardwareSnapshot = await _hardwareDetector.CaptureHardwareStateAsync(cancellationToken);
+        string? serverFingerprint = hardwareSnapshot.Fingerprint;
+        if (string.IsNullOrWhiteSpace(serverFingerprint))
         {
             return Result<LicenseActivationResult>.Fail("服务器硬件指纹不能为空。", "SERVER_HARDWARE_FINGERPRINT_REQUIRED");
         }
 
         string normalizedLicenseKey = command.LicenseKey.Trim();
-        string serverFingerprint = command.HardwareFingerprint.Trim();
+        serverFingerprint = serverFingerprint.Trim();
         if (!InputFormatValidator.IsValidHardwareFingerprint(serverFingerprint))
         {
             return Result<LicenseActivationResult>.Fail("服务器硬件指纹格式无效。", "SERVER_HARDWARE_FINGERPRINT_INVALID");

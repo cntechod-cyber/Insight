@@ -55,14 +55,14 @@ public class GetServerHardwareStatusQueryHandler : IQueryHandler<GetServerHardwa
             var dto = new ServerHardwareStatusDto
             {
                 Status = hardwareSnapshot.ToString()!,
-                HardwareFingerprint = hardwareSnapshot.Fingerprint,
-                CpuInfo = hardwareSnapshot.CpuInfo,
-                MotherboardSerial = hardwareSnapshot.MotherboardSerial,
-                StorageDeviceSerial = hardwareSnapshot.StorageDeviceSerial,
-                NicMacAddress = hardwareSnapshot.NicMacAddress,
-                OsVersionInfo = hardwareSnapshot.OsVersionInfo,
-                SystemUuid = hardwareSnapshot.SystemUuid,
-                FirmwareVersion = hardwareSnapshot.FirmwareVersion,
+                HardwareFingerprint = hardwareSnapshot.Fingerprint ?? string.Empty,
+                CpuInfo = hardwareSnapshot.CpuInfo ?? string.Empty,
+                MotherboardSerial = hardwareSnapshot.MotherboardSerial ?? string.Empty,
+                StorageDeviceSerial = hardwareSnapshot.StorageDeviceSerial ?? string.Empty,
+                NicMacAddress = hardwareSnapshot.NicMacAddress ?? string.Empty,
+                OsVersionInfo = hardwareSnapshot.OsVersionInfo ?? string.Empty,
+                SystemUuid = hardwareSnapshot.SystemUuid ?? string.Empty,
+                FirmwareVersion = hardwareSnapshot.FirmwareVersion ?? string.Empty,
                 CapturedAt = hardwareSnapshot.CapturedAt,
                 RiskLevel = verifyResult.RiskLevel.ToString(),
                 IsHealthy = verifyResult.Status == HardwareStatusEnum.Intact

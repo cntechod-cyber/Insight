@@ -38,7 +38,6 @@ public class LicenseControllerTests
         var result = await controller.ActivateAsync(new ActivateLicenseRequest
         {
             LicenseKey = "LIC-001",
-            HardwareFingerprint = "hw-001",
             IdempotencyKey = "idp-lic-1"
         }, CancellationToken.None);
 

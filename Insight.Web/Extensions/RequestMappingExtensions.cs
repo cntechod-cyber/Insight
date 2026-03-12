@@ -26,7 +26,6 @@ public static class RequestMappingExtensions
         return new ActivateLicenseCommand
         {
             LicenseKey = request.LicenseKey,
-            HardwareFingerprint = request.HardwareFingerprint,
             IdempotencyKey = request.IdempotencyKey
         };
     }
@@ -44,8 +43,7 @@ public static class RequestMappingExtensions
             LicenseKey = licenseKey,
             Operation = request.Operation,
             RenewDays = request.RenewDays,
-            Reason = request.Reason,
-            HardwareFingerprint = request.HardwareFingerprint ?? string.Empty
+            Reason = request.Reason
         };
     }
 
@@ -60,8 +58,7 @@ public static class RequestMappingExtensions
         {
             AdminKey = request.AdminKey,
             RecoveryToken = request.RecoveryToken,
-            IdempotencyKey = request.IdempotencyKey,
-            HardwareFingerprint = request.HardwareFingerprint
+            IdempotencyKey = request.IdempotencyKey
         };
     }
 

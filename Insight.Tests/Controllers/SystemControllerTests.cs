@@ -39,8 +39,7 @@ public class SystemControllerTests
         {
             AdminKey = "admin-key-001",
             RecoveryToken = "INSIGHT-RECOVER-KEY",
-            IdempotencyKey = "idp-1",
-            HardwareFingerprint = "hw-001"
+            IdempotencyKey = "idp-1"
         }, CancellationToken.None);
 
         var okResult = result.Should().BeOfType<OkObjectResult>().Subject;

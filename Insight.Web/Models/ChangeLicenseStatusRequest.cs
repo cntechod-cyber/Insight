@@ -21,9 +21,4 @@ public class ChangeLicenseStatusRequest
     /// 获取或设置改变原因（用于审计）。
     /// </summary>
     public string? Reason { get; set; }
-
-    /// <summary>
-    /// 获取或设置硬件指纹（用于硬件验证）。
-    /// </summary>
-    public string? HardwareFingerprint { get; set; }
 }

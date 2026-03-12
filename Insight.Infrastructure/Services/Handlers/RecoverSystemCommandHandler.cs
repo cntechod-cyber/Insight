@@ -1,5 +1,6 @@
 using Insight.Application.Commands;
 using Insight.Application.Interfaces;
+using Insight.Application.Models;
 using Insight.Application.Validation;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
@@ -61,6 +62,7 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
     /// </summary>
     private readonly IRepository<RecoveryToken, int> _recoveryTokenRepository;
     private readonly ITimeProvider _timeProvider;
+    private readonly IServerHardwareDetector? _hardwareDetector;
 
     /// <summary>
     /// 初始化系统恢复命令处理器实例。
@@ -69,7 +71,14 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
     /// <param name="adminKeyService">管理员密钥校验服务。</param>
     /// <param name="failureCounter">失败计数器。</param>
     /// <param name="distributedLock">分布式锁服务。</param>
-    public RecoverSystemCommandHandler(AppDbContext dbContext, IAdminKeyService adminKeyService, IFailureCounter failureCounter, IDistributedLock distributedLock, IUnitOfWork unitOfWork, ITimeProvider? timeProvider = null)
+    public RecoverSystemCommandHandler(
+        AppDbContext dbContext,
+        IAdminKeyService adminKeyService,
+        IFailureCounter failureCounter,
+        IDistributedLock distributedLock,
+        IUnitOfWork unitOfWork,
+        IServerHardwareDetector? hardwareDetector = null,
+        ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _adminKeyService = adminKeyService ?? throw new ArgumentNullException(nameof(adminKeyService));
@@ -78,6 +87,7 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
         IUnitOfWork nonNullUnitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _hardwareProfileRepository = nonNullUnitOfWork.GetRepository<HardwareProfile, int>();
         _recoveryTokenRepository = nonNullUnitOfWork.GetRepository<RecoveryToken, int>();
+        _hardwareDetector = hardwareDetector;
         _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
@@ -99,7 +109,14 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
             return Result<SystemRecoverResult>.Fail("恢复令牌不能为空。", "RECOVERY_TOKEN_REQUIRED");
         }
 
-        if (string.IsNullOrWhiteSpace(command.HardwareFingerprint))
+        if (_hardwareDetector == null)
+        {
+            return Result<SystemRecoverResult>.Fail("服务器硬件检测器不可用。", "SERVER_HARDWARE_DETECTOR_UNAVAILABLE");
+        }
+
+        ServerHardwareSnapshot hardwareSnapshot = await _hardwareDetector.CaptureHardwareStateAsync(cancellationToken);
+        string? fingerprint = hardwareSnapshot.Fingerprint;
+        if (string.IsNullOrWhiteSpace(fingerprint))
         {
             return Result<SystemRecoverResult>.Fail("硬件指纹不能为空。", "HARDWARE_FINGERPRINT_REQUIRED");
         }
@@ -107,7 +124,7 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
         string normalizedAdminKey = command.AdminKey.Trim();
         DateTime utcNow = _timeProvider.UtcNow;
         string normalizedToken = command.RecoveryToken.Trim();
-        string fingerprint = command.HardwareFingerprint.Trim();
+        fingerprint = fingerprint.Trim();
         if (!InputFormatValidator.IsValidRecoveryToken(normalizedToken))
         {
             return Result<SystemRecoverResult>.Fail("恢复令牌格式无效。", "RECOVERY_TOKEN_INVALID_FORMAT");

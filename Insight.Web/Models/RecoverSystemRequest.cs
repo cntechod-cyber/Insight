@@ -19,9 +19,4 @@ public sealed class RecoverSystemRequest
     /// 幂等键。
     /// </summary>
     public string IdempotencyKey { get; init; } = string.Empty;
-
-    /// <summary>
-    /// 硬件指纹。
-    /// </summary>
-    public string HardwareFingerprint { get; init; } = string.Empty;
 }
