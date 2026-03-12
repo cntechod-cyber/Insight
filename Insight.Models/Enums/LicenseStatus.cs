@@ -23,5 +23,10 @@ public enum LicenseStatus
     /// <summary>
     /// 已吊销。
     /// </summary>
-    Revoked = 3
+    Revoked = 3,
+
+    /// <summary>
+    /// 已暂停（临时禁用但可恢复）。
+    /// </summary>
+    Suspended = 4
 }

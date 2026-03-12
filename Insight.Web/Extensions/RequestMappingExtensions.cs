@@ -32,6 +32,24 @@ public static class RequestMappingExtensions
     }
 
     /// <summary>
+    /// 将改变许可证状态请求模型转换为改变许可证状态命令。
+    /// </summary>
+    /// <param name="request">改变许可证状态请求模型。</param>
+    /// <param name="licenseKey">许可证密钥。</param>
+    /// <returns>改变许可证状态命令。</returns>
+    public static ChangeLicenseStatusCommand ToCommand(this ChangeLicenseStatusRequest request, string licenseKey)
+    {
+        return new ChangeLicenseStatusCommand
+        {
+            LicenseKey = licenseKey,
+            Operation = request.Operation,
+            RenewDays = request.RenewDays,
+            Reason = request.Reason,
+            HardwareFingerprint = request.HardwareFingerprint ?? string.Empty
+        };
+    }
+
+    /// <summary>
     /// 将系统恢复请求模型转换为系统恢复命令。
     /// </summary>
     /// <param name="request">系统恢复请求模型。</param>
