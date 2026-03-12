@@ -200,26 +200,23 @@
         if (!localDateTimeValue || typeof localDateTimeValue !== "string") {
             return null;
         }
-        const parsed = new Date(localDateTimeValue);
-        if (Number.isNaN(parsed.getTime())) {
-            return null;
-        }
-        return parsed.toISOString();
+        const date = new Date(localDateTimeValue);
+        return date.toISOString();
     }
 
-    function toDateTimeLocalValue(value) {
-        const parsed = parseDateLike(value);
-        if (!parsed) {
-            return "";
-        }
-        const year = parsed.getFullYear();
-        const month = String(parsed.getMonth() + 1).padStart(2, "0");
-        const day = String(parsed.getDate()).padStart(2, "0");
-        const hour = String(parsed.getHours()).padStart(2, "0");
-        const minute = String(parsed.getMinutes()).padStart(2, "0");
-        return `${year}-${month}-${day}T${hour}:${minute}`;
+    async function fetchWithAuth(url, options = {}) {
+        const headers = new Headers(options.headers || {});
+        applyHeaders(headers);
+
+        const config = {
+            ...options,
+            headers: headers
+        };
+
+        return await originalFetch(url, config);
     }
 
+    // Expose to window
     window.InsightAuth = {
         getSession,
         setSession,
@@ -227,66 +224,24 @@
         logout,
         forceLogout,
         refreshPermissionVersion,
-        updateUi
+        validateSession,
+        fetchWithAuth
     };
+
     window.InsightTime = {
+        parseDateLike,
         formatUtc,
-        toUtcIso,
-        toDateTimeLocalValue
+        toUtcIso
     };
 
-    window.fetch = async (input, init) => {
-        const requestInit = init ? { ...init } : {};
-        const headers = new Headers(requestInit.headers || {});
-        const url = typeof input === "string" ? input : input.url;
-        if (url.startsWith("/") || url.startsWith(window.location.origin)) {
-            requestInit.headers = applyHeaders(headers);
-        }
-        const response = await originalFetch(input, requestInit);
-        if (response.status !== 401 || requestInit._retry) {
-            return response;
-        }
-
-        // 如果是登录接口本身的 401 错误，直接返回给调用方处理（通常是账号密码错误）
-        if (url.endsWith("/api/v1/auth/login")) {
-            return response;
-        }
-
-        const clone = response.clone();
-        let payload = null;
-        try {
-            payload = await clone.json();
-        } catch {
-            payload = null;
-        }
-
-        if (payload?.error?.message === "会话权限已失效，请刷新会话。") {
-            const refreshed = await refreshPermissionVersion();
-            if (refreshed) {
-                const retryInit = { ...requestInit, _retry: true };
-                const retryHeaders = new Headers(retryInit.headers || {});
-                retryInit.headers = applyHeaders(retryHeaders);
-                return originalFetch(input, retryInit);
-            }
-        }
-
-        // 其他 401 错误（如服务端重启导致 Session 丢失、Token 过期等），统一清理会话并跳转登录
-        clearSession();
-        if (!window.location.pathname.toLowerCase().startsWith("/pages/login")) {
-            window.location.href = "/pages/login";
-        }
-        return response;
-    };
-
-    document.addEventListener("DOMContentLoaded", () => {
-        ensureValidSession();
+    // Initialize
+    window.addEventListener("DOMContentLoaded", () => {
         updateUi();
         validateSession();
-        const logoutButton = document.getElementById("authLogoutButton");
-        if (logoutButton) {
-            logoutButton.addEventListener("click", () => {
-                logout();
-            });
+
+        const logoutBtn = document.getElementById("authLogoutButton");
+        if (logoutBtn) {
+            logoutBtn.addEventListener("click", logout);
         }
     });
 })();

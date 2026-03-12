@@ -40,29 +40,57 @@
             const recoverPayloadInput = document.getElementById("recoverPayload");
 
             async function loadStatusAsync() {
+                if (!window.InsightAuth) {
+                    statusOutput.textContent = "登录组件未加载。";
+                    return;
+                }
+
                 statusOutput.textContent = "加载中...";
-                const response = await fetch("/api/v1/system/status", {
-                    headers: {
-                        "Accept": "application/json"
+                try {
+                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/status", {
+                        headers: {
+                            "Accept": "application/json"
+                        }
+                    });
+                    const text = await response.text();
+                    try {
+                        const json = JSON.parse(text);
+                        statusOutput.textContent = JSON.stringify(json, null, 2);
+                    } catch {
+                        statusOutput.textContent = text;
                     }
-                });
-                const text = await response.text();
-                statusOutput.textContent = text;
+                } catch (error) {
+                    statusOutput.textContent = error instanceof Error ? error.message : String(error);
+                }
             }
 
             async function recoverAsync() {
+                if (!window.InsightAuth) {
+                    recoverOutput.textContent = "登录组件未加载。";
+                    return;
+                }
+
                 recoverOutput.textContent = "提交中...";
                 const payload = recoverPayloadInput.value.trim().length > 0 ? recoverPayloadInput.value : "{}";
-                const response = await fetch("/api/v1/system/recover", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Accept": "application/json"
-                    },
-                    body: payload
-                });
-                const text = await response.text();
-                recoverOutput.textContent = text;
+                try {
+                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/recover", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Accept": "application/json"
+                        },
+                        body: payload
+                    });
+                    const text = await response.text();
+                    try {
+                        const json = JSON.parse(text);
+                        recoverOutput.textContent = JSON.stringify(json, null, 2);
+                    } catch {
+                        recoverOutput.textContent = text;
+                    }
+                } catch (error) {
+                    recoverOutput.textContent = error instanceof Error ? error.message : String(error);
+                }
             }
 
             loadStatusButton.addEventListener("click", () => {

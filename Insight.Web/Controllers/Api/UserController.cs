@@ -102,6 +102,23 @@ public class UserController : ControllerBase
         return this.ToCommandActionResult<UserSummary>(result, "disable user failed");
     }
 
+    [HttpPost("{userId}/enable")]
+    /// <summary>
+    /// 启用用户。
+    /// </summary>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>启用结果。</returns>
+    public async Task<IActionResult> EnableAsync([FromRoute] string userId, CancellationToken cancellationToken)
+    {
+        BatchEnableUsersCommand command = new()
+        {
+            UserIds = new[] { userId }
+        };
+        object result = await _commandBus.SendAsync<BatchEnableUsersCommand, int>(command, cancellationToken);
+        return this.ToCommandActionResult<int>(result, "enable user failed");
+    }
+
     [HttpDelete("{userId}")]
     /// <summary>
     /// 删除用户。

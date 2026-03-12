@@ -160,8 +160,11 @@
                 return true;
             }
 
-            async function sendApiAsync(url, options) {
-                const response = await fetch(url, {
+            async function sendApiAsync(url, options = {}) {
+                if (!window.InsightAuth) {
+                    throw new Error("登录组件未加载。");
+                }
+                const response = await window.InsightAuth.fetchWithAuth(url, {
                     headers: {
                         "Accept": "application/json",
                         "Content-Type": "application/json"
