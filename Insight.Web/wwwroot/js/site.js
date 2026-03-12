@@ -134,6 +134,33 @@
         return newVersion ?? null;
     }
 
+    async function validateSession() {
+        const session = getSession();
+        if (!session?.userId) {
+            return;
+        }
+        // 避免在登录页面进行校验
+        if (window.location.pathname.toLowerCase().startsWith("/pages/login")) {
+            return;
+        }
+
+        try {
+            const response = await originalFetch(`/api/v1/users/${encodeURIComponent(session.userId)}`, {
+                method: "GET",
+                headers: applyHeaders(new Headers({
+                    "Accept": "application/json"
+                }))
+            });
+
+            if (response.status === 401) {
+                clearSession();
+                window.location.href = "/pages/login";
+            }
+        } catch {
+            // 忽略网络错误
+        }
+    }
+
     function updateUi() {
         const session = ensureValidSession();
         const userLabel = document.getElementById("authUserLabel");
@@ -219,6 +246,12 @@
         if (response.status !== 401 || requestInit._retry) {
             return response;
         }
+
+        // 如果是登录接口本身的 401 错误，直接返回给调用方处理（通常是账号密码错误）
+        if (url.endsWith("/api/v1/auth/login")) {
+            return response;
+        }
+
         const clone = response.clone();
         let payload = null;
         try {
@@ -226,6 +259,7 @@
         } catch {
             payload = null;
         }
+
         if (payload?.error?.message === "会话权限已失效，请刷新会话。") {
             const refreshed = await refreshPermissionVersion();
             if (refreshed) {
@@ -234,9 +268,12 @@
                 retryInit.headers = applyHeaders(retryHeaders);
                 return originalFetch(input, retryInit);
             }
-            clearSession();
+        }
+
+        // 其他 401 错误（如服务端重启导致 Session 丢失、Token 过期等），统一清理会话并跳转登录
+        clearSession();
+        if (!window.location.pathname.toLowerCase().startsWith("/pages/login")) {
             window.location.href = "/pages/login";
-            return response;
         }
         return response;
     };
@@ -244,6 +281,7 @@
     document.addEventListener("DOMContentLoaded", () => {
         ensureValidSession();
         updateUi();
+        validateSession();
         const logoutButton = document.getElementById("authLogoutButton");
         if (logoutButton) {
             logoutButton.addEventListener("click", () => {
