@@ -65,6 +65,8 @@
                     // Try to format JSON if possible
                     try {
                         const json = JSON.parse(text);
+                        // 移除硬件指纹字段后再显示
+                        delete json.hardwareFingerprint;
                         licenseOutput.textContent = JSON.stringify(json, null, 2);
                     } catch {
                         licenseOutput.textContent = text;
