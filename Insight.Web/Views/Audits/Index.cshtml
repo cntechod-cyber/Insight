@@ -4,13 +4,19 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">审计日志</h1>
-    <a class="btn btn-outline-secondary" href="/swagger/index.html" target="_blank" rel="noopener">打开 API 文档</a>
+    <div class="btn-group">
+        <button id="reloadAudits" class="btn btn-outline-primary" type="button">刷新</button>
+        <button id="exportCsv" class="btn btn-outline-secondary" type="button">导出 CSV</button>
+        <button id="exportExcel" class="btn btn-outline-secondary" type="button">导出 Excel</button>
+    </div>
 </div>
 
-<div class="card shadow-sm">
+<div id="auditAlert" class="alert d-none" role="alert"></div>
+
+<div class="card shadow-sm mb-3">
     <div class="card-body">
-        <div class="row g-2 align-items-end">
-            <div class="col-md-4">
+        <div class="row g-2">
+            <div class="col-md-3">
                 <label class="form-label">日志类型</label>
                 <select id="auditType" class="form-select">
                     <option value="roles">角色变更</option>
@@ -19,16 +25,93 @@
                     <option value="logins">登录日志</option>
                 </select>
             </div>
-            <div class="col-md-4">
-                <label class="form-label">页码</label>
-                <input id="pageNumber" class="form-control" type="number" value="1" min="1" />
+            <div class="col-md-3">
+                <label class="form-label">起始时间</label>
+                <input id="fromUtc" class="form-control" type="datetime-local" />
             </div>
-            <div class="col-md-4">
-                <button id="loadAudits" class="btn btn-primary w-100" type="button">加载审计日志</button>
+            <div class="col-md-3">
+                <label class="form-label">结束时间</label>
+                <input id="toUtc" class="form-control" type="datetime-local" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">关键字</label>
+                <input id="keyword" class="form-control" type="text" placeholder="事件类型/负载关键字" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">事件类型</label>
+                <input id="eventType" class="form-control" type="text" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">用户标识</label>
+                <input id="userId" class="form-control" type="text" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">链路标识</label>
+                <input id="traceId" class="form-control" type="text" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">每页</label>
+                <select id="pageSize" class="form-select">
+                    <option value="10">10</option>
+                    <option value="20" selected>20</option>
+                    <option value="50">50</option>
+                </select>
             </div>
         </div>
-        <div class="mt-3">
-            <pre id="auditsResult" class="bg-light border rounded p-3 mb-0" style="min-height: 320px;"></pre>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>事件类型</th>
+                    <th>时间(UTC)</th>
+                    <th>Outbox</th>
+                    <th>签名算法</th>
+                    <th class="text-end">操作</th>
+                </tr>
+            </thead>
+            <tbody id="auditsTableBody">
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-4">加载中...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="card-body border-top d-flex justify-content-between align-items-center">
+        <span id="pageSummary" class="text-muted small"></span>
+        <div class="btn-group">
+            <button id="prevPage" class="btn btn-outline-secondary btn-sm" type="button">上一页</button>
+            <button id="nextPage" class="btn btn-outline-secondary btn-sm" type="button">下一页</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="auditDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5 mb-0">审计详情</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <dl class="row">
+                    <dt class="col-sm-3">事件类型</dt>
+                    <dd class="col-sm-9" id="detailEventType"></dd>
+                    <dt class="col-sm-3">记录时间</dt>
+                    <dd class="col-sm-9" id="detailLoggedAt"></dd>
+                    <dt class="col-sm-3">Payload Hash</dt>
+                    <dd class="col-sm-9 text-break" id="detailPayloadHash"></dd>
+                    <dt class="col-sm-3">Chain Hash</dt>
+                    <dd class="col-sm-9 text-break" id="detailChainHash"></dd>
+                    <dt class="col-sm-3">Signature</dt>
+                    <dd class="col-sm-9 text-break" id="detailSignature"></dd>
+                </dl>
+                <label class="form-label">Payload</label>
+                <pre id="detailPayload" class="bg-light border rounded p-3 mb-0" style="min-height: 200px;"></pre>
+            </div>
         </div>
     </div>
 </div>
@@ -36,30 +119,279 @@
 @section Scripts {
     <script>
         (() => {
-            const button = document.getElementById("loadAudits");
-            const output = document.getElementById("auditsResult");
+            const state = {
+                page: 1,
+                totalPages: 1,
+                items: []
+            };
+
+            const alertElement = document.getElementById("auditAlert");
+            const reloadButton = document.getElementById("reloadAudits");
+            const exportCsvButton = document.getElementById("exportCsv");
+            const exportExcelButton = document.getElementById("exportExcel");
             const typeSelect = document.getElementById("auditType");
-            const pageNumberInput = document.getElementById("pageNumber");
+            const fromUtcInput = document.getElementById("fromUtc");
+            const toUtcInput = document.getElementById("toUtc");
+            const keywordInput = document.getElementById("keyword");
+            const eventTypeInput = document.getElementById("eventType");
+            const userIdInput = document.getElementById("userId");
+            const traceIdInput = document.getElementById("traceId");
+            const pageSizeSelect = document.getElementById("pageSize");
+            const tableBody = document.getElementById("auditsTableBody");
+            const pageSummary = document.getElementById("pageSummary");
+            const prevPageButton = document.getElementById("prevPage");
+            const nextPageButton = document.getElementById("nextPage");
+            const modalElement = document.getElementById("auditDetailModal");
+            const auditModal = new bootstrap.Modal(modalElement);
+            const detailEventType = document.getElementById("detailEventType");
+            const detailLoggedAt = document.getElementById("detailLoggedAt");
+            const detailPayloadHash = document.getElementById("detailPayloadHash");
+            const detailChainHash = document.getElementById("detailChainHash");
+            const detailSignature = document.getElementById("detailSignature");
+            const detailPayload = document.getElementById("detailPayload");
 
-            async function loadAuditsAsync() {
-                const auditType = typeSelect.value;
-                const pageNumber = Math.max(1, Number(pageNumberInput.value || 1));
-                const url = `/api/v1/audits/${auditType}?pageNumber=${pageNumber}`;
-                output.textContent = "加载中...";
+            function setAlert(message, level) {
+                if (!message) {
+                    alertElement.className = "alert d-none";
+                    alertElement.textContent = "";
+                    return;
+                }
+                alertElement.className = `alert alert-${level}`;
+                alertElement.textContent = message;
+            }
 
+            function renderError(message) {
+                tableBody.innerHTML = `<tr><td colspan='5' class='text-center text-muted py-4'>${message}</td></tr>`;
+                pageSummary.textContent = "";
+            }
+
+            function ensureSession() {
+                const session = window.InsightAuth?.getSession();
+                if (!session?.token) {
+                    const message = "请先登录后再加载数据。";
+                    setAlert(message, "warning");
+                    renderError(message);
+                    return false;
+                }
+                return true;
+            }
+
+            async function sendApiAsync(url) {
                 const response = await fetch(url, {
                     headers: {
                         "Accept": "application/json"
                     }
                 });
-                const text = await response.text();
-                output.textContent = text;
+                const payload = await response.json();
+                if (!response.ok || !payload.success) {
+                    throw new Error(payload.error?.message ?? `请求失败：${response.status}`);
+                }
+                return payload.data;
             }
 
-            button.addEventListener("click", () => {
-                loadAuditsAsync().catch(error => {
-                    output.textContent = error instanceof Error ? error.message : String(error);
+            function buildQuery() {
+                const query = new URLSearchParams();
+                const pageSize = Math.max(1, Number(pageSizeSelect.value || 20));
+                query.set("page", String(state.page));
+                query.set("pageSize", String(pageSize));
+                if (fromUtcInput.value) {
+                    query.set("fromUtc", new Date(fromUtcInput.value).toISOString());
+                }
+                if (toUtcInput.value) {
+                    query.set("toUtc", new Date(toUtcInput.value).toISOString());
+                }
+                if (keywordInput.value.trim()) {
+                    query.set("keyword", keywordInput.value.trim());
+                }
+                if (eventTypeInput.value.trim()) {
+                    query.set("eventType", eventTypeInput.value.trim());
+                }
+                if (userIdInput.value.trim()) {
+                    query.set("userId", userIdInput.value.trim());
+                }
+                if (traceIdInput.value.trim()) {
+                    query.set("traceId", traceIdInput.value.trim());
+                }
+                return query;
+            }
+
+            function buildExportUrl(format) {
+                const query = buildQuery();
+                query.set("format", format);
+                const auditType = typeSelect.value;
+                return `/api/v1/audits/${auditType}/export?${query.toString()}`;
+            }
+
+            async function loadAuditsAsync() {
+                if (!ensureSession()) {
+                    return;
+                }
+                const query = buildQuery();
+                const auditType = typeSelect.value;
+                const data = await sendApiAsync(`/api/v1/audits/${auditType}?${query.toString()}`);
+                state.items = Array.isArray(data?.items) ? data.items : [];
+                state.totalPages = Math.max(1, Number(data?.totalPages || 1));
+                renderTable(data?.totalCount || state.items.length);
+            }
+
+            async function exportAuditsAsync(format) {
+                if (!ensureSession()) {
+                    return;
+                }
+                const url = buildExportUrl(format);
+                const response = await fetch(url, {
+                    headers: {
+                        "Accept": format === "excel" ? "application/vnd.ms-excel" : "text/csv"
+                    }
                 });
+                if (!response.ok) {
+                    const payload = await response.json().catch(() => null);
+                    throw new Error(payload?.error?.message ?? `导出失败：${response.status}`);
+                }
+                const blob = await response.blob();
+                const ext = format === "excel" ? "xls" : "csv";
+                const auditType = typeSelect.value;
+                const fileName = `${auditType}-audits-${new Date().toISOString().slice(0, 10)}.${ext}`;
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(blob);
+                link.download = fileName;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                URL.revokeObjectURL(link.href);
+            }
+
+            function renderTable(totalCount) {
+                if (state.items.length === 0) {
+                    tableBody.innerHTML = "<tr><td colspan='5' class='text-center text-muted py-4'>暂无数据</td></tr>";
+                } else {
+                    tableBody.innerHTML = state.items.map(item => {
+                        const loggedAt = item.loggedAtUtc ? new Date(item.loggedAtUtc).toLocaleString() : "-";
+                        const encodedPayload = encodeURIComponent(item.payload ?? "");
+                        const encodedHash = encodeURIComponent(item.payloadHash ?? "");
+                        const encodedChainHash = encodeURIComponent(item.chainHash ?? "");
+                        const encodedSignature = encodeURIComponent(item.signature ?? "");
+                        return `<tr>
+                            <td>${item.eventType}</td>
+                            <td>${loggedAt}</td>
+                            <td>${item.outboxId}</td>
+                            <td>${item.signatureAlgorithm}</td>
+                            <td class='text-end'>
+                                <button class='btn btn-outline-primary btn-sm' data-action='detail'
+                                    data-event-type='${item.eventType}'
+                                    data-logged-at='${loggedAt}'
+                                    data-payload='${encodedPayload}'
+                                    data-payload-hash='${encodedHash}'
+                                    data-chain-hash='${encodedChainHash}'
+                                    data-signature='${encodedSignature}'>
+                                    查看
+                                </button>
+                            </td>
+                        </tr>`;
+                    }).join("");
+                }
+
+                pageSummary.textContent = `第 ${state.page} / ${state.totalPages} 页，共 ${totalCount} 条`;
+                prevPageButton.disabled = state.page <= 1;
+                nextPageButton.disabled = state.page >= state.totalPages;
+            }
+
+            function showDetail(target) {
+                detailEventType.textContent = target.getAttribute("data-event-type") || "-";
+                detailLoggedAt.textContent = target.getAttribute("data-logged-at") || "-";
+                detailPayloadHash.textContent = decodeURIComponent(target.getAttribute("data-payload-hash") || "");
+                detailChainHash.textContent = decodeURIComponent(target.getAttribute("data-chain-hash") || "");
+                detailSignature.textContent = decodeURIComponent(target.getAttribute("data-signature") || "");
+                detailPayload.textContent = decodeURIComponent(target.getAttribute("data-payload") || "");
+                auditModal.show();
+            }
+
+            reloadButton.addEventListener("click", () => {
+                loadAuditsAsync().catch(error => {
+                    const message = error instanceof Error ? error.message : String(error);
+                    setAlert(message, "danger");
+                    renderError(message);
+                });
+            });
+
+            exportCsvButton.addEventListener("click", () => {
+                exportAuditsAsync("csv").catch(error => {
+                    const message = error instanceof Error ? error.message : String(error);
+                    setAlert(message, "danger");
+                });
+            });
+
+            exportExcelButton.addEventListener("click", () => {
+                exportAuditsAsync("excel").catch(error => {
+                    const message = error instanceof Error ? error.message : String(error);
+                    setAlert(message, "danger");
+                });
+            });
+
+            typeSelect.addEventListener("change", () => {
+                state.page = 1;
+                loadAuditsAsync().catch(error => {
+                    const message = error instanceof Error ? error.message : String(error);
+                    setAlert(message, "danger");
+                    renderError(message);
+                });
+            });
+
+            [fromUtcInput, toUtcInput, keywordInput, eventTypeInput, userIdInput, traceIdInput].forEach(input => {
+                input.addEventListener("change", () => {
+                    state.page = 1;
+                    loadAuditsAsync().catch(error => {
+                        const message = error instanceof Error ? error.message : String(error);
+                        setAlert(message, "danger");
+                        renderError(message);
+                    });
+                });
+            });
+
+            pageSizeSelect.addEventListener("change", () => {
+                state.page = 1;
+                loadAuditsAsync().catch(error => {
+                    const message = error instanceof Error ? error.message : String(error);
+                    setAlert(message, "danger");
+                    renderError(message);
+                });
+            });
+
+            prevPageButton.addEventListener("click", () => {
+                if (state.page > 1) {
+                    state.page--;
+                    loadAuditsAsync().catch(error => {
+                        const message = error instanceof Error ? error.message : String(error);
+                        setAlert(message, "danger");
+                        renderError(message);
+                    });
+                }
+            });
+            nextPageButton.addEventListener("click", () => {
+                if (state.page < state.totalPages) {
+                    state.page++;
+                    loadAuditsAsync().catch(error => {
+                        const message = error instanceof Error ? error.message : String(error);
+                        setAlert(message, "danger");
+                        renderError(message);
+                    });
+                }
+            });
+
+            tableBody.addEventListener("click", event => {
+                const target = event.target;
+                if (!(target instanceof HTMLElement)) {
+                    return;
+                }
+                if (target.getAttribute("data-action") === "detail") {
+                    showDetail(target);
+                }
+            });
+
+            loadAuditsAsync().catch(error => {
+                const message = error instanceof Error ? error.message : String(error);
+                setAlert(message, "danger");
+                renderError(message);
             });
         })();
     </script>
