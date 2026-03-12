@@ -514,4 +514,137 @@ public class UserControllerTests
         captured!.Users.Should().ContainSingle();
         captured.Users.First().UserId.Should().Be("u-903");
     }
+
+    [Test]
+    public async Task Should_ReturnBadRequest_When_UpdateUserFailed()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<UpdateUserCommand, UserSummary>(
+                It.IsAny<UpdateUserCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<UserSummary>.Fail("update user failed", "USER_NOT_FOUND"));
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-user-update-failed" }
+            }
+        };
+
+        var result = await controller.UpdateAsync("u-none", new UpdateUserRequest
+        {
+            DisplayName = "不存在用户"
+        }, CancellationToken.None);
+
+        var badRequest = result.Should().BeOfType<ObjectResult>().Subject;
+        badRequest.StatusCode.Should().Be(400);
+        var response = badRequest.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeFalse();
+        response.Code.Should().Be("USER_NOT_FOUND");
+    }
+
+    [Test]
+    public async Task Should_UnassignRole_When_CommandSucceeded()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        UnassignUserRoleCommand? captured = null;
+        commandBus.Setup(x => x.SendAsync<UnassignUserRoleCommand, UserSummary>(
+                It.IsAny<UnassignUserRoleCommand>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<UnassignUserRoleCommand, CancellationToken>((command, _) => captured = command)
+            .ReturnsAsync(Result<UserSummary>.Success(
+                new UserSummary("u-904", "解绑用户", "u904@test.local", "Active", new[] { "admin" }, DateTime.UtcNow)));
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-user-unassign" }
+            }
+        };
+
+        var result = await controller.UnassignRoleAsync("u-904", new UnassignUserRoleRequest
+        {
+            RoleName = "operator"
+        }, CancellationToken.None);
+
+        result.Should().BeOfType<OkObjectResult>();
+        captured.Should().NotBeNull();
+        captured!.UserId.Should().Be("u-904");
+        captured.RoleName.Should().Be("operator");
+    }
+
+    [Test]
+    public async Task Should_BatchEnableAndDisableUsers_When_RequestProvided()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        BatchEnableUsersCommand? enableCommand = null;
+        BatchDisableUsersCommand? disableCommand = null;
+        commandBus.Setup(x => x.SendAsync<BatchEnableUsersCommand, int>(
+                It.IsAny<BatchEnableUsersCommand>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<BatchEnableUsersCommand, CancellationToken>((command, _) => enableCommand = command)
+            .ReturnsAsync(Result<int>.Success(2));
+        commandBus.Setup(x => x.SendAsync<BatchDisableUsersCommand, int>(
+                It.IsAny<BatchDisableUsersCommand>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<BatchDisableUsersCommand, CancellationToken>((command, _) => disableCommand = command)
+            .ReturnsAsync(Result<int>.Success(2));
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-user-batch" }
+            }
+        };
+
+        var enableResult = await controller.BatchEnableAsync(new BatchUserIdsRequest
+        {
+            UserIds = new[] { "u-a", "u-b" }
+        }, CancellationToken.None);
+        var disableResult = await controller.BatchDisableAsync(new BatchUserIdsRequest
+        {
+            UserIds = new[] { "u-a", "u-b" }
+        }, CancellationToken.None);
+
+        enableResult.Should().BeOfType<OkObjectResult>();
+        disableResult.Should().BeOfType<OkObjectResult>();
+        enableCommand.Should().NotBeNull();
+        disableCommand.Should().NotBeNull();
+        enableCommand!.UserIds.Should().BeEquivalentTo("u-a", "u-b");
+        disableCommand!.UserIds.Should().BeEquivalentTo("u-a", "u-b");
+    }
+
+    [Test]
+    public async Task Should_ReturnExcelFile_When_UsersExportedWithXlsxAlias()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetUserListQuery, IReadOnlyList<UserSummary>>(
+                It.IsAny<GetUserListQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[]
+            {
+                new UserSummary("u-302", "导出用户2", "u302@test.local", "Active", new[] { "user" }, DateTime.UtcNow)
+            });
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    TraceIdentifier = "trace-user-export-xlsx",
+                    Request = { QueryString = new QueryString("?format=xlsx") }
+                }
+            }
+        };
+
+        var result = await controller.ExportAsync(false, null, null, CancellationToken.None);
+
+        var file = result.Should().BeOfType<FileContentResult>().Subject;
+        file.ContentType.Should().Be("application/vnd.ms-excel");
+        file.FileDownloadName.Should().Be("users.xls");
+    }
 }
