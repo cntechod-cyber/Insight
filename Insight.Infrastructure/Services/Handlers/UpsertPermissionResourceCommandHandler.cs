@@ -125,7 +125,7 @@ public sealed class UpsertPermissionResourceCommandHandler : ICommandHandler<Ups
             cancellationToken);
         if (entity == null)
         {
-            DateTime utcNow = DateTime.UtcNow;
+            DateTime utcNow = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
             entity = new PermissionResource
             {
                 ResourceKey = normalizedResourceKey,
@@ -148,7 +148,7 @@ public sealed class UpsertPermissionResourceCommandHandler : ICommandHandler<Ups
             entity.Module = normalizedModule;
             entity.PermissionName = normalizedPermissionName;
             entity.ParentId = parentResource?.Id;
-            entity.UpdatedAt = DateTime.UtcNow;
+            entity.UpdatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
             entity.UpdatedBy = "system";
             await _resourceRepository.UpdateAsync(entity, cancellationToken);
         }

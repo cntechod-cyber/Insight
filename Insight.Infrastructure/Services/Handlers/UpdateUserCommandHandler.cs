@@ -185,7 +185,7 @@ public sealed class UpdateUserCommandHandler : ICommandHandler<UpdateUserCommand
             entity.DepartmentId = command.DepartmentId;
         }
 
-        entity.UpdatedAt = DateTime.UtcNow;
+        entity.UpdatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         entity.UpdatedBy = "system";
         await _userRepository.UpdateAsync(entity, cancellationToken);
 

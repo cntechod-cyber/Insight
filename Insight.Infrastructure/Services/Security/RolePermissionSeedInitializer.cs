@@ -106,7 +106,7 @@ public sealed class RolePermissionSeedInitializer
         int roleUpdatedCount = 0;
         int bindingUpdatedCount = 0;
         int permissionResourceChangedCount = 0;
-        DateTime utcNow = DateTime.UtcNow;
+        DateTime utcNow = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         HashSet<string> roleNames = targetBindings.Keys
             .Concat(roleDefinitions.Keys)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);

@@ -15,7 +15,7 @@ public sealed class RolePermissionSeedStatusStore : IRolePermissionSeedStatusSto
     /// <summary>
     /// 最近一次上报的状态快照。
     /// </summary>
-    private RolePermissionSeedStatusSnapshot _snapshot = new("not_started", 0, "startup_pending", 0, DateTime.UtcNow);
+    private RolePermissionSeedStatusSnapshot _snapshot = new("not_started", 0, "startup_pending", 0, global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow);
 
     /// <summary>
     /// 获取最近一次种子执行状态快照。
@@ -45,7 +45,7 @@ public sealed class RolePermissionSeedStatusStore : IRolePermissionSeedStatusSto
                 addedCount,
                 string.IsNullOrWhiteSpace(reason) ? string.Empty : reason.Trim(),
                 durationMs < 0 ? 0 : durationMs,
-                DateTime.UtcNow);
+                global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow);
         }
     }
 }

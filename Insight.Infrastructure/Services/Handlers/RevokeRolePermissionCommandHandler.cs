@@ -113,7 +113,7 @@ public sealed class RevokeRolePermissionCommandHandler : ICommandHandler<RevokeR
 
         await RefreshRoleSessionsAsync(normalizedRoleName, cancellationToken);
         return Result<RolePermissionSummary>.Success(
-            new RolePermissionSummary(normalizedRoleName, permissions, DateTime.UtcNow));
+            new RolePermissionSummary(normalizedRoleName, permissions, global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow));
     }
 
     private async Task RefreshRoleSessionsAsync(string roleName, CancellationToken cancellationToken)

@@ -67,7 +67,7 @@ public sealed class RedisDistributedLock : IRedisDistributedLock
         string lockKey = $"insight:lock:{resource}";
         string lockToken = Guid.NewGuid().ToString("N");
         IDatabase database = _connectionMultiplexer.GetDatabase();
-        DateTimeOffset deadline = DateTimeOffset.UtcNow.Add(effectiveWait);
+        DateTimeOffset deadline = new DateTimeOffset(global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow).Add(effectiveWait);
 
         while (true)
         {
@@ -82,7 +82,7 @@ public sealed class RedisDistributedLock : IRedisDistributedLock
                 return new RedisDistributedLockHandle(database, lockKey, lockToken, false);
             }
 
-            TimeSpan remaining = deadline - DateTimeOffset.UtcNow;
+            TimeSpan remaining = deadline - new DateTimeOffset(global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow);
             if (remaining <= TimeSpan.Zero)
             {
                 return new RedisDistributedLockHandle(database, lockKey, lockToken, false);

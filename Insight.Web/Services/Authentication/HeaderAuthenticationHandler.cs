@@ -1,6 +1,8 @@
 using Insight.Infrastructure.Data;
 using Insight.Models.Enums;
 using Insight.Shared.Cryptography;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Web.Services.Options;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +23,7 @@ public sealed class HeaderAuthenticationHandler : AuthenticationHandler<HeaderAu
     /// 数据库上下文，用于读取用户与会话数据。
     /// </summary>
     private readonly AppDbContext _dbContext;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化请求头认证处理器实例。
@@ -29,10 +32,11 @@ public sealed class HeaderAuthenticationHandler : AuthenticationHandler<HeaderAu
     /// <param name="logger">日志工厂</param>
     /// <param name="encoder">URL 编码器</param>
     /// <param name="dbContext">数据库上下文</param>
-    public HeaderAuthenticationHandler(IOptionsMonitor<HeaderAuthenticationOptions> options, ILoggerFactory logger, UrlEncoder encoder, AppDbContext dbContext)
+    public HeaderAuthenticationHandler(IOptionsMonitor<HeaderAuthenticationOptions> options, ILoggerFactory logger, UrlEncoder encoder, AppDbContext dbContext, ITimeProvider? timeProvider = null)
         : base(options, logger, encoder)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -111,7 +115,7 @@ public sealed class HeaderAuthenticationHandler : AuthenticationHandler<HeaderAu
     private async Task<AuthenticateResult> AuthenticateBySessionAsync(string rawToken)
     {
         string tokenHash = HashHelper.Sha256(rawToken);
-        DateTime now = DateTime.UtcNow;
+        DateTime now = _timeProvider.UtcNow;
         var session = await _dbContext.UserSessions.AsNoTracking()
             .FirstOrDefaultAsync(item => item.TokenHash == tokenHash && item.RevokedAtUtc == null && item.ExpiresAtUtc > now);
         if (session == null)

@@ -69,7 +69,7 @@ public sealed class CreateDepartmentCommandHandler : ICommandHandler<CreateDepar
             }
         }
 
-        DateTime now = DateTime.UtcNow;
+        DateTime now = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         Department entity = new()
         {
             DepartmentCode = code,

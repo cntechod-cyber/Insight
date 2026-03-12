@@ -123,7 +123,7 @@ public sealed class ImportUsersCommandHandler : ICommandHandler<ImportUsersComma
             }
         }
 
-        DateTime now = DateTime.UtcNow;
+        DateTime now = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         List<UserAccount> entities = new();
         foreach (ImportUserItem item in items)
         {

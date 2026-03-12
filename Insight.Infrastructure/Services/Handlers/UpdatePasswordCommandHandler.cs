@@ -90,7 +90,7 @@ public sealed class UpdatePasswordCommandHandler : ICommandHandler<UpdatePasswor
 
         string salt = HashHelper.GenerateSalt(16);
         string hash = HashHelper.HashPassword(command.NewPassword, salt);
-        DateTime now = DateTime.UtcNow;
+        DateTime now = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         user.PasswordSalt = salt;
         user.PasswordHash = hash;
         user.FailedLoginCount = 0;

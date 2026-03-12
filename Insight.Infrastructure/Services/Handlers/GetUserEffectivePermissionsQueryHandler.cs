@@ -59,7 +59,7 @@ public sealed class GetUserEffectivePermissionsQueryHandler :
                     normalizedUserId,
                     Array.Empty<string>(),
                     Array.Empty<string>(),
-                    DateTime.UtcNow));
+                    global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow));
         }
 
         string[] permissions = await _dbContext.RolePermissionBindings
@@ -89,7 +89,7 @@ public sealed class GetUserEffectivePermissionsQueryHandler :
                 normalizedUserId,
                 roles,
                 permissions,
-                DateTime.UtcNow));
+                global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow));
     }
 
     /// <summary>

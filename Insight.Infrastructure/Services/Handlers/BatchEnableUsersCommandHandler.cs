@@ -54,7 +54,7 @@ public sealed class BatchEnableUsersCommandHandler : ICommandHandler<BatchEnable
             return Result<int>.Fail("用户标识为空。", "USER_IDS_REQUIRED");
         }
 
-        DateTime now = DateTime.UtcNow;
+        DateTime now = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         List<UserAccount> entities = await _dbContext.UserAccounts
             .Where(item => userIds.Contains(item.UserId) && !item.IsDeleted)
             .ToListAsync(cancellationToken);

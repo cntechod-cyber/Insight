@@ -45,7 +45,7 @@ public sealed class GetSystemStatusQueryHandler : IQueryHandler<GetSystemStatusQ
             hardwareProfileCount,
             adminKeyCount,
             recoveryTokenCount,
-            DateTime.UtcNow);
+            global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow);
         return Result<SystemStatusSummary>.Success(summary);
     }
 }

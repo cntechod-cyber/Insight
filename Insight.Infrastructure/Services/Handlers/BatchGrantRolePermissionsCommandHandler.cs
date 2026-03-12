@@ -187,7 +187,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
 
         await RefreshRoleSessionsAsync(normalizedRoleName, cancellationToken);
         return Result<RolePermissionSummary>.Success(
-            new RolePermissionSummary(normalizedRoleName, finalPermissions, DateTime.UtcNow));
+            new RolePermissionSummary(normalizedRoleName, finalPermissions, global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow));
     }
 
     private async Task RefreshRoleSessionsAsync(string roleName, CancellationToken cancellationToken)
@@ -221,7 +221,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
             if (resourceIdByPermission.TryGetValue(binding.PermissionName, out int resourceId))
             {
                 binding.ResourceId = resourceId;
-                binding.UpdatedAt = DateTime.UtcNow;
+                binding.UpdatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
                 binding.UpdatedBy = "system";
             }
         }
@@ -234,7 +234,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
                 RoleName = roleName,
                 PermissionName = permission,
                 ResourceId = resourceId == 0 ? null : resourceId,
-                CreatedAt = DateTime.UtcNow,
+                CreatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow,
                 CreatedBy = "system"
             }, cancellationToken);
         }
@@ -248,7 +248,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
             if (resourceIdByPermission.TryGetValue(binding.PermissionName, out int resourceId))
             {
                 binding.ResourceId = resourceId;
-                binding.UpdatedAt = DateTime.UtcNow;
+                binding.UpdatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
                 binding.UpdatedBy = "system";
             }
         }
@@ -261,7 +261,7 @@ public sealed class BatchGrantRolePermissionsCommandHandler :
                 RoleName = roleName,
                 PermissionName = permission,
                 ResourceId = resourceId == 0 ? null : resourceId,
-                CreatedAt = DateTime.UtcNow,
+                CreatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow,
                 CreatedBy = "system"
             }, cancellationToken);
         }

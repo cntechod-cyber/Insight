@@ -8,6 +8,8 @@ using Insight.Shared.Cryptography;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -32,6 +34,7 @@ public sealed class RequestPasswordResetCommandHandler : ICommandHandler<Request
     /// 密码重置令牌仓储。
     /// </summary>
     private readonly IRepository<PasswordResetToken, int> _resetTokenRepository;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化请求重置密码命令处理器。
@@ -39,11 +42,12 @@ public sealed class RequestPasswordResetCommandHandler : ICommandHandler<Request
     /// <param name="dbContext">数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="options">认证安全配置。</param>
-    public RequestPasswordResetCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IOptions<AuthSecurityOptions>? options = null)
+    public RequestPasswordResetCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IOptions<AuthSecurityOptions>? options = null, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _options = options?.Value ?? new AuthSecurityOptions();
         _resetTokenRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<PasswordResetToken, int>();
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -68,7 +72,7 @@ public sealed class RequestPasswordResetCommandHandler : ICommandHandler<Request
             return Result<PasswordResetTokenResult>.Fail("用户不存在。", "USER_NOT_FOUND");
         }
 
-        DateTime now = DateTime.UtcNow;
+        DateTime now = _timeProvider.UtcNow;
         string token = CreateToken();
         string tokenHash = HashHelper.Sha256(token);
         PasswordResetToken entity = new()

@@ -85,7 +85,7 @@ public sealed class CopyRoleCommandHandler : ICommandHandler<CopyRoleCommand, Ro
             return Result<RoleSummary>.Fail("角色已存在。", "ROLE_NAME_CONFLICT");
         }
 
-        DateTime utcNow = DateTime.UtcNow;
+        DateTime utcNow = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         string? description = command.Description?.Trim();
         RoleDefinition targetRole = new()
         {

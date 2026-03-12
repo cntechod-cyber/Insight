@@ -64,7 +64,7 @@ public sealed class ApiResponse
             Success = true,
             TraceId = traceId,
             Data = data,
-            Timestamp = DateTime.UtcNow
+            Timestamp = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow
         };
     }
 
@@ -82,7 +82,7 @@ public sealed class ApiResponse
         {
             Success = false,
             TraceId = traceId,
-            Timestamp = DateTime.UtcNow,
+            Timestamp = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow,
             Error = new ApiError
             {
                 Code = code ?? "INTERNAL_ERROR",

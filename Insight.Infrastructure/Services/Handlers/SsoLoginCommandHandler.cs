@@ -96,7 +96,7 @@ public sealed class SsoLoginCommandHandler : ICommandHandler<SsoLoginCommand, Lo
             return Result<LoginResult>.Fail("账号已禁用。", "USER_DISABLED");
         }
 
-        DateTime now = DateTime.UtcNow;
+        DateTime now = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         string sessionVersion = await _sessionVersionStore.GetOrCreateAsync(userId, cancellationToken);
         string token = CreateToken();
         string tokenHash = HashHelper.Sha256(token);
@@ -146,7 +146,7 @@ public sealed class SsoLoginCommandHandler : ICommandHandler<SsoLoginCommand, Lo
         }
 
         DateTime issuedAt = DateTimeOffset.FromUnixTimeSeconds(timestamp).UtcDateTime;
-        DateTime now = DateTime.UtcNow;
+        DateTime now = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         if (issuedAt > now || now - issuedAt > TimeSpan.FromMinutes(ttlMinutes))
         {
             return false;

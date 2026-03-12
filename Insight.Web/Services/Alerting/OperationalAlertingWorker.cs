@@ -1,6 +1,8 @@
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Options;
 using Insight.Models.Enums;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Web.Services.Options;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -46,6 +48,7 @@ public sealed class OperationalAlertingWorker : BackgroundService
     /// 日志记录器。
     /// </summary>
     private readonly ILogger<OperationalAlertingWorker> _logger;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 就绪探针异常采样窗口。
@@ -69,13 +72,14 @@ public sealed class OperationalAlertingWorker : BackgroundService
     /// <param name="healthCheckService">健康检查服务。</param>
     /// <param name="serviceScopeFactory">作用域工厂。</param>
     /// <param name="logger">日志记录器。</param>
-    public OperationalAlertingWorker(IOptions<AlertingOptions> alertingOptions, IOptions<AuditMessageQueueOptions> auditMessageQueueOptions, HealthCheckService healthCheckService, IServiceScopeFactory serviceScopeFactory, ILogger<OperationalAlertingWorker> logger)
+    public OperationalAlertingWorker(IOptions<AlertingOptions> alertingOptions, IOptions<AuditMessageQueueOptions> auditMessageQueueOptions, HealthCheckService healthCheckService, IServiceScopeFactory serviceScopeFactory, ILogger<OperationalAlertingWorker> logger, ITimeProvider? timeProvider = null)
     {
         _alertingOptions = alertingOptions?.Value ?? throw new ArgumentNullException(nameof(alertingOptions));
         _auditMessageQueueOptions = auditMessageQueueOptions?.Value ?? throw new ArgumentNullException(nameof(auditMessageQueueOptions));
         _healthCheckService = healthCheckService ?? throw new ArgumentNullException(nameof(healthCheckService));
         _serviceScopeFactory = serviceScopeFactory ?? throw new ArgumentNullException(nameof(serviceScopeFactory));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -177,7 +181,7 @@ public sealed class OperationalAlertingWorker : BackgroundService
         }
 
         int lookbackMinutes = _alertingOptions.Rules.RabbitMqLookbackMinutes > 0 ? _alertingOptions.Rules.RabbitMqLookbackMinutes : 10;
-        DateTime thresholdTime = DateTime.UtcNow.AddMinutes(-lookbackMinutes);
+        DateTime thresholdTime = _timeProvider.UtcNow.AddMinutes(-lookbackMinutes);
         using IServiceScope scope = _serviceScopeFactory.CreateScope();
         AppDbContext dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         int total = await dbContext.AuditLogOutboxes.CountAsync(
@@ -233,7 +237,7 @@ public sealed class OperationalAlertingWorker : BackgroundService
 
     private void TryLogAlert(string alertId, string ruleName, double currentValue, double threshold, IReadOnlyDictionary<string, object?> details)
     {
-        DateTime utcNow = DateTime.UtcNow;
+        DateTime utcNow = _timeProvider.UtcNow;
         int suppressionWindowSeconds = _alertingOptions.SuppressionWindowSeconds > 0 ? _alertingOptions.SuppressionWindowSeconds : 300;
         if (_lastAlertUtcById.TryGetValue(alertId, out DateTime lastAlertUtc))
         {

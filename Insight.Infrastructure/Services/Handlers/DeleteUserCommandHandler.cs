@@ -59,7 +59,7 @@ public sealed class DeleteUserCommandHandler : ICommandHandler<DeleteUserCommand
             return Result<UserSummary>.Fail("用户不存在。", "USER_NOT_FOUND");
         }
 
-        DateTime utcNow = DateTime.UtcNow;
+        DateTime utcNow = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         entity.Status = UserStatus.Disabled;
         entity.IsDeleted = true;
         entity.DeletedAt = utcNow;

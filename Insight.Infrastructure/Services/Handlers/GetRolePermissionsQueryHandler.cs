@@ -64,6 +64,6 @@ public sealed class GetRolePermissionsQueryHandler : IQueryHandler<GetRolePermis
             .ToArrayAsync(cancellationToken);
 
         return Result<RolePermissionSummary>.Success(
-            new RolePermissionSummary(normalizedRoleName, permissions, DateTime.UtcNow));
+            new RolePermissionSummary(normalizedRoleName, permissions, global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow));
     }
 }

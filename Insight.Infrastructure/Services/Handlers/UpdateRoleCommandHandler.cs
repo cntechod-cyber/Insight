@@ -127,7 +127,7 @@ public sealed class UpdateRoleCommandHandler : ICommandHandler<UpdateRoleCommand
             entity.RoleName = normalizedNewRoleName;
         }
 
-        entity.UpdatedAt = DateTime.UtcNow;
+        entity.UpdatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         entity.UpdatedBy = "system";
         await _roleRepository.UpdateAsync(entity, cancellationToken);
 
@@ -172,7 +172,7 @@ public sealed class UpdateRoleCommandHandler : ICommandHandler<UpdateRoleCommand
         foreach (UserAccount user in users)
         {
             user.Roles = ReplaceRole(user.Roles, oldRoleName, newRoleName);
-            user.UpdatedAt = DateTime.UtcNow;
+            user.UpdatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
             user.UpdatedBy = "system";
         }
     }

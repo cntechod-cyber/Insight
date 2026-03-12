@@ -100,7 +100,7 @@ public class AuditOutboxProcessor
             return 0;
         }
 
-        var now = DateTime.UtcNow;
+        var now = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         foreach (AuditLogOutbox candidate in candidates)
         {
             candidate.Status = OutboxStatus.Processing;

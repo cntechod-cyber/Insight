@@ -60,7 +60,7 @@ public sealed class EnableRoleCommandHandler : ICommandHandler<EnableRoleCommand
         }
 
         entity.Status = RoleStatus.Active;
-        entity.UpdatedAt = DateTime.UtcNow;
+        entity.UpdatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         entity.UpdatedBy = "system";
         await _roleRepository.UpdateAsync(entity, cancellationToken);
 

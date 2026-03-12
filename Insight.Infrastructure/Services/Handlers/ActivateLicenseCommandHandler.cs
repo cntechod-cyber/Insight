@@ -72,7 +72,7 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
             return Result<LicenseActivationResult>.Fail("硬件指纹格式无效。", "HARDWARE_FINGERPRINT_INVALID");
         }
 
-        DateTime utcNow = DateTime.UtcNow;
+        DateTime utcNow = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
 
         License? license = await _dbContext.Licenses.FirstOrDefaultAsync(
             x => x.LicenseKey == normalizedLicenseKey,

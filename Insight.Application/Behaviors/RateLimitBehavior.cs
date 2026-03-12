@@ -1,6 +1,8 @@
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Shared.Cache.Interfaces;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Microsoft.Extensions.Logging;
 
 namespace Insight.Application.Behaviors;
@@ -26,6 +28,7 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
     /// 客户端 IP 访问器，用于构建按 IP 分桶的限流键。
     /// </summary>
     private readonly IClientIpAccessor? _clientIpAccessor;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化限流行为实例。
@@ -34,6 +37,7 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
     public RateLimitBehavior(ILogger<RateLimitBehavior<TRequest, TResponse>> logger)
     {
         _logger = logger;
+        _timeProvider = SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -45,6 +49,7 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
     {
         _logger = logger;
         _cacheService = cacheService;
+        _timeProvider = SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -53,11 +58,12 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
     /// <param name="logger">日志记录器</param>
     /// <param name="cacheService">缓存服务</param>
     /// <param name="clientIpAccessor">客户端 IP 访问器</param>
-    public RateLimitBehavior(ILogger<RateLimitBehavior<TRequest, TResponse>> logger, ICacheService cacheService, IClientIpAccessor clientIpAccessor)
+    public RateLimitBehavior(ILogger<RateLimitBehavior<TRequest, TResponse>> logger, ICacheService cacheService, IClientIpAccessor clientIpAccessor, ITimeProvider? timeProvider = null)
     {
         _logger = logger;
         _cacheService = cacheService;
         _clientIpAccessor = clientIpAccessor;
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -86,7 +92,7 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
                 : clientIp.Trim();
             string cacheKey = $"rate-limit:{typeof(TRequest).Name}:{rateLimitIdentity}:ip:{ipKey}";
             RateLimitState? state = await _cacheService.GetAsync<RateLimitState>(cacheKey, cancellationToken);
-            DateTime now = DateTime.UtcNow;
+            DateTime now = _timeProvider.UtcNow;
 
             if (state == null || state.WindowStartUtc.AddSeconds(rateLimitedRequest.WindowSeconds) <= now)
             {

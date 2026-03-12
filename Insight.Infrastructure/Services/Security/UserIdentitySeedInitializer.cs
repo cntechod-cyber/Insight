@@ -52,7 +52,7 @@ public sealed class UserIdentitySeedInitializer
     /// <returns>表示异步操作的任务。</returns>
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
-        DateTime utcNow = DateTime.UtcNow;
+        DateTime utcNow = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         (string UserId, string DisplayName, string Email, string Roles, string Password)[] seedUsers =
         [
             ("admin", "平台管理员", "admin@insight.local", "admin,identity_admin", "Admin@2026"),

@@ -91,7 +91,7 @@ public sealed class GrantRolePermissionCommandHandler : ICommandHandler<GrantRol
                 RoleName = normalizedRoleName,
                 PermissionName = normalizedPermissionName,
                 ResourceId = resource?.Id,
-                CreatedAt = DateTime.UtcNow,
+                CreatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow,
                 CreatedBy = "system"
             }, cancellationToken);
         }
@@ -104,7 +104,7 @@ public sealed class GrantRolePermissionCommandHandler : ICommandHandler<GrantRol
 
         await RefreshRoleSessionsAsync(normalizedRoleName, cancellationToken);
         return Result<RolePermissionSummary>.Success(
-            new RolePermissionSummary(normalizedRoleName, permissions, DateTime.UtcNow));
+            new RolePermissionSummary(normalizedRoleName, permissions, global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow));
     }
 
     private async Task RefreshRoleSessionsAsync(string roleName, CancellationToken cancellationToken)

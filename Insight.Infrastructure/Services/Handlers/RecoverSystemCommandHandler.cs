@@ -101,7 +101,7 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
         }
 
         string normalizedAdminKey = command.AdminKey.Trim();
-        DateTime utcNow = DateTime.UtcNow;
+        DateTime utcNow = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         string normalizedToken = command.RecoveryToken.Trim();
         string fingerprint = command.HardwareFingerprint.Trim();
         if (!InputFormatValidator.IsValidRecoveryToken(normalizedToken))

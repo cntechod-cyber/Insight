@@ -36,7 +36,7 @@ public class EfAuditOutboxWriter : IAuditOutboxWriter
         ArgumentException.ThrowIfNullOrWhiteSpace(eventType);
         ArgumentNullException.ThrowIfNull(payload);
 
-        var utcNow = DateTime.UtcNow;
+        var utcNow = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         var entry = new AuditLogOutbox
         {
             EventType = eventType,

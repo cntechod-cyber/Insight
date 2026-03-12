@@ -99,7 +99,7 @@ public sealed class UpdateDepartmentCommandHandler : ICommandHandler<UpdateDepar
             entity.ParentId = command.ParentId.Value;
         }
 
-        entity.UpdatedAt = DateTime.UtcNow;
+        entity.UpdatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         entity.UpdatedBy = "system";
         await _departmentRepository.UpdateAsync(entity, cancellationToken);
         DepartmentSummary summary = new(entity.Id, entity.DepartmentCode, entity.Name, entity.ParentId, entity.IsActive, entity.CreatedAt);

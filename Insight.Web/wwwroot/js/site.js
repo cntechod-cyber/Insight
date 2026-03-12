@@ -130,6 +130,49 @@
         }
     }
 
+    function parseDateLike(value) {
+        if (!value) {
+            return null;
+        }
+        const parsed = value instanceof Date ? value : new Date(value);
+        if (Number.isNaN(parsed.getTime())) {
+            return null;
+        }
+        return parsed;
+    }
+
+    function formatUtc(value, locale = undefined) {
+        const parsed = parseDateLike(value);
+        if (!parsed) {
+            return "-";
+        }
+        return parsed.toLocaleString(locale);
+    }
+
+    function toUtcIso(localDateTimeValue) {
+        if (!localDateTimeValue || typeof localDateTimeValue !== "string") {
+            return null;
+        }
+        const parsed = new Date(localDateTimeValue);
+        if (Number.isNaN(parsed.getTime())) {
+            return null;
+        }
+        return parsed.toISOString();
+    }
+
+    function toDateTimeLocalValue(value) {
+        const parsed = parseDateLike(value);
+        if (!parsed) {
+            return "";
+        }
+        const year = parsed.getFullYear();
+        const month = String(parsed.getMonth() + 1).padStart(2, "0");
+        const day = String(parsed.getDate()).padStart(2, "0");
+        const hour = String(parsed.getHours()).padStart(2, "0");
+        const minute = String(parsed.getMinutes()).padStart(2, "0");
+        return `${year}-${month}-${day}T${hour}:${minute}`;
+    }
+
     window.InsightAuth = {
         getSession,
         setSession,
@@ -138,6 +181,11 @@
         forceLogout,
         refreshPermissionVersion,
         updateUi
+    };
+    window.InsightTime = {
+        formatUtc,
+        toUtcIso,
+        toDateTimeLocalValue
     };
 
     window.fetch = async (input, init) => {

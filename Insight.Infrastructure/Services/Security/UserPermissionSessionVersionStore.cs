@@ -59,7 +59,7 @@ public sealed class UserPermissionSessionVersionStore : IUserPermissionSessionVe
         await _cacheService.SetAsync(key, refreshed, TimeSpan.FromDays(7), cancellationToken);
         string normalizedReason = string.IsNullOrWhiteSpace(reason) ? "PermissionRefresh" : reason.Trim();
         await _eventPublisher.PublishAsync(
-            new UserSessionInvalidatedEvent(userId, refreshed, normalizedReason, DateTime.UtcNow),
+            new UserSessionInvalidatedEvent(userId, refreshed, normalizedReason, global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow),
             cancellationToken);
         return refreshed;
     }

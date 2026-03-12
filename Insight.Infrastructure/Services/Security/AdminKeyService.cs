@@ -48,7 +48,7 @@ public class AdminKeyService : IAdminKeyService
         }
 
         // 仅查询活跃且未过期的密钥
-        var now = DateTime.UtcNow;
+        var now = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         var activeKeys = await _dbContext.AdminKeys
             .Where(x => !x.IsRevoked && x.ExpiresAt > now)
             .ToListAsync(cancellationToken);

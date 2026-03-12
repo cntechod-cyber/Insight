@@ -8,6 +8,8 @@ using Insight.Shared.Cryptography;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -35,6 +37,7 @@ public sealed class ResetPasswordCommandHandler : ICommandHandler<ResetPasswordC
     /// 密码重置令牌仓储。
     /// </summary>
     private readonly IRepository<PasswordResetToken, int> _resetTokenRepository;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化重置密码命令处理器。
@@ -42,10 +45,11 @@ public sealed class ResetPasswordCommandHandler : ICommandHandler<ResetPasswordC
     /// <param name="dbContext">数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="options">认证安全配置。</param>
-    public ResetPasswordCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IOptions<AuthSecurityOptions>? options = null)
+    public ResetPasswordCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IOptions<AuthSecurityOptions>? options = null, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _options = options?.Value ?? new AuthSecurityOptions();
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
         var resolvedUnitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _userRepository = resolvedUnitOfWork.GetRepository<UserAccount, int>();
         _resetTokenRepository = resolvedUnitOfWork.GetRepository<PasswordResetToken, int>();
@@ -79,7 +83,7 @@ public sealed class ResetPasswordCommandHandler : ICommandHandler<ResetPasswordC
         }
 
         string tokenHash = HashHelper.Sha256(command.Token.Trim());
-        DateTime now = DateTime.UtcNow;
+        DateTime now = _timeProvider.UtcNow;
         PasswordResetToken? token = await _dbContext.PasswordResetTokens.FirstOrDefaultAsync(
             item => item.UserId == userId && item.TokenHash == tokenHash && item.ConsumedAtUtc == null,
             cancellationToken);

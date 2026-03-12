@@ -195,10 +195,16 @@
                 query.set("page", String(state.page));
                 query.set("pageSize", String(pageSize));
                 if (fromUtcInput.value) {
-                    query.set("fromUtc", new Date(fromUtcInput.value).toISOString());
+                    const fromUtcIso = window.InsightTime?.toUtcIso(fromUtcInput.value);
+                    if (fromUtcIso) {
+                        query.set("fromUtc", fromUtcIso);
+                    }
                 }
                 if (toUtcInput.value) {
-                    query.set("toUtc", new Date(toUtcInput.value).toISOString());
+                    const toUtcIso = window.InsightTime?.toUtcIso(toUtcInput.value);
+                    if (toUtcIso) {
+                        query.set("toUtc", toUtcIso);
+                    }
                 }
                 if (keywordInput.value.trim()) {
                     query.set("keyword", keywordInput.value.trim());
@@ -266,7 +272,7 @@
                     tableBody.innerHTML = "<tr><td colspan='5' class='text-center text-muted py-4'>暂无数据</td></tr>";
                 } else {
                     tableBody.innerHTML = state.items.map(item => {
-                        const loggedAt = item.loggedAtUtc ? new Date(item.loggedAtUtc).toLocaleString() : "-";
+                        const loggedAt = window.InsightTime?.formatUtc(item.loggedAtUtc) ?? "-";
                         const encodedPayload = encodeURIComponent(item.payload ?? "");
                         const encodedHash = encodeURIComponent(item.payloadHash ?? "");
                         const encodedChainHash = encodeURIComponent(item.chainHash ?? "");

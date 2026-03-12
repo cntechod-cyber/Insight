@@ -60,7 +60,7 @@ public sealed class DisableRoleCommandHandler : ICommandHandler<DisableRoleComma
         }
 
         entity.Status = RoleStatus.Disabled;
-        entity.UpdatedAt = DateTime.UtcNow;
+        entity.UpdatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         entity.UpdatedBy = "system";
         await _roleRepository.UpdateAsync(entity, cancellationToken);
 

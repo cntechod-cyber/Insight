@@ -168,7 +168,7 @@ public sealed class CreateUserCommandHandler : ICommandHandler<CreateUserCommand
             passwordHash = HashHelper.HashPassword(command.Password, passwordSalt);
         }
 
-        DateTime utcNow = DateTime.UtcNow;
+        DateTime utcNow = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         UserAccount entity = new()
         {
             UserId = normalizedUserId,

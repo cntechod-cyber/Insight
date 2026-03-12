@@ -5,6 +5,8 @@ using Insight.Models.Entities;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,6 +29,7 @@ public sealed class ForceLogoutUserCommandHandler : ICommandHandler<ForceLogoutU
     /// 会话仓储。
     /// </summary>
     private readonly IRepository<UserSession, int> _sessionRepository;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化强制用户下线命令处理器实例。
@@ -34,11 +37,12 @@ public sealed class ForceLogoutUserCommandHandler : ICommandHandler<ForceLogoutU
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="sessionVersionStore">会话版本存储。</param>
-    public ForceLogoutUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore)
+    public ForceLogoutUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _sessionVersionStore = sessionVersionStore ?? throw new ArgumentNullException(nameof(sessionVersionStore));
         _sessionRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserSession, int>();
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -63,7 +67,7 @@ public sealed class ForceLogoutUserCommandHandler : ICommandHandler<ForceLogoutU
             return Result<bool>.Fail("用户不存在。", "USER_NOT_FOUND");
         }
 
-        DateTime now = DateTime.UtcNow;
+        DateTime now = _timeProvider.UtcNow;
         List<UserSession> sessions = await _dbContext.UserSessions
             .Where(item => item.UserId == userId && item.RevokedAtUtc == null)
             .ToListAsync(cancellationToken);

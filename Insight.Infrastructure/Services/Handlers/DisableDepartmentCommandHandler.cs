@@ -57,7 +57,7 @@ public sealed class DisableDepartmentCommandHandler : ICommandHandler<DisableDep
         }
 
         entity.IsActive = false;
-        entity.UpdatedAt = DateTime.UtcNow;
+        entity.UpdatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         entity.UpdatedBy = "system";
         await _departmentRepository.UpdateAsync(entity, cancellationToken);
         return Result<bool>.Success(true);

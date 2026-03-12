@@ -1,5 +1,7 @@
 using Insight.Application.Interfaces;
 using Insight.Application.Services;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
 
@@ -24,6 +26,7 @@ public class AuditBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TR
     /// 请求上下文访问器，用于读取用户与追踪信息。
     /// </summary>
     private readonly IRequestContextAccessor? _requestContextAccessor;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化审计行为实例。
@@ -31,11 +34,12 @@ public class AuditBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TR
     /// <param name="logger">日志记录器</param>
     /// <param name="outboxWriter">审计 Outbox 写入器</param>
     /// <param name="requestContextAccessor">请求上下文访问器</param>
-    public AuditBehavior(ILogger<AuditBehavior<TRequest, TResponse>> logger, IAuditOutboxWriter? outboxWriter = null, IRequestContextAccessor? requestContextAccessor = null)
+    public AuditBehavior(ILogger<AuditBehavior<TRequest, TResponse>> logger, IAuditOutboxWriter? outboxWriter = null, IRequestContextAccessor? requestContextAccessor = null, ITimeProvider? timeProvider = null)
     {
         _logger = logger;
         _outboxWriter = outboxWriter;
         _requestContextAccessor = requestContextAccessor;
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -82,7 +86,7 @@ public class AuditBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TR
             Error = maskedError,
             UserId = _requestContextAccessor?.UserId,
             TraceId = _requestContextAccessor?.TraceId,
-            OccurredAtUtc = DateTime.UtcNow
+            OccurredAtUtc = _timeProvider.UtcNow
         });
 
         await _outboxWriter.WriteAsync(eventType, payload, cancellationToken);

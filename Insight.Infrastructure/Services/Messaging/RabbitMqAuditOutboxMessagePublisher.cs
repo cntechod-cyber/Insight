@@ -116,7 +116,7 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
             message.Payload,
             message.PublishedAtUtc,
             exception.Message,
-            DateTime.UtcNow);
+            global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow);
         byte[] deadLetterBody = JsonSerializer.SerializeToUtf8Bytes(deadLetterMessage);
         RabbitMqPublishRequest deadLetterRequest = new(
             _options.RabbitMqConnectionString,

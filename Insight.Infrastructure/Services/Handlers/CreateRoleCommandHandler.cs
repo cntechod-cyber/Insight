@@ -66,7 +66,7 @@ public sealed class CreateRoleCommandHandler : ICommandHandler<CreateRoleCommand
             return Result<RoleSummary>.Fail("数据范围参数无效。", "ROLE_DATA_SCOPE_INVALID");
         }
 
-        DateTime utcNow = DateTime.UtcNow;
+        DateTime utcNow = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         RoleDefinition entity = new()
         {
             RoleName = normalizedRoleName,

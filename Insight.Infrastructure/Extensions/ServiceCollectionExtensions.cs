@@ -11,6 +11,8 @@ using Insight.Infrastructure.Services.Security;
 using Insight.Infrastructure.Services.Transaction;
 using Insight.Shared.Cache.Implementations;
 using Insight.Shared.Cache.Interfaces;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -68,6 +70,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<DbContext>(serviceProvider => serviceProvider.GetRequiredService<AppDbContext>());
         services.AddScoped<IUnitOfWork, Insight.Infrastructure.Services.UnitOfWork.UnitOfWork>();
         services.AddScoped(typeof(Insight.Shared.Repositories.Interfaces.IRepository<,>), typeof(Repository<,>));
+        services.AddSingleton<ITimeProvider, SystemTimeProvider>();
 
         // 注册事务、密钥及分布式锁相关服务
         services.AddScoped<ITransactionManager, TransactionManager>();

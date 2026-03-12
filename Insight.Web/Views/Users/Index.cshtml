@@ -243,7 +243,7 @@
                 } else {
                     tableBody.innerHTML = pageItems.map(item => {
                         const roles = Array.isArray(item.roles) ? item.roles.join(", ") : "";
-                        const createdAt = item.createdAtUtc ? new Date(item.createdAtUtc).toLocaleString() : "-";
+                        const createdAt = window.InsightTime?.formatUtc(item.createdAtUtc) ?? "-";
                         const statusBadge = item.status === "Active"
                             ? "<span class='badge text-bg-success'>启用</span>"
                             : "<span class='badge text-bg-secondary'>禁用</span>";

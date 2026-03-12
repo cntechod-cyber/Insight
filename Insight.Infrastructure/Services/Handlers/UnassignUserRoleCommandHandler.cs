@@ -121,7 +121,7 @@ public sealed class UnassignUserRoleCommandHandler : ICommandHandler<UnassignUse
         }
 
         entity.Roles = SerializeRoles(remainingRoles);
-        entity.UpdatedAt = DateTime.UtcNow;
+        entity.UpdatedAt = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         entity.UpdatedBy = "system";
         await _userRepository.UpdateAsync(entity, cancellationToken);
         await _sessionVersionStore.RefreshAsync(normalizedUserId, "RoleUnassigned", cancellationToken);

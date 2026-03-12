@@ -41,7 +41,7 @@ public class GetFeatureFlagQueryHandler : IQueryHandler<GetFeatureFlagQuery, Fea
         string normalizedFlag = query.FlagName.Trim();
         bool enabled = await _featureFlagService.IsEnabledAsync(normalizedFlag, cancellationToken);
 
-        FeatureFlagValue value = new(normalizedFlag, enabled, DateTime.UtcNow);
+        FeatureFlagValue value = new(normalizedFlag, enabled, global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow);
         return Result<FeatureFlagValue>.Success(value);
     }
 }

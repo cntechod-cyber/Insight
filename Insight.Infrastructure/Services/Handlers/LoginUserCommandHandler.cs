@@ -9,6 +9,8 @@ using Insight.Shared.Cryptography;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -45,6 +47,7 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
     /// 登录挑战仓储。
     /// </summary>
     private readonly IRepository<LoginChallenge, int> _challengeRepository;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化用户登录命令处理器。
@@ -53,11 +56,12 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="sessionVersionStore">权限会话版本存储。</param>
     /// <param name="options">认证安全配置。</param>
-    public LoginUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IOptions<AuthSecurityOptions>? options = null)
+    public LoginUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IOptions<AuthSecurityOptions>? options = null, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _sessionVersionStore = sessionVersionStore ?? throw new ArgumentNullException(nameof(sessionVersionStore));
         _options = options?.Value ?? new AuthSecurityOptions();
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
         var resolvedUnitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _userRepository = resolvedUnitOfWork.GetRepository<UserAccount, int>();
         _sessionRepository = resolvedUnitOfWork.GetRepository<UserSession, int>();
@@ -91,7 +95,7 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
             return Result<LoginResult>.Fail("账号已禁用。", "USER_DISABLED");
         }
 
-        DateTime now = DateTime.UtcNow;
+        DateTime now = _timeProvider.UtcNow;
         if (account.LockedUntilUtc.HasValue && account.LockedUntilUtc.Value > now)
         {
             return Result<LoginResult>.Fail("账号已锁定。", "USER_LOCKED");
@@ -283,7 +287,7 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
 
         string tokenHash = HashHelper.Sha256(token.Trim());
         string codeHash = HashHelper.Sha256(code.Trim());
-        DateTime now = DateTime.UtcNow;
+        DateTime now = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         LoginChallenge? challenge = await _dbContext.LoginChallenges.FirstOrDefaultAsync(
             item => item.UserId == userId && item.TokenHash == tokenHash && item.ConsumedAtUtc == null,
             cancellationToken);
@@ -298,7 +302,7 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
     private async Task ConsumeChallengeAsync(string userId, string token, CancellationToken cancellationToken)
     {
         string tokenHash = HashHelper.Sha256(token.Trim());
-        DateTime now = DateTime.UtcNow;
+        DateTime now = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         List<LoginChallenge> challenges = await _dbContext.LoginChallenges
             .Where(item => item.UserId == userId && item.TokenHash == tokenHash && item.ConsumedAtUtc == null)
             .ToListAsync(cancellationToken);

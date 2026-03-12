@@ -6,6 +6,8 @@ using Insight.Shared.Cryptography;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,16 +26,18 @@ public sealed class LogoutUserCommandHandler : ICommandHandler<LogoutUserCommand
     /// 会话仓储。
     /// </summary>
     private readonly IRepository<UserSession, int> _sessionRepository;
+    private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化注销用户会话处理器。
     /// </summary>
     /// <param name="dbContext">数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
-    public LogoutUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork)
+    public LogoutUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _sessionRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<UserSession, int>();
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -50,7 +54,7 @@ public sealed class LogoutUserCommandHandler : ICommandHandler<LogoutUserCommand
         }
 
         string tokenHash = HashHelper.Sha256(command.Token.Trim());
-        DateTime now = DateTime.UtcNow;
+        DateTime now = _timeProvider.UtcNow;
         UserSession? session = await _dbContext.UserSessions.FirstOrDefaultAsync(
             item => item.TokenHash == tokenHash && item.RevokedAtUtc == null && item.ExpiresAtUtc > now,
             cancellationToken);

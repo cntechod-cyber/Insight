@@ -115,7 +115,7 @@ public static class DateTimeExtensions
     /// <returns>如果为今天返回 true，否则返回 false</returns>
     public static bool IsToday(this DateTime dateTime)
     {
-        return dateTime.Date == DateTime.Today;
+        return dateTime.Date == global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.Today;
     }
 
     /// <summary>
@@ -125,7 +125,7 @@ public static class DateTimeExtensions
     /// <returns>如果为昨天返回 true，否则返回 false</returns>
     public static bool IsYesterday(this DateTime dateTime)
     {
-        return dateTime.Date == DateTime.Today.AddDays(-1);
+        return dateTime.Date == global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.Today.AddDays(-1);
     }
 
     /// <summary>
@@ -135,7 +135,7 @@ public static class DateTimeExtensions
     /// <returns>如果为明天返回 true，否则返回 false</returns>
     public static bool IsTomorrow(this DateTime dateTime)
     {
-        return dateTime.Date == DateTime.Today.AddDays(1);
+        return dateTime.Date == global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.Today.AddDays(1);
     }
 
     /// <summary>
@@ -145,7 +145,7 @@ public static class DateTimeExtensions
     /// <returns>相对时间描述</returns>
     public static string ToRelativeString(this DateTime dateTime)
     {
-        var timeSpan = DateTime.UtcNow - dateTime;
+        var timeSpan = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow - dateTime;
 
         if (timeSpan.TotalSeconds < 60)
         {

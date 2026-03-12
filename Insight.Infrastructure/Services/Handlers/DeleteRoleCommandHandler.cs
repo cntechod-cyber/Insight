@@ -74,7 +74,7 @@ public sealed class DeleteRoleCommandHandler : ICommandHandler<DeleteRoleCommand
             return Result<RoleSummary>.Fail("角色仍被用户引用。", "ROLE_IN_USE");
         }
 
-        DateTime utcNow = DateTime.UtcNow;
+        DateTime utcNow = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
         entity.Status = RoleStatus.Disabled;
         entity.IsDeleted = true;
         entity.DeletedAt = utcNow;
