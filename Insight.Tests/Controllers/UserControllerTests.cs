@@ -51,6 +51,38 @@ public class UserControllerTests
     }
 
     [Test]
+    public async Task Should_ReturnBadRequest_When_CreateUserFailed()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<CreateUserCommand, UserSummary>(
+                It.IsAny<CreateUserCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<UserSummary>.Fail("create failed", "USER_ID_CONFLICT"));
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-user-create-fail" }
+            }
+        };
+
+        var result = await controller.CreateAsync(new CreateUserRequest
+        {
+            UserId = "u-001",
+            DisplayName = "测试用户",
+            Email = "u001@test.local",
+            Roles = new[] { "admin" }
+        }, CancellationToken.None);
+
+        var objectResult = result.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(400);
+        var response = objectResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeFalse();
+        response.Code.Should().Be("USER_ID_CONFLICT");
+    }
+
+    [Test]
     public async Task Should_ReturnNotFound_When_UserDoesNotExist()
     {
         var commandBus = new Mock<ICommandBus>();
@@ -618,6 +650,35 @@ public class UserControllerTests
     }
 
     [Test]
+    public async Task Should_ReturnBadRequest_When_BatchEnableFailed()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<BatchEnableUsersCommand, int>(
+                It.IsAny<BatchEnableUsersCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<int>.Fail("batch failed", "VALIDATION_FAILED"));
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-user-batch-fail" }
+            }
+        };
+
+        var result = await controller.BatchEnableAsync(new BatchUserIdsRequest
+        {
+            UserIds = new[] { "u-a" }
+        }, CancellationToken.None);
+
+        var objectResult = result.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(400);
+        var response = objectResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeFalse();
+        response.Code.Should().Be("VALIDATION_FAILED");
+    }
+
+    [Test]
     public async Task Should_ReturnExcelFile_When_UsersExportedWithXlsxAlias()
     {
         var commandBus = new Mock<ICommandBus>();
@@ -646,5 +707,74 @@ public class UserControllerTests
         var file = result.Should().BeOfType<FileContentResult>().Subject;
         file.ContentType.Should().Be("application/vnd.ms-excel");
         file.FileDownloadName.Should().Be("users.xls");
+    }
+
+    [Test]
+    public async Task Should_ReturnBadRequest_When_ImportUsersFailed()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<ImportUsersCommand, IReadOnlyCollection<UserSummary>>(
+                It.IsAny<ImportUsersCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<IReadOnlyCollection<UserSummary>>.Fail("import failed", "USER_IMPORT_DUPLICATE_ID"));
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-user-import-fail" }
+            }
+        };
+
+        var result = await controller.ImportAsync(new ImportUsersRequest
+        {
+            Users = new[]
+            {
+                new ImportUserItemRequest
+                {
+                    UserId = "u-dup",
+                    DisplayName = "重复用户",
+                    Email = "dup@test.local",
+                    Roles = new[] { "user" }
+                }
+            }
+        }, CancellationToken.None);
+
+        var objectResult = result.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(400);
+        var response = objectResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeFalse();
+        response.Code.Should().Be("USER_IMPORT_DUPLICATE_ID");
+    }
+
+    [Test]
+    public async Task Should_EscapeQuotesAndNewLines_When_ExportCsv()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetUserListQuery, IReadOnlyList<UserSummary>>(
+                It.IsAny<GetUserListQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[]
+            {
+                new UserSummary("u-400", "导出\"用户\nA", "u400@test.local", "Active", new[] { "user" }, DateTime.UtcNow)
+            });
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    TraceIdentifier = "trace-user-export-escape",
+                    Request = { QueryString = QueryString.Empty }
+                }
+            }
+        };
+
+        var result = await controller.ExportAsync(false, null, null, CancellationToken.None);
+
+        var file = result.Should().BeOfType<FileContentResult>().Subject;
+        string csv = Encoding.UTF8.GetString(file.FileContents);
+        csv.Should().Contain("\"导出\"\"用户\nA\"");
     }
 }

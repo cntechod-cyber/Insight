@@ -137,6 +137,22 @@ public class LoginUserCommandHandlerTests
     }
 
     [Test]
+    public async Task Should_ReturnLoginFailed_When_UserNotFound()
+    {
+        await using var context = CreateContext("login-user-not-found");
+        var handler = CreateHandler(context);
+
+        var result = await handler.HandleAsync(new LoginUserCommand
+        {
+            UserId = "unknown",
+            Password = "P@ssw0rd"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("LOGIN_FAILED");
+    }
+
+    [Test]
     public async Task Should_ReturnDisabled_When_UserStatusNotActive()
     {
         await using var context = CreateContext("login-disabled");
@@ -214,6 +230,65 @@ public class LoginUserCommandHandlerTests
 
         result.IsSuccess.Should().BeFalse();
         result.ErrorCode.Should().Be("CAPTCHA_INVALID");
+    }
+
+    [Test]
+    public async Task Should_ReturnCaptchaInvalid_When_ChallengeExpired()
+    {
+        await using var context = CreateContext("login-captcha-expired");
+        await SeedUserAsync(context, "tester", "P@ssw0rd");
+        UserAccount account = await context.UserAccounts.SingleAsync(item => item.UserId == "tester");
+        account.FailedLoginCount = 3;
+        await context.SaveChangesAsync();
+        context.LoginChallenges.Add(new LoginChallenge
+        {
+            UserId = "tester",
+            TokenHash = HashHelper.Sha256("token-expired"),
+            CodeHash = HashHelper.Sha256("123456"),
+            ExpiresAtUtc = DateTime.UtcNow.AddMinutes(-1),
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        });
+        await context.SaveChangesAsync();
+        var handler = CreateHandler(context);
+
+        var result = await handler.HandleAsync(new LoginUserCommand
+        {
+            UserId = "tester",
+            Password = "P@ssw0rd",
+            CaptchaToken = "token-expired",
+            CaptchaCode = "123456"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("CAPTCHA_INVALID");
+    }
+
+    [Test]
+    public async Task Should_LoginSuccessfully_When_IpChangedWithinSameGeoBucket()
+    {
+        await using var context = CreateContext("login-same-geo");
+        await SeedUserAsync(context, "tester", "P@ssw0rd");
+        await SeedSessionAsync(context, "tester", "10.0.0.1", "ua-old");
+        var handler = CreateHandler(context, new AuthSecurityOptions
+        {
+            RequireCaptchaAfterFailures = 10,
+            MaxFailedLoginAttempts = 5,
+            LockoutMinutes = 15,
+            SessionLifetimeHours = 24
+        });
+
+        var result = await handler.HandleAsync(new LoginUserCommand
+        {
+            UserId = "tester",
+            Password = "P@ssw0rd",
+            ClientIp = "10.0.8.9",
+            UserAgent = "ua-new"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().NotBeNull();
+        result.Value!.UserId.Should().Be("tester");
     }
 
     [Test]
