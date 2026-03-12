@@ -53,7 +53,7 @@ public sealed class HeaderAuthenticationHandler : AuthenticationHandler<HeaderAu
 
         if (string.IsNullOrWhiteSpace(Options.ApiKey))
         {
-            return AuthenticateResult.Fail("authentication api key is not configured");
+            return AuthenticateResult.NoResult();
         }
 
         if (!Request.Headers.TryGetValue(Options.ApiKeyHeaderName, out var incomingApiKey))

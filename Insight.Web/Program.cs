@@ -18,6 +18,7 @@ using Insight.Web.Services.Options;
 using Insight.Web.Services.Security;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using OpenTelemetry.Exporter;
@@ -209,6 +210,69 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    static string? TryResolveConfigurationPath(object provider)
+    {
+        var sourceProperty = provider.GetType().GetProperty("Source");
+        if (sourceProperty == null)
+        {
+            return null;
+        }
+
+        object? source = sourceProperty.GetValue(provider);
+        if (source == null)
+        {
+            return null;
+        }
+
+        var pathProperty = source.GetType().GetProperty("Path");
+        return pathProperty?.GetValue(source)?.ToString();
+    }
+    if (builder.Configuration is IConfigurationRoot configurationRoot)
+    {
+        string[] configurationProviders = configurationRoot.Providers
+            .Select(provider =>
+            {
+                string? providerPath = TryResolveConfigurationPath(provider);
+                if (!string.IsNullOrWhiteSpace(providerPath))
+                {
+                    return providerPath;
+                }
+
+                return provider.ToString() ?? provider.GetType().FullName ?? "unknown";
+            })
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (configurationProviders.Length > 0)
+        {
+            logger.LogInformation("配置文件来源: {Providers}", string.Join(", ", configurationProviders));
+        }
+
+        HashSet<string> sensitiveKeywords = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "api_key",
+            "secret",
+            "password",
+            "token",
+            "connectionstring",
+            "connection_string"
+        };
+        KeyValuePair<string, string?>[] configurationValues = configurationRoot
+            .AsEnumerable()
+            .Where(item => !string.IsNullOrWhiteSpace(item.Key))
+            .Select(item =>
+            {
+                string key = item.Key;
+                string? value = item.Value;
+                bool isSensitive = sensitiveKeywords.Any(keyword => key.Contains(keyword, StringComparison.OrdinalIgnoreCase));
+                return isSensitive ? new KeyValuePair<string, string?>(key, "***") : item;
+            })
+            .ToArray();
+        if (configurationValues.Length > 0)
+        {
+            string configPayload = string.Join("; ", configurationValues.Select(item => $"{item.Key}={item.Value}"));
+            logger.LogInformation("配置内容: {Configuration}", configPayload);
+        }
+    }
     var startupSecurityConfigurationValidator = scope.ServiceProvider.GetRequiredService<StartupSecurityConfigurationValidator>();
     var rolePermissionSeedInitializer = scope.ServiceProvider.GetRequiredService<RolePermissionSeedInitializer>();
     var userIdentitySeedInitializer = scope.ServiceProvider.GetRequiredService<UserIdentitySeedInitializer>();
@@ -316,4 +380,3 @@ app.MapControllerRoute(
     .WithStaticAssets();
 // 运行应用
 app.Run();
-

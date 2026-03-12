@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using Insight.Infrastructure.Data;
 using Insight.Web.Services.Authentication;
 using Insight.Web.Services.Options;
@@ -19,7 +19,7 @@ namespace Insight.Tests.Web;
 public class HeaderAuthenticationHandlerTests
 {
     [Test]
-    public async Task Should_Fail_When_ApiKeyNotConfigured()
+    public async Task Should_ReturnNoResult_When_ApiKeyNotConfigured()
     {
         HeaderAuthenticationHandler handler = CreateHandler(new HeaderAuthenticationOptions
         {
@@ -29,8 +29,7 @@ public class HeaderAuthenticationHandlerTests
         AuthenticateResult result = await handler.AuthenticateAsync();
 
         result.Succeeded.Should().BeFalse();
-        result.Failure.Should().NotBeNull();
-        result.Failure!.Message.Should().Contain("not configured");
+        result.None.Should().BeTrue();
     }
 
     [Test]

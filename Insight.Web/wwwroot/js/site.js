@@ -25,8 +25,28 @@
         updateUi();
     }
 
-    function applyHeaders(headers) {
+    function isSessionExpired(session) {
+        if (!session?.expiresAtUtc) {
+            return false;
+        }
+        const parsed = parseDateLike(session.expiresAtUtc);
+        if (!parsed) {
+            return false;
+        }
+        return parsed.getTime() <= Date.now();
+    }
+
+    function ensureValidSession() {
         const session = getSession();
+        if (session && isSessionExpired(session)) {
+            clearSession();
+            return null;
+        }
+        return session;
+    }
+
+    function applyHeaders(headers) {
+        const session = ensureValidSession();
         if (!session) {
             return headers;
         }
@@ -53,7 +73,7 @@
     }
 
     async function logout() {
-        const session = getSession();
+        const session = ensureValidSession();
         if (!session || !session.token) {
             clearSession();
             window.location.href = "/pages/login";
@@ -90,7 +110,7 @@
     }
 
     async function refreshPermissionVersion() {
-        const session = getSession();
+        const session = ensureValidSession();
         if (!session?.userId) {
             return null;
         }
@@ -115,7 +135,7 @@
     }
 
     function updateUi() {
-        const session = getSession();
+        const session = ensureValidSession();
         const userLabel = document.getElementById("authUserLabel");
         const loginLink = document.getElementById("authLoginLink");
         const logoutButton = document.getElementById("authLogoutButton");
@@ -214,11 +234,15 @@
                 retryInit.headers = applyHeaders(retryHeaders);
                 return originalFetch(input, retryInit);
             }
+            clearSession();
+            window.location.href = "/pages/login";
+            return response;
         }
         return response;
     };
 
     document.addEventListener("DOMContentLoaded", () => {
+        ensureValidSession();
         updateUi();
         const logoutButton = document.getElementById("authLogoutButton");
         if (logoutButton) {

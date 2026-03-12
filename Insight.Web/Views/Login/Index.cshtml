@@ -132,11 +132,17 @@
                     });
             });
 
-            if (window.InsightAuth?.getSession()?.token) {
-                setAlert("已登录，正在跳转主页。", "success");
-                setTimeout(() => {
-                    window.location.href = "/";
-                }, 800);
+            const existingSession = window.InsightAuth?.getSession();
+            if (existingSession?.token) {
+                const expiresAt = new Date(existingSession.expiresAtUtc);
+                if (Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() > Date.now()) {
+                    setAlert("已登录，正在跳转主页。", "success");
+                    setTimeout(() => {
+                        window.location.href = "/";
+                    }, 800);
+                } else {
+                    window.InsightAuth?.clearSession();
+                }
             }
         })();
     </script>
