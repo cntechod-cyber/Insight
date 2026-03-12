@@ -376,6 +376,99 @@ public class UpdateUserCommandHandlerTests
         result.ErrorCode.Should().Be("DEPARTMENT_NOT_FOUND");
     }
 
+    [Test]
+    public async Task Should_UpdatePhoneAvatarAndDepartment_When_CommandValid()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        context.Departments.Add(new Department
+        {
+            DepartmentCode = "DEV",
+            Name = "研发部",
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        context.UserAccounts.Add(new UserAccount
+        {
+            UserId = "u-104",
+            DisplayName = "旧用户",
+            Email = "u104@test.local",
+            Roles = "user",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        int departmentId = context.Departments.Single().Id;
+        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
+        {
+            UserId = "u-104",
+            PhoneNumber = " 13800138000 ",
+            AvatarUrl = " http://avatar.local/u104 ",
+            DepartmentId = departmentId
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().NotBeNull();
+        context.ChangeTracker.Clear();
+        UserAccount entity = await context.UserAccounts.SingleAsync(item => item.UserId == "u-104");
+        entity.PhoneNumber.Should().Be("13800138000");
+        entity.AvatarUrl.Should().Be("http://avatar.local/u104");
+        entity.DepartmentId.Should().Be(departmentId);
+    }
+
+    [Test]
+    public async Task Should_ReturnFail_When_AuthenticatedScopeUserIdEmpty()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        context.RoleDefinitions.Add(new RoleDefinition
+        {
+            RoleName = "dept-admin",
+            Status = RoleStatus.Active,
+            DataScope = RoleDataScope.Department,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        context.UserAccounts.Add(new UserAccount
+        {
+            UserId = "u-105",
+            DisplayName = "旧用户",
+            Email = "u105@test.local",
+            Roles = "user",
+            DepartmentId = 10,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var accessor = new CoreFlowRequestContextAccessor(" ", new[] { "dept-admin" }, "trace-empty-user", true);
+        var handler = new UpdateUserCommandHandler(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            accessor);
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
+        {
+            UserId = "u-105",
+            DisplayName = "被拒绝更新"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("DATA_SCOPE_FORBIDDEN");
+    }
+
     private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.UserManagement.Models.UserSummary>> ExecuteWithTransactionAsync(AppDbContext context, UpdateUserCommandHandler handler, UpdateUserCommand command, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
