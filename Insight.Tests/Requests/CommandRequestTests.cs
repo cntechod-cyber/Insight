@@ -4,6 +4,7 @@ using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Application.Modules.RoleManagement.Commands;
 using Insight.Application.Modules.UserManagement.Commands;
+using Insight.Application.Interfaces;
 using NUnit.Framework;
 
 namespace Insight.Tests.Requests;
@@ -71,6 +72,32 @@ public class CommandRequestTests
         command.RequireAuthentication.Should().BeTrue();
         command.RequiredRoles.Should().BeEmpty();
         command.RequiredPermissions.Should().ContainSingle(item => item == "permissions.grant");
+    }
+
+    [Test]
+    public void Should_ExposeChangeLicenseStatusCommandProperties()
+    {
+        var command = new ChangeLicenseStatusCommand
+        {
+            LicenseKey = "LIC-200",
+            Operation = Insight.Models.Enums.LicenseStatusChangeOperation.Suspend,
+            RenewDays = 15,
+            Reason = "manual",
+            ChangedBy = "admin",
+            IdempotencyKey = "idp-license-status-1"
+        };
+
+        command.LicenseKey.Should().Be("LIC-200");
+        command.RequireAuthentication.Should().BeTrue();
+        command.RequireHardwareValidation.Should().BeTrue();
+        command.RequiredRoles.Should().Contain(new[] { "Admin", "LicenseManager" });
+        command.RateLimitKey.Should().Be("change-license-status:LIC-200");
+        command.MaxRequests.Should().Be(20);
+        command.WindowSeconds.Should().Be(60);
+        command.ExpirationSeconds.Should().Be(300);
+        command.IdempotencyKey.Should().Be("idp-license-status-1");
+        (command is IRateLimitedRequest).Should().BeTrue();
+        (command is IIdempotentRequest).Should().BeTrue();
     }
 
     [Test]

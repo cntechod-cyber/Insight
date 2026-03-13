@@ -133,4 +133,24 @@ public class TransactionBehaviorTests
         manager.Verify(m => m.CommitTransactionAsync(It.IsAny<CancellationToken>()), Times.Never);
         manager.Verify(m => m.RollbackTransactionAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
+
+    [Test]
+    public async Task Should_RethrowOriginalException_When_RollbackThrows()
+    {
+        var logger = new Mock<ILogger<TransactionBehavior<ActivateLicenseCommand, string>>>();
+        var manager = new Mock<ITransactionManager>();
+        var executor = new TestAsyncExecutor();
+
+        manager.Setup(m => m.CreateExecutor()).Returns(executor);
+        manager.Setup(m => m.BeginTransactionAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        manager.Setup(m => m.RollbackTransactionAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("rollback failed"));
+
+        var behavior = new TransactionBehavior<ActivateLicenseCommand, string>(logger.Object, manager.Object);
+        RequestHandlerDelegate<string> next = () => throw new ApplicationException("boom");
+
+        var action = async () => await behavior.Handle(new ActivateLicenseCommand(), next, CancellationToken.None);
+
+        await action.Should().ThrowAsync<ApplicationException>().WithMessage("boom");
+        manager.Verify(m => m.RollbackTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
 }

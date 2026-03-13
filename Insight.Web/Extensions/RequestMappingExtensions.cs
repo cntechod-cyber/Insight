@@ -45,7 +45,8 @@ public static class RequestMappingExtensions
             LicenseKey = licenseKey,
             Operation = request.Operation,
             RenewDays = request.RenewDays,
-            Reason = request.Reason
+            Reason = request.Reason,
+            IdempotencyKey = request.IdempotencyKey
         };
     }
 

@@ -90,7 +90,7 @@ public class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
             }
         }
 
-        bool hasPermissionPolicy = request is IRequiredPermissionRequest requiredPermissionRequest && requiredPermissionRequest.RequiredPermissions.Count > 0;
+        bool hasPermissionPolicy = request is IRequiredPermissionRequest { RequiredPermissions.Count: > 0 };
         if (!hasPermissionPolicy && request is IAuthorizedRequest authorizedRequest && authorizedRequest.RequiredRoles.Count > 0)
         {
             if (_requestContextAccessor == null || _requestContextAccessor.Roles.Count == 0)

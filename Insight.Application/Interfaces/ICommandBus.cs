@@ -1,3 +1,5 @@
+using Insight.Shared.Results.Interfaces;
+
 namespace Insight.Application.Interfaces;
 
 /// <summary>
@@ -13,7 +15,7 @@ public interface ICommandBus
     /// <param name="command">命令对象</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>处理结果</returns>
-    Task<dynamic> SendAsync<TCommand, TResult>(TCommand command, CancellationToken cancellationToken = default) where TCommand : class;
+    Task<IResult<TResult>> SendAsync<TCommand, TResult>(TCommand command, CancellationToken cancellationToken = default) where TCommand : class;
 
     /// <summary>
     /// 异步发送命令进行处理（无返回值）。

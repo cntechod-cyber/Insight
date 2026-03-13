@@ -1,4 +1,5 @@
 using Insight.Application.Interfaces;
+using Insight.Shared.Results.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Insight.Application.Services;
@@ -36,7 +37,7 @@ public class CommandBus : ICommandBus
     /// <param name="command">命令对象</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>处理结果</returns>
-    public async Task<dynamic> SendAsync<TCommand, TResult>(TCommand command, CancellationToken cancellationToken = default) where TCommand : class
+    public async Task<IResult<TResult>> SendAsync<TCommand, TResult>(TCommand command, CancellationToken cancellationToken = default) where TCommand : class
     {
         if (command == null)
         {
@@ -49,7 +50,7 @@ public class CommandBus : ICommandBus
             return await handler.HandleAsync(command, cancellationToken);
         }
 
-        Insight.Shared.Results.Interfaces.IResult<TResult> result = await _pipelineDispatcher.DispatchAsync<TCommand, Insight.Shared.Results.Interfaces.IResult<TResult>>(
+        IResult<TResult> result = await _pipelineDispatcher.DispatchAsync<TCommand, IResult<TResult>>(
             command,
             ct => handler.HandleAsync(command, ct),
             cancellationToken);

@@ -100,12 +100,12 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
             }
             else
             {
-                state = state with { Count = state.Count + 1 };
-            }
+                if (state.Count >= rateLimitedRequest.MaxRequests)
+                {
+                    throw new Exceptions.ApplicationException("请求过于频繁，请稍后重试。", "TOO_MANY_REQUESTS");
+                }
 
-            if (state.Count > rateLimitedRequest.MaxRequests)
-            {
-                throw new Exceptions.ApplicationException("请求过于频繁，请稍后重试。", "TOO_MANY_REQUESTS");
+                state = state with { Count = state.Count + 1 };
             }
 
             await _cacheService.SetAsync(

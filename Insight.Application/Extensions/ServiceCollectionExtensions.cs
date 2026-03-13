@@ -1,5 +1,6 @@
 using Insight.Application.Interfaces;
 using Insight.Application.Services;
+using Insight.Application.Validation.Interfaces;
 using Insight.Shared.Events.Implementations;
 using Insight.Shared.Events.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
@@ -49,7 +50,8 @@ public static class ServiceCollectionExtensions
             typeof(ICommandHandler<,>),
             typeof(ICommandHandlerVoid<>),
             typeof(IQueryHandler<,>),
-            typeof(IEventHandler<>)
+            typeof(IEventHandler<>),
+            typeof(IValidator<>)
         };
 
         foreach (var type in targetAssemblies.SelectMany(a => a.DefinedTypes))

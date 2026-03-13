@@ -4,6 +4,7 @@
 using FluentAssertions;
 using Insight.Application.Extensions;
 using Insight.Application.Interfaces;
+using Insight.Application.Validation.Interfaces;
 using Insight.Shared.Events.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
@@ -35,5 +36,6 @@ public class ServiceCollectionExtensionsTests
         provider.GetService<ICommandHandlerVoid<TestRegisterVoidCommand>>().Should().NotBeNull();
         provider.GetService<IQueryHandler<TestRegisterQuery, string>>().Should().NotBeNull();
         provider.GetService<IEventHandler<TestRegisterEvent>>().Should().NotBeNull();
+        provider.GetService<IValidator<TestRegisterCommand>>().Should().NotBeNull();
     }
 }

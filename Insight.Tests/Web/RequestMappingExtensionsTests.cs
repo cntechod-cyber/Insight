@@ -56,6 +56,26 @@ public class RequestMappingExtensionsTests
     }
 
     [Test]
+    public void Should_MapChangeLicenseStatusCommand_When_RequestConverted()
+    {
+        ChangeLicenseStatusRequest request = new()
+        {
+            Operation = Insight.Models.Enums.LicenseStatusChangeOperation.Suspend,
+            RenewDays = 10,
+            Reason = "ops",
+            IdempotencyKey = "idp-license-status-2"
+        };
+
+        var command = request.ToCommand("LIC-321");
+
+        command.LicenseKey.Should().Be("LIC-321");
+        command.Operation.Should().Be(Insight.Models.Enums.LicenseStatusChangeOperation.Suspend);
+        command.RenewDays.Should().Be(10);
+        command.Reason.Should().Be("ops");
+        command.IdempotencyKey.Should().Be("idp-license-status-2");
+    }
+
+    [Test]
     public void Should_MapGetFeatureFlagQuery_When_FlagNameConverted()
     {
         string flagName = "StrictHardwareGuard";

@@ -59,9 +59,20 @@ public class TransactionBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
                 await _transactionManager.CommitTransactionAsync(cancellationToken);
                 return response;
             }
-            catch
+            catch (Exception rollbackSourceException)
             {
-                await _transactionManager.RollbackTransactionAsync(cancellationToken);
+                try
+                {
+                    await _transactionManager.RollbackTransactionAsync(cancellationToken);
+                }
+                catch (Exception rollbackException)
+                {
+                    _logger.LogError(
+                        rollbackException,
+                        "TransactionBehavior rollback failed for {RequestType}",
+                        typeof(TRequest).Name);
+                }
+
                 throw;
             }
         });

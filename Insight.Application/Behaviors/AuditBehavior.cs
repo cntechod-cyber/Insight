@@ -55,17 +55,27 @@ public class AuditBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TR
         try
         {
             TResponse response = await next();
-            await WriteOutboxAsync(request, response, true, null, cancellationToken);
+            await WriteSuccessOutboxAsync(request, response, cancellationToken);
             return response;
         }
         catch (Exception ex)
         {
-            await WriteOutboxAsync(request, default, false, ex.Message, cancellationToken);
+            await WriteFailureOutboxAsync(request, ex.Message, cancellationToken);
             throw;
         }
     }
 
-    private async Task WriteOutboxAsync(TRequest request, TResponse? response, bool isSuccess, string? errorMessage, CancellationToken cancellationToken)
+    private Task WriteSuccessOutboxAsync(TRequest request, TResponse response, CancellationToken cancellationToken)
+    {
+        return WriteOutboxAsync(request, response, true, null, cancellationToken);
+    }
+
+    private Task WriteFailureOutboxAsync(TRequest request, string? errorMessage, CancellationToken cancellationToken)
+    {
+        return WriteOutboxAsync(request, null, false, errorMessage, cancellationToken);
+    }
+
+    private async Task WriteOutboxAsync(TRequest request, object? response, bool isSuccess, string? errorMessage, CancellationToken cancellationToken)
     {
         if (_outboxWriter == null)
         {

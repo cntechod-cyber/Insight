@@ -8,7 +8,7 @@ namespace Insight.Application.Commands;
 /// 用于改变许可证的状态，如降级、锁定、恢复、续期等。
 /// 服务器硬件指纹验证由服务端通过 IServerHardwareDetector 检测获取，无需客户端提交。
 /// </summary>
-public sealed class ChangeLicenseStatusCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IHardwareGuardedRequest
+public sealed class ChangeLicenseStatusCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IHardwareGuardedRequest, IRateLimitedRequest, IIdempotentRequest
 {
     /// <summary>
     /// 获取或设置许可证密钥。
@@ -29,6 +29,11 @@ public sealed class ChangeLicenseStatusCommand : BaseCommand, IAuthenticatedRequ
     /// 获取或设置改变原因（用于日志和审计）。
     /// </summary>
     public string? Reason { get; init; }
+
+    /// <summary>
+    /// 获取或设置幂等键。
+    /// </summary>
+    public string IdempotencyKey { get; init; } = string.Empty;
 
     /// <summary>
     /// 获取或设置改变者身份（管理员用户）。
@@ -59,7 +64,22 @@ public sealed class ChangeLicenseStatusCommand : BaseCommand, IAuthenticatedRequ
     /// <summary>
     /// 获取或设置速率限制配置。
     /// </summary>
-    public string? RateLimitKey => $"change-license-status:{LicenseKey}";
+    public string RateLimitKey => $"change-license-status:{LicenseKey}";
+
+    /// <summary>
+    /// 获取时间窗口内允许的最大请求数。
+    /// </summary>
+    public int MaxRequests => 20;
+
+    /// <summary>
+    /// 获取限流时间窗口（秒）。
+    /// </summary>
+    public int WindowSeconds => 60;
+
+    /// <summary>
+    /// 获取幂等结果缓存时长（秒）。
+    /// </summary>
+    public int ExpirationSeconds => 300;
 
     /// <summary>
     /// 获取命令ID，用于幂等性处理。

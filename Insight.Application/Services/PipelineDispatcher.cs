@@ -46,6 +46,7 @@ public class PipelineDispatcher : IPipelineDispatcher
         IEnumerable<IPipelineBehavior<TRequest, TResponse>> behaviors = _serviceProvider.GetServices<IPipelineBehavior<TRequest, TResponse>>();
         RequestHandlerDelegate<TResponse> next = () => handler(cancellationToken);
 
+        // Reverse the resolved sequence so the first registered behavior stays outermost.
         foreach (IPipelineBehavior<TRequest, TResponse> behavior in behaviors.Reverse())
         {
             RequestHandlerDelegate<TResponse> current = next;

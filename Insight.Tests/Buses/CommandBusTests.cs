@@ -5,6 +5,7 @@ using FluentAssertions;
 using Insight.Application.Interfaces;
 using Insight.Application.Services;
 using Insight.Shared.Results.Interfaces;
+using Insight.Shared.Results.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using NUnit.Framework;
@@ -108,5 +109,24 @@ public class CommandBusTests
             It.IsAny<TestCommand>(),
             It.IsAny<Func<CancellationToken, Task<IResult<string>>>>(),
             It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task Should_ReturnTypedResult_When_HandlerExecutedWithoutPipeline()
+    {
+        var services = new ServiceCollection();
+        var handler = new Mock<ICommandHandler<TestCommand, string>>();
+        handler
+            .Setup(h => h.HandleAsync(It.IsAny<TestCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<string>.Success("ok"));
+        services.AddSingleton(handler.Object);
+
+        var provider = services.BuildServiceProvider();
+        var bus = new CommandBus(provider);
+
+        IResult<string> result = await bus.SendAsync<TestCommand, string>(new TestCommand(), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().Be("ok");
     }
 }
