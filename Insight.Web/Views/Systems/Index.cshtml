@@ -7,7 +7,7 @@
     <a class="btn btn-outline-secondary" href="/swagger/index.html" target="_blank" rel="noopener">打开 API 文档</a>
 </div>
 
-<div class="row g-3">
+<div class="row g-3 mb-3">
     <div class="col-lg-6">
         <div class="card shadow-sm h-100">
             <div class="card-body">
@@ -30,11 +30,57 @@
     </div>
 </div>
 
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h5">保护模式状态</h2>
+                <button id="loadProtectionMode" class="btn btn-info mb-3" type="button">查询保护模式</button>
+                <pre id="protectionModeResult" class="bg-light border rounded p-3 mb-0" style="min-height: 220px;"></pre>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h5">保护模式切换</h2>
+                <div class="mb-3">
+                    <label class="form-label">目标模式</label>
+                    <select id="protectionModeAction" class="form-select">
+                        <option value="normal-mode">恢复正常</option>
+                        <option value="degrade-readonly">只读降级</option>
+                        <option value="emergency-lock">紧急锁定</option>
+                        <option value="recovery-mode">恢复模式</option>
+                        <option value="rollback">回滚模式</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">变更原因</label>
+                    <input id="protectionModeReason" class="form-control" type="text" placeholder="请输入变更原因" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">操作人</label>
+                    <input id="protectionModeChangedBy" class="form-control" type="text" placeholder="可选，默认 system" />
+                </div>
+                <button id="submitProtectionMode" class="btn btn-danger mb-3" type="button">执行切换</button>
+                <pre id="protectionModeActionResult" class="bg-light border rounded p-3 mb-0" style="min-height: 140px;"></pre>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
     <script>
         (() => {
             const loadStatusButton = document.getElementById("loadStatus");
             const statusOutput = document.getElementById("statusResult");
+            const loadProtectionModeButton = document.getElementById("loadProtectionMode");
+            const protectionModeOutput = document.getElementById("protectionModeResult");
+            const protectionModeActionSelect = document.getElementById("protectionModeAction");
+            const protectionModeReasonInput = document.getElementById("protectionModeReason");
+            const protectionModeChangedByInput = document.getElementById("protectionModeChangedBy");
+            const submitProtectionModeButton = document.getElementById("submitProtectionMode");
+            const protectionModeActionOutput = document.getElementById("protectionModeActionResult");
             const recoverButton = document.getElementById("recoverSystem");
             const recoverOutput = document.getElementById("recoverResult");
             const recoverPayloadInput = document.getElementById("recoverPayload");
@@ -63,6 +109,70 @@
                     }
                 } catch (error) {
                     statusOutput.textContent = error instanceof Error ? error.message : String(error);
+                }
+            }
+
+            async function loadProtectionModeAsync() {
+                if (!window.InsightAuth) {
+                    protectionModeOutput.textContent = "登录组件未加载。";
+                    return;
+                }
+
+                protectionModeOutput.textContent = "加载中...";
+                try {
+                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/protection-mode", {
+                        headers: {
+                            "Accept": "application/json"
+                        }
+                    });
+                    const text = await response.text();
+                    try {
+                        const json = JSON.parse(text);
+                        protectionModeOutput.textContent = JSON.stringify(json, null, 2);
+                    } catch {
+                        protectionModeOutput.textContent = text;
+                    }
+                } catch (error) {
+                    protectionModeOutput.textContent = error instanceof Error ? error.message : String(error);
+                }
+            }
+
+            async function submitProtectionModeAsync() {
+                if (!window.InsightAuth) {
+                    protectionModeActionOutput.textContent = "登录组件未加载。";
+                    return;
+                }
+
+                const reason = protectionModeReasonInput.value.trim();
+                if (reason.length === 0) {
+                    protectionModeActionOutput.textContent = "请输入变更原因。";
+                    return;
+                }
+
+                protectionModeActionOutput.textContent = "提交中...";
+                const payload = {
+                    reason: reason,
+                    changedBy: protectionModeChangedByInput.value.trim() || null
+                };
+
+                try {
+                    const response = await window.InsightAuth.fetchWithAuth(`/api/v1/system/${protectionModeActionSelect.value}`, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Accept": "application/json"
+                        },
+                        body: JSON.stringify(payload)
+                    });
+                    const text = await response.text();
+                    try {
+                        const json = JSON.parse(text);
+                        protectionModeActionOutput.textContent = JSON.stringify(json, null, 2);
+                    } catch {
+                        protectionModeActionOutput.textContent = text;
+                    }
+                } catch (error) {
+                    protectionModeActionOutput.textContent = error instanceof Error ? error.message : String(error);
                 }
             }
 
@@ -98,6 +208,18 @@
             loadStatusButton.addEventListener("click", () => {
                 loadStatusAsync().catch(error => {
                     statusOutput.textContent = error instanceof Error ? error.message : String(error);
+                });
+            });
+
+            loadProtectionModeButton.addEventListener("click", () => {
+                loadProtectionModeAsync().catch(error => {
+                    protectionModeOutput.textContent = error instanceof Error ? error.message : String(error);
+                });
+            });
+
+            submitProtectionModeButton.addEventListener("click", () => {
+                submitProtectionModeAsync().catch(error => {
+                    protectionModeActionOutput.textContent = error instanceof Error ? error.message : String(error);
                 });
             });
 

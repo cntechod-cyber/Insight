@@ -3,6 +3,7 @@ using Insight.Application.Commands;
 using Insight.Application.Models;
 using Insight.Application.Queries;
 using Insight.Application.Validation;
+using Insight.Models.Enums;
 using Microsoft.Extensions.Logging;
 
 namespace Insight.Application.Behaviors;

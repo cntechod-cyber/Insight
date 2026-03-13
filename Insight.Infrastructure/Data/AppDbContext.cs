@@ -97,6 +97,11 @@ namespace Insight.Infrastructure.Data
         public DbSet<PermissionResource> PermissionResources { get; set; } = null!;
 
         /// <summary>
+        /// 系统保护状态集合。
+        /// </summary>
+        public DbSet<SystemProtectionState> SystemProtectionStates { get; set; } = null!;
+
+        /// <summary>
         /// 配置实体模型映射。
         /// </summary>
         /// <param name="modelBuilder">模型构建器</param>
@@ -304,6 +309,17 @@ namespace Insight.Infrastructure.Data
                     .WithMany()
                     .HasForeignKey(entity => entity.ParentId)
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<SystemProtectionState>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.Name).IsRequired().HasMaxLength(32);
+                builder.Property(entity => entity.Reason).IsRequired().HasMaxLength(256);
+                builder.Property(entity => entity.Mode).HasConversion<int>();
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.HasIndex(entity => entity.Name).IsUnique();
             });
 
             base.OnModelCreating(modelBuilder);

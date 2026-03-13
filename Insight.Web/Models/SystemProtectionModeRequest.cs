@@ -1,4 +1,5 @@
 using Insight.Application.Models;
+using Insight.Models.Enums;
 
 namespace Insight.Web.Models;
 

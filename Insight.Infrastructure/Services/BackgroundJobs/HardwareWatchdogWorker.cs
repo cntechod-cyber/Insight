@@ -1,6 +1,7 @@
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Infrastructure.Options;
+using Insight.Models.Enums;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;

@@ -1,5 +1,6 @@
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
+using Insight.Models.Enums;
 
 namespace Insight.Infrastructure.Services.Security;
 

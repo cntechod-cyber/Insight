@@ -90,7 +90,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ILicenseEntitlementGuard, LicenseEntitlementGuard>();
         services.AddScoped<IRolePermissionChecker, RolePermissionChecker>();
         services.AddScoped<IUserPermissionSessionVersionStore, UserPermissionSessionVersionStore>();
-        services.AddSingleton<ISystemProtectionStateStore, InMemorySystemProtectionStateStore>();
+        services.AddSingleton<ISystemProtectionStateStore, DbSystemProtectionStateStore>();
         services.AddSingleton<IRolePermissionSeedStatusStore, RolePermissionSeedStatusStore>();
         services.AddScoped<RolePermissionSeedInitializer>();
         services.AddScoped<UserIdentitySeedInitializer>();

@@ -54,6 +54,14 @@
                     <label class="form-label">幂等键（自动生成）</label>
                     <input id="activateIdempotencyKey" class="form-control" type="text" readonly />
                 </div>
+                <div class="mb-3">
+                    <label class="form-label">许可证证书载荷（可选）</label>
+                    <textarea id="activateCertificatePayload" class="form-control" rows="4" placeholder='{"licenseKey":"LIC-001","expiresAtUtc":"2026-12-31T00:00:00Z"}'></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">许可证证书签名（可选）</label>
+                    <textarea id="activateCertificateSignature" class="form-control" rows="3" placeholder="Base64 签名"></textarea>
+                </div>
                 <button id="activateLicense" class="btn btn-warning mb-3" type="button">执行激活</button>
                 <pre id="activateResult" class="bg-light border rounded p-3 mb-0" style="min-height: 100px;"></pre>
             </div>
@@ -128,6 +136,8 @@
             // Activate elements
             const activateKeyInput = document.getElementById("activateLicenseKey");
             const activateIdempotencyKeyInput = document.getElementById("activateIdempotencyKey");
+            const activateCertificatePayloadInput = document.getElementById("activateCertificatePayload");
+            const activateCertificateSignatureInput = document.getElementById("activateCertificateSignature");
             const activateButton = document.getElementById("activateLicense");
             const activateOutput = document.getElementById("activateResult");
 
@@ -246,6 +256,8 @@
             async function activateAsync() {
                 const licenseKey = activateKeyInput.value.trim();
                 const idempotencyKey = activateIdempotencyKeyInput.value.trim();
+                const certificatePayload = activateCertificatePayloadInput.value.trim();
+                const certificateSignature = activateCertificateSignatureInput.value.trim();
 
                 if (licenseKey.length === 0) {
                     activateOutput.textContent = "请输入授权码。";
@@ -255,7 +267,9 @@
 
                 const payload = {
                     licenseKey: licenseKey,
-                    idempotencyKey: idempotencyKey
+                    idempotencyKey: idempotencyKey,
+                    certificatePayload: certificatePayload.length > 0 ? certificatePayload : null,
+                    certificateSignature: certificateSignature.length > 0 ? certificateSignature : null
                 };
 
                 activateOutput.textContent = "提交中...";

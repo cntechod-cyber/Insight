@@ -6,6 +6,7 @@ using Insight.Shared.Results.Models;
 using Insight.Shared.Time.Implementations;
 using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
+using Insight.Models.Enums;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
