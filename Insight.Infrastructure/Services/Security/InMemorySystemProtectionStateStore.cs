@@ -37,7 +37,7 @@ public sealed class InMemorySystemProtectionStateStore : ISystemProtectionStateS
     /// <param name="mode">目标保护模式。</param>
     /// <param name="reason">切换原因。</param>
     /// <param name="updatedAtUtc">切换时间（UTC）。</param>
-    public void SetMode(SystemProtectionMode mode, string reason, DateTime updatedAtUtc)
+    public void SetMode(SystemProtectionMode mode, string reason, DateTime updatedAtUtc, string? changedBy = null)
     {
         string normalizedReason = string.IsNullOrWhiteSpace(reason) ? "manual operation" : reason.Trim();
         lock (_syncRoot)

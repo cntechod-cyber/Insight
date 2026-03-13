@@ -2,6 +2,7 @@ using FluentAssertions;
 using Insight.Application.Models;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services.Security;
+using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -45,6 +46,27 @@ public class DbSystemProtectionStateStoreTests
         snapshot.Mode.Should().Be(SystemProtectionMode.ReadOnlyDegraded);
         snapshot.Reason.Should().Be("watchdog trigger");
         snapshot.UpdatedAtUtc.Should().Be(updatedAtUtc);
+    }
+
+    [Test]
+    public void Should_RecordHistory_When_SetModeCalled()
+    {
+        using SqliteConnection connection = new("DataSource=:memory:");
+        connection.Open();
+        ServiceProvider provider = BuildProvider(connection);
+        var store = new DbSystemProtectionStateStore(provider.GetRequiredService<IServiceScopeFactory>());
+        DateTime updatedAtUtc = DateTime.UtcNow;
+
+        store.SetMode(SystemProtectionMode.EmergencyLocked, "intrusion detected", updatedAtUtc, "watchdog");
+
+        using IServiceScope scope = provider.CreateScope();
+        AppDbContext dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        SystemProtectionStateHistory? history = dbContext.SystemProtectionStateHistories.SingleOrDefault();
+        history.Should().NotBeNull();
+        history!.Mode.Should().Be(SystemProtectionMode.EmergencyLocked);
+        history.Reason.Should().Be("intrusion detected");
+        history.ChangedBy.Should().Be("watchdog");
+        history.ChangedAtUtc.Should().Be(updatedAtUtc);
     }
 
     /// <summary>

@@ -34,6 +34,39 @@
     <div class="col-lg-6">
         <div class="card shadow-sm h-100">
             <div class="card-body">
+                <h2 class="h5">服务器硬件基线</h2>
+                <button id="loadHardwareBaseline" class="btn btn-secondary mb-3" type="button">查询硬件基线</button>
+                <pre id="hardwareBaselineResult" class="bg-light border rounded p-3 mb-0" style="min-height: 180px;"></pre>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h5">重建硬件基线</h2>
+                <div class="mb-3">
+                    <label class="form-label">重建原因</label>
+                    <input id="rebuildBaselineReason" class="form-control" type="text" value="manual baseline rebuild" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">操作人</label>
+                    <input id="rebuildBaselineChangedBy" class="form-control" type="text" placeholder="可选，默认 system" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">幂等键（自动生成）</label>
+                    <input id="rebuildBaselineIdempotencyKey" class="form-control" type="text" readonly />
+                </div>
+                <button id="rebuildHardwareBaseline" class="btn btn-danger mb-3" type="button">重建硬件基线</button>
+                <pre id="rebuildHardwareBaselineResult" class="bg-light border rounded p-3 mb-0" style="min-height: 120px;"></pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
                 <h2 class="h5">查询授权</h2>
                 <label class="form-label">授权码</label>
                 <input id="licenseKey" class="form-control mb-3" type="text" placeholder="请输入授权码" />
@@ -127,6 +160,13 @@
             // Hardware Fingerprint elements
             const loadFingerprintButton = document.getElementById("loadHardwareFingerprint");
             const fingerprintOutput = document.getElementById("hardwareFingerprintResult");
+            const loadHardwareBaselineButton = document.getElementById("loadHardwareBaseline");
+            const hardwareBaselineOutput = document.getElementById("hardwareBaselineResult");
+            const rebuildBaselineReasonInput = document.getElementById("rebuildBaselineReason");
+            const rebuildBaselineChangedByInput = document.getElementById("rebuildBaselineChangedBy");
+            const rebuildBaselineIdempotencyKeyInput = document.getElementById("rebuildBaselineIdempotencyKey");
+            const rebuildHardwareBaselineButton = document.getElementById("rebuildHardwareBaseline");
+            const rebuildHardwareBaselineOutput = document.getElementById("rebuildHardwareBaselineResult");
 
             // License Query elements
             const keyInput = document.getElementById("licenseKey");
@@ -251,6 +291,7 @@
 
             // Initialize idempotency key on page load
             activateIdempotencyKeyInput.value = generateUuid();
+            rebuildBaselineIdempotencyKeyInput.value = generateUuid();
 
             // Activate License
             async function activateAsync() {
@@ -294,6 +335,54 @@
                 } catch (error) {
                     activateOutput.textContent = error instanceof Error ? error.message : String(error);
                     setAlert(`激活失败: ${error}`, "danger");
+                }
+            }
+
+            async function loadHardwareBaselineAsync() {
+                if (!ensureAuth(hardwareBaselineOutput)) return;
+                hardwareBaselineOutput.textContent = "加载中...";
+                try {
+                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/licenses/server/baseline", {
+                        headers: { "Accept": "application/json" }
+                    });
+                    const text = await response.text();
+                    if (!response.ok) {
+                        hardwareBaselineOutput.textContent = `错误: ${text}`;
+                        return;
+                    }
+                    formatJson(text, hardwareBaselineOutput);
+                } catch (error) {
+                    hardwareBaselineOutput.textContent = error instanceof Error ? error.message : String(error);
+                }
+            }
+
+            async function rebuildHardwareBaselineAsync() {
+                if (!ensureAuth(rebuildHardwareBaselineOutput)) return;
+                rebuildHardwareBaselineOutput.textContent = "提交中...";
+                try {
+                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/licenses/server/baseline/rebuild", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Accept": "application/json"
+                        },
+                        body: JSON.stringify({
+                            reason: rebuildBaselineReasonInput.value.trim() || "manual baseline rebuild",
+                            changedBy: rebuildBaselineChangedByInput.value.trim() || null,
+                            idempotencyKey: rebuildBaselineIdempotencyKeyInput.value.trim()
+                        })
+                    });
+                    const text = await response.text();
+                    if (!response.ok) {
+                        rebuildHardwareBaselineOutput.textContent = `错误: ${text}`;
+                        return;
+                    }
+                    formatJson(text, rebuildHardwareBaselineOutput);
+                    rebuildBaselineIdempotencyKeyInput.value = generateUuid();
+                    setAlert("硬件基线重建成功。", "success");
+                } catch (error) {
+                    rebuildHardwareBaselineOutput.textContent = error instanceof Error ? error.message : String(error);
+                    setAlert(`硬件基线重建失败: ${error}`, "danger");
                 }
             }
 
@@ -363,6 +452,18 @@
             loadFingerprintButton.addEventListener("click", () => {
                 loadHardwareFingerprintAsync().catch(error => {
                     fingerprintOutput.textContent = error instanceof Error ? error.message : String(error);
+                });
+            });
+
+            loadHardwareBaselineButton.addEventListener("click", () => {
+                loadHardwareBaselineAsync().catch(error => {
+                    hardwareBaselineOutput.textContent = error instanceof Error ? error.message : String(error);
+                });
+            });
+
+            rebuildHardwareBaselineButton.addEventListener("click", () => {
+                rebuildHardwareBaselineAsync().catch(error => {
+                    rebuildHardwareBaselineOutput.textContent = error instanceof Error ? error.message : String(error);
                 });
             });
 

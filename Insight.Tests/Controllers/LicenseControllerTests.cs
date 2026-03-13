@@ -95,4 +95,75 @@ public class LicenseControllerTests
 
         result.Should().BeOfType<NotFoundObjectResult>();
     }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_HardwareBaselineQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetServerHardwareBaselineQuery, ServerHardwareBaselineDto>(
+                It.IsAny<GetServerHardwareBaselineQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ServerHardwareBaselineDto
+            {
+                Exists = true,
+                Baseline = new ServerHardwareSnapshot
+                {
+                    Fingerprint = "HW-001",
+                    CpuInfo = "CPU",
+                    MotherboardSerial = "MB",
+                    StorageDeviceSerial = "SSD"
+                }
+            });
+
+        var controller = new LicenseController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-license-baseline" }
+            }
+        };
+
+        var result = await controller.GetServerHardwareBaselineAsync(CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-license-baseline");
+    }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_HardwareBaselineRebuilt()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<RebuildServerHardwareBaselineCommand, ServerHardwareBaselineDto>(
+                It.IsAny<RebuildServerHardwareBaselineCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<ServerHardwareBaselineDto>.Success(new ServerHardwareBaselineDto
+            {
+                Exists = true,
+                Baseline = new ServerHardwareSnapshot { Fingerprint = "HW-002" }
+            }));
+
+        var controller = new LicenseController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-license-rebuild" }
+            }
+        };
+
+        var result = await controller.RebuildServerHardwareBaselineAsync(new RebuildServerHardwareBaselineRequest
+        {
+            Reason = "hardware replacement",
+            ChangedBy = "admin",
+            IdempotencyKey = "idp-baseline-1"
+        }, CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-license-rebuild");
+    }
 }

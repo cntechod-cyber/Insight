@@ -77,6 +77,21 @@ public class SystemController : ControllerBase
         return this.OkApiResponse(snapshot);
     }
 
+    /// <summary>
+    /// 查询系统保护模式历史。
+    /// </summary>
+    /// <param name="limit">返回条数上限。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>系统保护模式历史。</returns>
+    [HttpGet("protection-history")]
+    public async Task<IActionResult> GetProtectionHistoryAsync([FromQuery] int limit = 20, CancellationToken cancellationToken = default)
+    {
+        IReadOnlyCollection<SystemProtectionHistoryEntry>? history = await _queryBus.SendAsync<GetSystemProtectionHistoryQuery, IReadOnlyCollection<SystemProtectionHistoryEntry>>(
+            new GetSystemProtectionHistoryQuery { Limit = limit },
+            cancellationToken);
+        return this.OkApiResponse(history);
+    }
+
     [HttpPost("emergency-lock")]
     public async Task<IActionResult> EmergencyLockAsync([FromBody] SystemProtectionModeRequest request, CancellationToken cancellationToken)
     {

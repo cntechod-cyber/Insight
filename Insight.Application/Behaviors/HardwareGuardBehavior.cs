@@ -90,7 +90,8 @@ public class HardwareGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
                 _systemProtectionStateStore?.SetMode(
                     SystemProtectionMode.ReadOnlyDegraded,
                     verifyResult.AnomalyReason ?? "hardware compromised",
-                    DateTime.UtcNow);
+                    DateTime.UtcNow,
+                    "hardware-guard");
                 _logger.LogWarning(
                     "服务器硬件状态异常！{Reason} 变化部件: {Components}",
                     verifyResult.AnomalyReason,
@@ -107,7 +108,8 @@ public class HardwareGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
                 _systemProtectionStateStore?.SetMode(
                     SystemProtectionMode.EmergencyLocked,
                     verifyResult.AnomalyReason ?? "hardware critical",
-                    DateTime.UtcNow);
+                    DateTime.UtcNow,
+                    "hardware-guard");
                 _logger.LogError(
                     "服务器硬件处于危险状态！{Reason}",
                     verifyResult.AnomalyReason);
@@ -128,7 +130,8 @@ public class HardwareGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
             _systemProtectionStateStore?.SetMode(
                 SystemProtectionMode.ReadOnlyDegraded,
                 "hardware verification failed",
-                DateTime.UtcNow);
+                DateTime.UtcNow,
+                "hardware-guard");
             _logger.LogError(ex, "验证服务器硬件状态时发生错误");
             // 硬件检测失败时，为了安全起见，也应该拒绝请求
             throw new Exceptions.ApplicationException(

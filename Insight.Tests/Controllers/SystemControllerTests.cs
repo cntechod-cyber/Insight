@@ -138,4 +138,34 @@ public class SystemControllerTests
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-system-lock");
     }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_ProtectionHistoryQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        IReadOnlyCollection<SystemProtectionHistoryEntry> history = new[]
+        {
+            new SystemProtectionHistoryEntry(SystemProtectionMode.ReadOnlyDegraded, "watchdog heartbeat missing", "watchdog", DateTime.UtcNow)
+        };
+        queryBus.Setup(x => x.SendAsync<GetSystemProtectionHistoryQuery, IReadOnlyCollection<SystemProtectionHistoryEntry>>(
+                It.IsAny<GetSystemProtectionHistoryQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(history);
+
+        var controller = new SystemController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-system-history" }
+            }
+        };
+
+        var result = await controller.GetProtectionHistoryAsync(20, CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-system-history");
+    }
 }

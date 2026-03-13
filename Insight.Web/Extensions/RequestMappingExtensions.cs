@@ -76,6 +76,21 @@ public static class RequestMappingExtensions
     }
 
     /// <summary>
+    /// 将重建服务器硬件基线请求模型转换为命令。
+    /// </summary>
+    /// <param name="request">重建服务器硬件基线请求模型。</param>
+    /// <returns>重建服务器硬件基线命令。</returns>
+    public static RebuildServerHardwareBaselineCommand ToCommand(this RebuildServerHardwareBaselineRequest request)
+    {
+        return new RebuildServerHardwareBaselineCommand
+        {
+            Reason = request.Reason,
+            ChangedBy = request.ChangedBy,
+            IdempotencyKey = request.IdempotencyKey
+        };
+    }
+
+    /// <summary>
     /// 将授权密钥转换为授权查询模型。
     /// </summary>
     /// <param name="licenseKey">授权密钥。</param>

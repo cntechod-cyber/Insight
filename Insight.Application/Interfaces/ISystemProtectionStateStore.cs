@@ -20,5 +20,6 @@ public interface ISystemProtectionStateStore
     /// <param name="mode">目标保护模式。</param>
     /// <param name="reason">切换原因。</param>
     /// <param name="updatedAtUtc">切换时间（UTC）。</param>
-    void SetMode(SystemProtectionMode mode, string reason, DateTime updatedAtUtc);
+    /// <param name="changedBy">变更执行人。</param>
+    void SetMode(SystemProtectionMode mode, string reason, DateTime updatedAtUtc, string? changedBy = null);
 }

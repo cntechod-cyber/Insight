@@ -29,6 +29,7 @@
 
 - 直接 `DbContext` 写入仅允许白名单文件：
   - `AuditOutboxProcessor.cs`
+  - `DbSystemProtectionStateStore.cs`
   - `EfAuditOutboxWriter.cs`
   - `TransactionManager.cs`
 - 除白名单外，其他服务若出现直接写入视为违规
@@ -61,6 +62,20 @@
 1. 更新本文件中的白名单说明
 2. 更新 `CommandHandlerPersistenceConventionTests` 规则
 3. 通过 `dotnet build` 与 `dotnet test`
+
+## 当前专项补充（2026-03-13）
+
+- 系统保护状态采用“双轨持久化”：
+  - `SystemProtectionStates` 保存当前生效模式。
+  - `SystemProtectionStateHistories` 保存模式切换历史。
+- 硬件基线管理链路已接通：
+  - 查询：`GET /api/v1/licenses/server/baseline`
+  - 重建：`POST /api/v1/licenses/server/baseline/rebuild`
+- 保护模式历史查询链路已接通：
+  - 查询：`GET /api/v1/system/protection-history`
+- 页面入口已与 API 对齐，但仍需遵守原有总线链路：
+  - Controller → CommandBus/QueryBus → Pipeline Behaviors → Handler
+  - 禁止为页面交互绕开总线直接操作数据库或基线文件
 
 ## PR 自检模板
 

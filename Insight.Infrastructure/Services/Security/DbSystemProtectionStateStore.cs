@@ -3,7 +3,6 @@ using Insight.Application.Models;
 using Insight.Infrastructure.Data;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Insight.Infrastructure.Services.Security;
@@ -58,9 +57,10 @@ public sealed class DbSystemProtectionStateStore : ISystemProtectionStateStore
     /// <param name="mode">目标保护模式。</param>
     /// <param name="reason">切换原因。</param>
     /// <param name="updatedAtUtc">切换时间（UTC）。</param>
-    public void SetMode(SystemProtectionMode mode, string reason, DateTime updatedAtUtc)
+    public void SetMode(SystemProtectionMode mode, string reason, DateTime updatedAtUtc, string? changedBy = null)
     {
         string normalizedReason = string.IsNullOrWhiteSpace(reason) ? "manual operation" : reason.Trim();
+        string normalizedChangedBy = string.IsNullOrWhiteSpace(changedBy) ? "system" : changedBy.Trim();
         lock (_syncRoot)
         {
             using IServiceScope scope = _scopeFactory.CreateScope();
@@ -70,7 +70,16 @@ public sealed class DbSystemProtectionStateStore : ISystemProtectionStateStore
             entity.Reason = normalizedReason;
             entity.UpdatedAtUtc = updatedAtUtc;
             entity.UpdatedAt = updatedAtUtc;
-            entity.UpdatedBy = "system";
+            entity.UpdatedBy = normalizedChangedBy;
+            dbContext.SystemProtectionStateHistories.Add(new SystemProtectionStateHistory
+            {
+                Mode = mode,
+                Reason = normalizedReason,
+                ChangedBy = normalizedChangedBy,
+                ChangedAtUtc = updatedAtUtc,
+                CreatedAt = updatedAtUtc,
+                CreatedBy = normalizedChangedBy
+            });
             dbContext.SaveChanges();
         }
     }

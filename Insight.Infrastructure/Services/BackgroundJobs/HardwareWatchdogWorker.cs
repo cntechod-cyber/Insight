@@ -91,7 +91,7 @@ public sealed class HardwareWatchdogWorker : BackgroundService
             _missedHeartbeats++;
             if (_missedHeartbeats >= missedThreshold)
             {
-                _stateStore.SetMode(SystemProtectionMode.ReadOnlyDegraded, "watchdog detector unavailable", DateTime.UtcNow);
+                _stateStore.SetMode(SystemProtectionMode.ReadOnlyDegraded, "watchdog detector unavailable", DateTime.UtcNow, "watchdog");
             }
 
             return;
@@ -106,7 +106,7 @@ public sealed class HardwareWatchdogWorker : BackgroundService
                 _missedHeartbeats++;
                 if (_missedHeartbeats >= missedThreshold)
                 {
-                    _stateStore.SetMode(SystemProtectionMode.ReadOnlyDegraded, "watchdog fingerprint missing", DateTime.UtcNow);
+                    _stateStore.SetMode(SystemProtectionMode.ReadOnlyDegraded, "watchdog fingerprint missing", DateTime.UtcNow, "watchdog");
                 }
 
                 return;
@@ -116,13 +116,13 @@ public sealed class HardwareWatchdogWorker : BackgroundService
             ServerHardwareIntegrityResult integrityResult = _hardwareDetector.VerifyHardwareIntegrity(snapshot);
             if (integrityResult.Status == HardwareStatusEnum.Critical)
             {
-                _stateStore.SetMode(SystemProtectionMode.EmergencyLocked, integrityResult.AnomalyReason ?? "critical intrusion", DateTime.UtcNow);
+                _stateStore.SetMode(SystemProtectionMode.EmergencyLocked, integrityResult.AnomalyReason ?? "critical intrusion", DateTime.UtcNow, "watchdog");
                 return;
             }
 
             if (integrityResult.Status == HardwareStatusEnum.Compromised)
             {
-                _stateStore.SetMode(SystemProtectionMode.ReadOnlyDegraded, integrityResult.AnomalyReason ?? "hardware compromised", DateTime.UtcNow);
+                _stateStore.SetMode(SystemProtectionMode.ReadOnlyDegraded, integrityResult.AnomalyReason ?? "hardware compromised", DateTime.UtcNow, "watchdog");
                 return;
             }
 
@@ -141,7 +141,7 @@ public sealed class HardwareWatchdogWorker : BackgroundService
             _missedHeartbeats++;
             if (_missedHeartbeats >= missedThreshold)
             {
-                _stateStore.SetMode(SystemProtectionMode.ReadOnlyDegraded, "watchdog heartbeat missing", DateTime.UtcNow);
+                _stateStore.SetMode(SystemProtectionMode.ReadOnlyDegraded, "watchdog heartbeat missing", DateTime.UtcNow, "watchdog");
             }
         }
     }

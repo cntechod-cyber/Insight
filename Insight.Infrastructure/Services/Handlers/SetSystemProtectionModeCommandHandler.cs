@@ -57,7 +57,7 @@ public sealed class SetSystemProtectionModeCommandHandler : ICommandHandler<SetS
 
         DateTime changedAtUtc = _timeProvider.UtcNow;
         string changedBy = string.IsNullOrWhiteSpace(command.ChangedBy) ? "system" : command.ChangedBy.Trim();
-        _stateStore.SetMode(command.Mode, command.Reason, changedAtUtc);
+        _stateStore.SetMode(command.Mode, command.Reason, changedAtUtc, changedBy);
         SystemProtectionModeResult result = new(command.Mode, command.Reason.Trim(), changedAtUtc, changedBy);
         return Task.FromResult<IResult<SystemProtectionModeResult>>(Result<SystemProtectionModeResult>.Success(result));
     }

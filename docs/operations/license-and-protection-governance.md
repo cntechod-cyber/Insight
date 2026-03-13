@@ -81,7 +81,7 @@
 当前关键不足：
 
 - 现在已补上基线文件持久化与组件级比对，但仍然基于本机 WMI 采集，跨平台能力不足。
-- `ISystemProtectionStateStore` 当前是内存实现，服务重启后保护状态会丢失。
+- 系统保护当前状态与模式切换历史已落库，但系统恢复后的自动处置审计仍建议继续补充更细粒度事件视图。
 - 文件完整性校验只在启动阶段执行，不覆盖运行时篡改。
 - 硬件检测仅实现了 Windows WMI，跨平台部署能力不足。
 
@@ -121,5 +121,23 @@
 但要明确：
 
 - 目前看门狗自动运行是合理的。
-- 目前“自动判定入侵”还不充分，因为核心完整性判定尚未真正实现。
-- 在补齐硬件基线比对、运行期文件校验、持久化保护状态之前，这套机制更适合作为告警与降级框架，而不是最终安全闭环。
+- 当前已具备硬件基线比对、保护状态持久化、保护模式历史查询与基线重建入口，但运行期文件完整性校验与跨平台采集仍未补齐。
+- 因此这套机制现在可以作为可用的告警、降级与锁定框架投入受控环境，但距离最终安全闭环仍有差距。
+
+## 6. 当前接口与页面可用性
+
+当前与许可证、硬件、系统保护直接相关的入口已经具备：
+
+- `GET /api/v1/licenses/server/status`：查询服务器硬件状态与完整性结果。
+- `GET /api/v1/licenses/server/hardware-fingerprint`：查询当前硬件指纹。
+- `GET /api/v1/licenses/server/baseline`：查询当前硬件基线快照。
+- `POST /api/v1/licenses/server/baseline/rebuild`：按管理员请求重建硬件基线。
+- `POST /api/v1/licenses/activate`：提交许可证、签名载荷与签名结果完成激活。
+- `GET /api/v1/system/protection-mode`：查询当前保护模式。
+- `GET /api/v1/system/protection-history`：查询最近保护模式切换历史。
+- `POST /api/v1/system/emergency-lock|degrade-readonly|recovery-mode|rollback|normal-mode`：切换保护模式。
+
+页面入口已对齐：
+
+- `Licenses` 页面支持激活许可证、查询许可证、查看硬件状态、查看硬件指纹、查询硬件基线、重建硬件基线。
+- `Systems` 页面支持查询系统状态、查询保护模式、切换保护模式、查看保护模式历史、执行系统恢复。

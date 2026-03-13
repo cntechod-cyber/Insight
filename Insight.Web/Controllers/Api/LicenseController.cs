@@ -92,6 +92,34 @@ public class LicenseController : ControllerBase
     }
 
     /// <summary>
+    /// 获取服务器硬件基线。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>服务器硬件基线。</returns>
+    [HttpGet("server/baseline")]
+    public async Task<IActionResult> GetServerHardwareBaselineAsync(CancellationToken cancellationToken)
+    {
+        ServerHardwareBaselineDto? result = await _queryBus.SendAsync<GetServerHardwareBaselineQuery, ServerHardwareBaselineDto>(
+            new GetServerHardwareBaselineQuery(),
+            cancellationToken);
+        return this.OkApiResponse(result);
+    }
+
+    /// <summary>
+    /// 重建服务器硬件基线。
+    /// </summary>
+    /// <param name="request">重建请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>重建后的基线信息。</returns>
+    [HttpPost("server/baseline/rebuild")]
+    public async Task<IActionResult> RebuildServerHardwareBaselineAsync([FromBody] RebuildServerHardwareBaselineRequest request, CancellationToken cancellationToken)
+    {
+        RebuildServerHardwareBaselineCommand command = request.ToCommand();
+        object result = await _commandBus.SendAsync<RebuildServerHardwareBaselineCommand, ServerHardwareBaselineDto>(command, cancellationToken);
+        return this.ToCommandActionResult<ServerHardwareBaselineDto>(result, "rebuild server hardware baseline failed");
+    }
+
+    /// <summary>
     /// 查询授权详情。
     /// </summary>
     /// <param name="licenseKey">授权密钥。</param>
