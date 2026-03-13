@@ -1,90 +1,122 @@
 @{
-    ViewData["Title"] = "授权管理";
+    ViewData["Title"] = "业务许可证";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">授权管理</h1>
-    <a class="btn btn-outline-secondary" href="/swagger/index.html" target="_blank" rel="noopener">打开 API 文档</a>
-</div>
-
-<div id="licenseAlert" class="alert d-none" role="alert"></div>
-
-<div class="row g-3 mb-3">
-    <div class="col-lg-6">
-        <div class="card shadow-sm h-100">
-            <div class="card-body">
-                <h2 class="h5">服务器硬件状态</h2>
-                <button id="loadServerStatus" class="btn btn-primary mb-3" type="button">查询服务器硬件状态</button>
-                <pre id="serverStatusResult" class="bg-light border rounded p-3 mb-0" style="min-height: 180px;"></pre>
+<div class="page-shell">
+    <section class="page-hero license-hero">
+        <div class="eyebrow">业务授权域</div>
+        <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mt-3">
+            <div class="col-lg-8 ps-0">
+                <h1 class="display-6 fw-semibold mb-3">许可证只负责业务能力，不负责系统保护</h1>
+                <p class="mb-0">本页只处理开发商发放的业务许可证：授权周期、可用模块、功能特性、在线人数、并发会话、日配额等。硬件完整性、看门狗、系统恢复已经迁移到系统保护页。</p>
+            </div>
+            <div class="page-hero-actions align-content-start">
+                <a class="btn btn-light" href="/pages/systems">前往系统保护</a>
+                <a class="btn btn-outline-light" href="/swagger/index.html" target="_blank" rel="noopener">打开 API 文档</a>
             </div>
         </div>
-    </div>
-    <div class="col-lg-6">
-        <div class="card shadow-sm h-100">
-            <div class="card-body">
-                <h2 class="h5">服务器硬件指纹</h2>
-                <button id="loadHardwareFingerprint" class="btn btn-info mb-3" type="button">获取硬件指纹</button>
-                <pre id="hardwareFingerprintResult" class="bg-light border rounded p-3 mb-0" style="min-height: 180px;"></pre>
-            </div>
+        <div class="page-hero-meta mt-4">
+            <span class="eyebrow">功能授权</span>
+            <span class="eyebrow">签名证书强制校验</span>
+            <span class="eyebrow">导入 signed-license.json</span>
+            <span class="eyebrow">授权周期</span>
+            <span class="eyebrow">在线人数</span>
+            <span class="eyebrow">会话与配额</span>
         </div>
-    </div>
-</div>
+    </section>
 
-<div class="row g-3 mb-3">
-    <div class="col-lg-6">
-        <div class="card shadow-sm h-100">
-            <div class="card-body">
-                <h2 class="h5">服务器硬件基线</h2>
-                <button id="loadHardwareBaseline" class="btn btn-secondary mb-3" type="button">查询硬件基线</button>
-                <pre id="hardwareBaselineResult" class="bg-light border rounded p-3 mb-0" style="min-height: 180px;"></pre>
-            </div>
-        </div>
-    </div>
-    <div class="col-lg-6">
-        <div class="card shadow-sm h-100">
-            <div class="card-body">
-                <h2 class="h5">重建硬件基线</h2>
-                <div class="mb-3">
-                    <label class="form-label">重建原因</label>
-                    <input id="rebuildBaselineReason" class="form-control" type="text" value="manual baseline rebuild" />
+    <div id="licenseAlert" class="alert d-none" role="alert"></div>
+
+    <section class="section-block">
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <div class="card insight-panel h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <h2 class="h5 mb-1">许可证治理概览</h2>
+                                <p class="text-muted mb-0">查看当前证书强制策略、豁免权限和受管控维度。</p>
+                            </div>
+                            <button id="loadLicenseGovernance" class="btn btn-outline-primary" type="button">加载治理</button>
+                        </div>
+                        <pre id="licenseGovernanceResult" class="mono-result mb-0"></pre>
+                    </div>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label">操作人</label>
-                    <input id="rebuildBaselineChangedBy" class="form-control" type="text" placeholder="可选，默认 system" />
+            </div>
+            <div class="col-lg-6">
+                <div class="card insight-panel h-100">
+                    <div class="card-body">
+                        <h2 class="h5 mb-1">导入说明</h2>
+                        <p class="text-muted">业务许可证激活本质上是导入开发商签发的 signed-license.json，而不是只输入一个授权码。</p>
+                        <div class="info-strip">
+                            <div class="info-chip">
+                                <strong>授权码是什么</strong>
+                                <span>授权码就是 licenseKey，是许可证编号，用于识别许可证主体。</span>
+                            </div>
+                            <div class="info-chip">
+                                <strong>真正导入的内容</strong>
+                                <span>signed-license.json 内的 certificatePayload 与 certificateSignature。</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label">幂等键（自动生成）</label>
-                    <input id="rebuildBaselineIdempotencyKey" class="form-control" type="text" readonly />
-                </div>
-                <button id="rebuildHardwareBaseline" class="btn btn-danger mb-3" type="button">重建硬件基线</button>
-                <pre id="rebuildHardwareBaselineResult" class="bg-light border rounded p-3 mb-0" style="min-height: 120px;"></pre>
             </div>
         </div>
-    </div>
-</div>
 
-<div class="row g-3 mb-3">
+        <div class="info-strip">
+            <div class="info-chip">
+                <strong>许可证签发</strong>
+                <span>由开发商离线签发证书载荷与签名，系统在线执行激活与校验。</span>
+            </div>
+            <div class="info-chip">
+                <strong>业务边界</strong>
+                <span>控制模块、特性、授权到期日、在线人数与并发限制，不触碰系统保护设置。</span>
+            </div>
+            <div class="info-chip">
+                <strong>运维动作</strong>
+                <span>支持查询、激活、锁定、恢复、暂停、续期，所有状态变更都要求幂等键。</span>
+            </div>
+            <div class="info-chip">
+                <strong>部署约束</strong>
+                <span>许可证仍可绑定运行环境，但硬件与看门狗检查只在系统保护域管理。</span>
+            </div>
+        </div>
+        <div class="note-card license-note">
+            当前业务签发链路仍是离线生成许可证证书，再由本页激活。若要补齐“业务系统在线签发”流程，需要单独建设发行端服务，而不是继续堆在管理页上。
+        </div>
+    </section>
+
+    <section class="section-block">
+        <div class="row g-3 mb-3">
     <div class="col-lg-6">
-        <div class="card shadow-sm h-100">
+        <div class="card insight-panel h-100">
             <div class="card-body">
                 <h2 class="h5">查询授权</h2>
-                <label class="form-label">授权码</label>
-                <input id="licenseKey" class="form-control mb-3" type="text" placeholder="请输入授权码" />
+                <label class="form-label">许可证编号（授权码 / licenseKey）</label>
+                <input id="licenseKey" class="form-control mb-3" type="text" placeholder="请输入许可证编号" />
                 <button id="loadLicense" class="btn btn-primary mb-3" type="button">查询授权信息</button>
-                <pre id="licenseResult" class="bg-light border rounded p-3 mb-0" style="min-height: 200px;"></pre>
+                <pre id="licenseResult" class="mono-result mb-0"></pre>
             </div>
         </div>
     </div>
     <div class="col-lg-6">
-        <div class="card shadow-sm h-100">
+        <div class="card insight-panel h-100">
             <div class="card-body">
                 <h2 class="h5">激活授权</h2>
                 <div class="mb-3">
-                    <label class="form-label">授权码</label>
-                    <input id="activateLicenseKey" class="form-control" type="text" placeholder="请输入授权码" />
+                    <label class="form-label">导入的许可证文件（signed-license.json，可选）</label>
+                    <textarea id="licenseImportPayload" class="form-control" rows="5" placeholder='{"certificatePayload":"...","certificateSignature":"..."}'></textarea>
+                    <div class="d-flex gap-2 mt-2">
+                        <button id="parseLicenseImport" class="btn btn-outline-secondary btn-sm" type="button">解析导入内容</button>
+                        <span class="text-muted small align-self-center">解析后会自动填充许可证编号、证书载荷和签名。</span>
+                    </div>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">幂等键（自动生成）</label>
+                    <label class="form-label">许可证编号（授权码 / licenseKey）</label>
+                    <input id="activateLicenseKey" class="form-control" type="text" placeholder="请输入许可证编号" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">幂等键</label>
                     <input id="activateIdempotencyKey" class="form-control" type="text" readonly />
                 </div>
                 <div class="mb-3">
@@ -96,46 +128,52 @@
                     <textarea id="activateCertificateSignature" class="form-control" rows="3" placeholder="Base64 签名"></textarea>
                 </div>
                 <button id="activateLicense" class="btn btn-warning mb-3" type="button">执行激活</button>
-                <pre id="activateResult" class="bg-light border rounded p-3 mb-0" style="min-height: 100px;"></pre>
+                <pre id="activateResult" class="mono-result compact mb-0"></pre>
             </div>
         </div>
     </div>
 </div>
 
-<div class="card shadow-sm">
+<div class="card insight-panel">
     <div class="card-header">
-        <h2 class="h5 mb-0">授权操作</h2>
+        <h2 class="h5 mb-0">许可证状态操作</h2>
     </div>
     <div class="card-body">
         <div class="row g-3">
             <div class="col-md-4">
-                <label class="form-label">授权码</label>
-                <input id="operationLicenseKey" class="form-control" type="text" placeholder="请输入授权码" />
+                <label class="form-label">许可证编号（授权码 / licenseKey）</label>
+                <input id="operationLicenseKey" class="form-control" type="text" placeholder="请输入许可证编号" />
             </div>
             <div class="col-md-4">
                 <label class="form-label">操作类型</label>
                 <select id="operationType" class="form-select">
-                    <option value="downgrade">降级（从 Active 改为 Expired）</option>
-                    <option value="lock">锁定（吊销授权）</option>
-                    <option value="restore">恢复（从 Revoked 恢复为 Active）</option>
-                    <option value="renew">续期（延长过期时间）</option>
-                    <option value="suspend">暂停（临时禁用但可恢复）</option>
+                    <option value="downgrade">降级：从 Active 改为 Expired</option>
+                    <option value="lock">锁定：吊销许可证</option>
+                    <option value="restore">恢复：从 Revoked 恢复为 Active</option>
+                    <option value="renew">续期：延长到期时间</option>
+                    <option value="suspend">暂停：临时禁用但可恢复</option>
                 </select>
             </div>
             <div class="col-md-4">
+                <label class="form-label">幂等键</label>
+                <input id="operationIdempotencyKey" class="form-control" type="text" readonly />
+            </div>
+            <div class="col-md-6">
                 <label class="form-label">操作原因</label>
                 <input id="operationReason" class="form-control" type="text" placeholder="请输入操作原因（可选）" />
             </div>
-            <div class="col-12">
+            <div class="col-md-6">
                 <label class="form-label">额外参数（JSON）</label>
-                <textarea id="operationPayload" class="form-control mb-3" rows="3" placeholder='{"renewDays": 30} - 续期时使用'></textarea>
+                <textarea id="operationPayload" class="form-control" rows="3" placeholder='{"renewDays": 30}'></textarea>
             </div>
             <div class="col-12">
                 <button id="executeOperation" class="btn btn-danger" type="button">执行操作</button>
-                <pre id="operationResult" class="bg-light border rounded p-3 mt-3 mb-0" style="min-height: 100px;"></pre>
+                <pre id="operationResult" class="mono-result compact mt-3 mb-0"></pre>
             </div>
         </div>
     </div>
+</div>
+</section>
 </div>
 
 @section Scripts {
@@ -153,27 +191,16 @@
                 alertElement.textContent = message;
             }
 
-            // Server Status elements
-            const loadServerStatusButton = document.getElementById("loadServerStatus");
-            const serverStatusOutput = document.getElementById("serverStatusResult");
-
-            // Hardware Fingerprint elements
-            const loadFingerprintButton = document.getElementById("loadHardwareFingerprint");
-            const fingerprintOutput = document.getElementById("hardwareFingerprintResult");
-            const loadHardwareBaselineButton = document.getElementById("loadHardwareBaseline");
-            const hardwareBaselineOutput = document.getElementById("hardwareBaselineResult");
-            const rebuildBaselineReasonInput = document.getElementById("rebuildBaselineReason");
-            const rebuildBaselineChangedByInput = document.getElementById("rebuildBaselineChangedBy");
-            const rebuildBaselineIdempotencyKeyInput = document.getElementById("rebuildBaselineIdempotencyKey");
-            const rebuildHardwareBaselineButton = document.getElementById("rebuildHardwareBaseline");
-            const rebuildHardwareBaselineOutput = document.getElementById("rebuildHardwareBaselineResult");
-
             // License Query elements
             const keyInput = document.getElementById("licenseKey");
             const loadButton = document.getElementById("loadLicense");
             const licenseOutput = document.getElementById("licenseResult");
+            const loadLicenseGovernanceButton = document.getElementById("loadLicenseGovernance");
+            const licenseGovernanceOutput = document.getElementById("licenseGovernanceResult");
 
             // Activate elements
+            const licenseImportPayloadInput = document.getElementById("licenseImportPayload");
+            const parseLicenseImportButton = document.getElementById("parseLicenseImport");
             const activateKeyInput = document.getElementById("activateLicenseKey");
             const activateIdempotencyKeyInput = document.getElementById("activateIdempotencyKey");
             const activateCertificatePayloadInput = document.getElementById("activateCertificatePayload");
@@ -184,6 +211,7 @@
             // Operation elements
             const operationKeyInput = document.getElementById("operationLicenseKey");
             const operationTypeSelect = document.getElementById("operationType");
+            const operationIdempotencyKeyInput = document.getElementById("operationIdempotencyKey");
             const operationReasonInput = document.getElementById("operationReason");
             const operationPayloadInput = document.getElementById("operationPayload");
             const executeOperationButton = document.getElementById("executeOperation");
@@ -209,48 +237,54 @@
                 }
             }
 
-            // Load Server Status
-            async function loadServerStatusAsync() {
-                if (!ensureAuth(serverStatusOutput)) return;
-                serverStatusOutput.textContent = "加载中...";
+            async function loadLicenseGovernanceAsync() {
+                if (!ensureAuth(licenseGovernanceOutput)) return;
+
+                licenseGovernanceOutput.textContent = "加载中...";
                 try {
-                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/licenses/server/status", {
+                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/licenses/governance", {
                         headers: { "Accept": "application/json" }
                     });
                     const text = await response.text();
                     if (!response.ok) {
-                        serverStatusOutput.textContent = `错误: ${text}`;
+                        licenseGovernanceOutput.textContent = `错误: ${text}`;
                         return;
                     }
-                    formatJson(text, serverStatusOutput, ["hardwareProfileCount"]);
+                    formatJson(text, licenseGovernanceOutput);
                 } catch (error) {
-                    serverStatusOutput.textContent = error instanceof Error ? error.message : String(error);
+                    licenseGovernanceOutput.textContent = error instanceof Error ? error.message : String(error);
                 }
             }
 
-            // Load Hardware Fingerprint
-            async function loadHardwareFingerprintAsync() {
-                if (!ensureAuth(fingerprintOutput)) return;
-                fingerprintOutput.textContent = "加载中...";
+            function parseImportedLicenseAsync() {
+                const raw = licenseImportPayloadInput.value.trim();
+                if (raw.length === 0) {
+                    activateOutput.textContent = "请先粘贴 signed-license.json 内容。";
+                    return;
+                }
+
                 try {
-                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/licenses/server/hardware-fingerprint", {
-                        headers: { "Accept": "application/json" }
-                    });
-                    const text = await response.text();
-                    if (!response.ok) {
-                        fingerprintOutput.textContent = `错误: ${text}`;
+                    const imported = JSON.parse(raw);
+                    const payload = imported?.certificatePayload;
+                    const signature = imported?.certificateSignature;
+                    if (!payload || !signature) {
+                        activateOutput.textContent = "导入内容缺少 certificatePayload 或 certificateSignature。";
                         return;
                     }
-                    // API 响应格式: { success: true, data: { fingerprint: "..." } }
-                    const payload = JSON.parse(text);
-                    const fingerprint = payload?.data?.fingerprint;
-                    if (fingerprint) {
-                        fingerprintOutput.textContent = JSON.stringify({ fingerprint: fingerprint }, null, 2);
-                    } else {
-                        fingerprintOutput.textContent = "未能获取到硬件指纹";
+
+                    activateCertificatePayloadInput.value = payload;
+                    activateCertificateSignatureInput.value = signature;
+                    try {
+                        const payloadJson = JSON.parse(payload);
+                        if (payloadJson?.licenseKey) {
+                            activateKeyInput.value = payloadJson.licenseKey;
+                        }
+                    } catch {
                     }
-                } catch (error) {
-                    fingerprintOutput.textContent = error instanceof Error ? error.message : String(error);
+
+                    activateOutput.textContent = "许可证文件已解析，可直接执行激活。";
+                } catch {
+                    activateOutput.textContent = "导入内容不是有效的 signed-license.json。";
                 }
             }
 
@@ -289,9 +323,9 @@
                 });
             }
 
-            // Initialize idempotency key on page load
+            // Initialize idempotency keys on page load
             activateIdempotencyKeyInput.value = generateUuid();
-            rebuildBaselineIdempotencyKeyInput.value = generateUuid();
+            operationIdempotencyKeyInput.value = generateUuid();
 
             // Activate License
             async function activateAsync() {
@@ -338,54 +372,6 @@
                 }
             }
 
-            async function loadHardwareBaselineAsync() {
-                if (!ensureAuth(hardwareBaselineOutput)) return;
-                hardwareBaselineOutput.textContent = "加载中...";
-                try {
-                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/licenses/server/baseline", {
-                        headers: { "Accept": "application/json" }
-                    });
-                    const text = await response.text();
-                    if (!response.ok) {
-                        hardwareBaselineOutput.textContent = `错误: ${text}`;
-                        return;
-                    }
-                    formatJson(text, hardwareBaselineOutput);
-                } catch (error) {
-                    hardwareBaselineOutput.textContent = error instanceof Error ? error.message : String(error);
-                }
-            }
-
-            async function rebuildHardwareBaselineAsync() {
-                if (!ensureAuth(rebuildHardwareBaselineOutput)) return;
-                rebuildHardwareBaselineOutput.textContent = "提交中...";
-                try {
-                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/licenses/server/baseline/rebuild", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            "Accept": "application/json"
-                        },
-                        body: JSON.stringify({
-                            reason: rebuildBaselineReasonInput.value.trim() || "manual baseline rebuild",
-                            changedBy: rebuildBaselineChangedByInput.value.trim() || null,
-                            idempotencyKey: rebuildBaselineIdempotencyKeyInput.value.trim()
-                        })
-                    });
-                    const text = await response.text();
-                    if (!response.ok) {
-                        rebuildHardwareBaselineOutput.textContent = `错误: ${text}`;
-                        return;
-                    }
-                    formatJson(text, rebuildHardwareBaselineOutput);
-                    rebuildBaselineIdempotencyKeyInput.value = generateUuid();
-                    setAlert("硬件基线重建成功。", "success");
-                } catch (error) {
-                    rebuildHardwareBaselineOutput.textContent = error instanceof Error ? error.message : String(error);
-                    setAlert(`硬件基线重建失败: ${error}`, "danger");
-                }
-            }
-
             // Execute License Operation
             async function executeOperationAsync() {
                 const licenseKey = operationKeyInput.value.trim();
@@ -396,13 +382,19 @@
 
                 const operation = operationTypeSelect.value;
                 const reason = operationReasonInput.value.trim();
-                let payload = {};
+                const idempotencyKey = operationIdempotencyKeyInput.value.trim();
+                let payload = {
+                    idempotencyKey: idempotencyKey
+                };
 
                 // Parse additional payload if provided
                 const extraPayload = operationPayloadInput.value.trim();
                 if (extraPayload.length > 0) {
                     try {
-                        payload = JSON.parse(extraPayload);
+                        payload = {
+                            ...payload,
+                            ...JSON.parse(extraPayload)
+                        };
                     } catch {
                         operationOutput.textContent = "额外参数 JSON 格式不正确。";
                         return;
@@ -435,6 +427,7 @@
                         return;
                     }
                     formatJson(text, operationOutput);
+                    operationIdempotencyKeyInput.value = generateUuid();
                     setAlert(`授权操作 "${operation}" 执行成功！`, "success");
                 } catch (error) {
                     operationOutput.textContent = error instanceof Error ? error.message : String(error);
@@ -443,34 +436,20 @@
             }
 
             // Event Listeners
-            loadServerStatusButton.addEventListener("click", () => {
-                loadServerStatusAsync().catch(error => {
-                    serverStatusOutput.textContent = error instanceof Error ? error.message : String(error);
-                });
-            });
-
-            loadFingerprintButton.addEventListener("click", () => {
-                loadHardwareFingerprintAsync().catch(error => {
-                    fingerprintOutput.textContent = error instanceof Error ? error.message : String(error);
-                });
-            });
-
-            loadHardwareBaselineButton.addEventListener("click", () => {
-                loadHardwareBaselineAsync().catch(error => {
-                    hardwareBaselineOutput.textContent = error instanceof Error ? error.message : String(error);
-                });
-            });
-
-            rebuildHardwareBaselineButton.addEventListener("click", () => {
-                rebuildHardwareBaselineAsync().catch(error => {
-                    rebuildHardwareBaselineOutput.textContent = error instanceof Error ? error.message : String(error);
-                });
-            });
-
             loadButton.addEventListener("click", () => {
                 loadLicenseAsync().catch(error => {
                     licenseOutput.textContent = error instanceof Error ? error.message : String(error);
                 });
+            });
+
+            loadLicenseGovernanceButton.addEventListener("click", () => {
+                loadLicenseGovernanceAsync().catch(error => {
+                    licenseGovernanceOutput.textContent = error instanceof Error ? error.message : String(error);
+                });
+            });
+
+            parseLicenseImportButton.addEventListener("click", () => {
+                parseImportedLicenseAsync();
             });
 
             activateButton.addEventListener("click", () => {
@@ -499,6 +478,10 @@
                         operationPayloadInput.placeholder = '{}';
                         break;
                 }
+            });
+
+            loadLicenseGovernanceAsync().catch(error => {
+                licenseGovernanceOutput.textContent = error instanceof Error ? error.message : String(error);
             });
         })();
     </script>

@@ -6,6 +6,8 @@ using Insight.Models.Enums;
 using Insight.Web.Extensions;
 using Insight.Web.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using Insight.Infrastructure.Options;
 
 namespace Insight.Web.Controllers.Api;
 
@@ -26,16 +28,30 @@ public class LicenseController : ControllerBase
     /// 查询总线。
     /// </summary>
     private readonly IQueryBus _queryBus;
+    /// <summary>
+    /// 许可证证书配置。
+    /// </summary>
+    private readonly LicenseCertificateOptions _certificateOptions;
+    /// <summary>
+    /// 许可证授权能力配置。
+    /// </summary>
+    private readonly LicenseEntitlementOptions _entitlementOptions;
 
     /// <summary>
     /// 初始化授权控制器实例。
     /// </summary>
     /// <param name="commandBus">命令总线。</param>
     /// <param name="queryBus">查询总线。</param>
-    public LicenseController(ICommandBus commandBus, IQueryBus queryBus)
+    public LicenseController(
+        ICommandBus commandBus,
+        IQueryBus queryBus,
+        IOptions<LicenseCertificateOptions> certificateOptions,
+        IOptions<LicenseEntitlementOptions> entitlementOptions)
     {
         _commandBus = commandBus ?? throw new ArgumentNullException(nameof(commandBus));
         _queryBus = queryBus ?? throw new ArgumentNullException(nameof(queryBus));
+        _certificateOptions = certificateOptions?.Value ?? throw new ArgumentNullException(nameof(certificateOptions));
+        _entitlementOptions = entitlementOptions?.Value ?? throw new ArgumentNullException(nameof(entitlementOptions));
     }
 
     /// <summary>
@@ -51,6 +67,49 @@ public class LicenseController : ControllerBase
 
         object result = await _commandBus.SendAsync<ActivateLicenseCommand, LicenseActivationResult>(command, cancellationToken);
         return this.ToCommandActionResult<LicenseActivationResult>(result, "activate failed");
+    }
+
+    /// <summary>
+    /// 查询许可证治理策略。
+    /// </summary>
+    /// <returns>许可证治理快照。</returns>
+    [HttpGet("governance")]
+    public IActionResult GetGovernance()
+    {
+        string publicKeySource = !string.IsNullOrWhiteSpace(_certificateOptions.PublicKeyPemFilePath)
+            ? "PemFile"
+            : !string.IsNullOrWhiteSpace(_certificateOptions.PublicKeyPem)
+                ? "InlinePem"
+                : "Unconfigured";
+
+        LicenseGovernanceSnapshot snapshot = new()
+        {
+            CertificateValidationEnabled = _certificateOptions.Enabled,
+            RequireSignedCertificate = _certificateOptions.RequireSignedCertificate,
+            PublicKeyConfigured = publicKeySource != "Unconfigured",
+            PublicKeySource = publicKeySource,
+            GovernedDimensions = new[]
+            {
+                "业务授权周期",
+                "授权模块",
+                "授权功能特性",
+                "在线人数上限",
+                "并发会话上限",
+                "日请求额度",
+                "允许运行节点数"
+            },
+            ExemptPermissionPrefixes = _entitlementOptions.ExemptPermissionPrefixes,
+            ExemptPermissions = _entitlementOptions.ExemptPermissions,
+            ActivationSteps = new[]
+            {
+                "开发商离线使用 LicenseSigner 生成 signed-license.json。",
+                "signed-license.json 内部包含 certificatePayload 与 certificateSignature。",
+                "导入时先解析出 licenseKey、certificatePayload、certificateSignature。",
+                "激活接口验签并把声明落到业务许可证限制项。"
+            }
+        };
+
+        return this.OkApiResponse(snapshot);
     }
 
     /// <summary>

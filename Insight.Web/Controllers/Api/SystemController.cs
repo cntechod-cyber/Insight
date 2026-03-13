@@ -26,16 +26,21 @@ public class SystemController : ControllerBase
     /// 查询总线。
     /// </summary>
     private readonly IQueryBus _queryBus;
+    /// <summary>
+    /// 看门狗状态存储接口。
+    /// </summary>
+    private readonly IHardwareWatchdogStatusStore _watchdogStatusStore;
 
     /// <summary>
     /// 初始化系统控制器实例。
     /// </summary>
     /// <param name="commandBus">命令总线。</param>
     /// <param name="queryBus">查询总线。</param>
-    public SystemController(ICommandBus commandBus, IQueryBus queryBus)
+    public SystemController(ICommandBus commandBus, IQueryBus queryBus, IHardwareWatchdogStatusStore watchdogStatusStore)
     {
         _commandBus = commandBus ?? throw new ArgumentNullException(nameof(commandBus));
         _queryBus = queryBus ?? throw new ArgumentNullException(nameof(queryBus));
+        _watchdogStatusStore = watchdogStatusStore ?? throw new ArgumentNullException(nameof(watchdogStatusStore));
     }
 
     /// <summary>
@@ -66,6 +71,73 @@ public class SystemController : ControllerBase
             cancellationToken);
 
         return this.OkApiResponse(summary);
+    }
+
+    /// <summary>
+    /// 查询硬件看门狗状态。
+    /// </summary>
+    /// <returns>看门狗状态快照。</returns>
+    [HttpGet("watchdog/status")]
+    public IActionResult GetWatchdogStatus()
+    {
+        HardwareWatchdogStatusSnapshot snapshot = _watchdogStatusStore.GetCurrent();
+        return this.OkApiResponse(snapshot);
+    }
+
+    /// <summary>
+    /// 查询服务器硬件状态和完整性结果。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>服务器硬件状态详情。</returns>
+    [HttpGet("hardware/status")]
+    public async Task<IActionResult> GetHardwareStatusAsync(CancellationToken cancellationToken)
+    {
+        ServerHardwareStatusDto? summary = await _queryBus.SendAsync<GetServerHardwareStatusQuery, ServerHardwareStatusDto>(
+            new GetServerHardwareStatusQuery(),
+            cancellationToken);
+        return this.OkApiResponse(summary);
+    }
+
+    /// <summary>
+    /// 查询服务器硬件指纹。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>服务器硬件指纹。</returns>
+    [HttpGet("hardware/fingerprint")]
+    public async Task<IActionResult> GetHardwareFingerprintAsync(CancellationToken cancellationToken)
+    {
+        ServerHardwareStatusDto? summary = await _queryBus.SendAsync<GetServerHardwareStatusQuery, ServerHardwareStatusDto>(
+            new GetServerHardwareStatusQuery(),
+            cancellationToken);
+        return this.OkApiResponse(new { fingerprint = summary?.HardwareFingerprint ?? string.Empty });
+    }
+
+    /// <summary>
+    /// 查询服务器硬件基线。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>服务器硬件基线。</returns>
+    [HttpGet("hardware/baseline")]
+    public async Task<IActionResult> GetHardwareBaselineAsync(CancellationToken cancellationToken)
+    {
+        ServerHardwareBaselineDto? baseline = await _queryBus.SendAsync<GetServerHardwareBaselineQuery, ServerHardwareBaselineDto>(
+            new GetServerHardwareBaselineQuery(),
+            cancellationToken);
+        return this.OkApiResponse(baseline);
+    }
+
+    /// <summary>
+    /// 重建服务器硬件基线。
+    /// </summary>
+    /// <param name="request">重建请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>重建后的基线信息。</returns>
+    [HttpPost("hardware/baseline/rebuild")]
+    public async Task<IActionResult> RebuildHardwareBaselineAsync([FromBody] RebuildServerHardwareBaselineRequest request, CancellationToken cancellationToken)
+    {
+        RebuildServerHardwareBaselineCommand command = request.ToCommand();
+        object result = await _commandBus.SendAsync<RebuildServerHardwareBaselineCommand, ServerHardwareBaselineDto>(command, cancellationToken);
+        return this.ToCommandActionResult<ServerHardwareBaselineDto>(result, "rebuild hardware baseline failed");
     }
 
     [HttpGet("protection-mode")]

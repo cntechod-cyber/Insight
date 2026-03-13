@@ -63,6 +63,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IFileIntegrityChecker, FileIntegrityChecker>();
         services.AddSingleton<IServerHardwareBaselineStore, FileSystemServerHardwareBaselineStore>();
         services.AddSingleton<IHardwareProtectionSettingsStore, DbHardwareProtectionSettingsStore>();
+        services.AddSingleton<IHardwareWatchdogStatusStore, InMemoryHardwareWatchdogStatusStore>();
 
         // 注册服务器硬件检测器服务
         if (OperatingSystem.IsWindows())

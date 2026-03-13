@@ -1,3 +1,13 @@
+:root {
+  --insight-ink: #11243d;
+  --insight-muted: #5f6f82;
+  --insight-surface: #ffffff;
+  --insight-surface-alt: #eef3f7;
+  --insight-line: rgba(17, 36, 61, 0.08);
+  --insight-protect: #b3471f;
+  --insight-license: #145b62;
+}
+
 html {
   font-size: 14px;
 }
@@ -19,7 +29,12 @@ html {
 
 body {
   margin-bottom: 60px;
-  background-color: #f8f9fa;
+  background:
+    radial-gradient(circle at top left, rgba(20, 91, 98, 0.08), transparent 28%),
+    radial-gradient(circle at top right, rgba(179, 71, 31, 0.1), transparent 24%),
+    #f5f7fa;
+  color: var(--insight-ink);
+  font-family: "Segoe UI Variable Text", "Microsoft YaHei UI", "PingFang SC", sans-serif;
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
@@ -166,6 +181,148 @@ body {
 
 .container {
     max-width: 1400px;
+}
+
+.page-shell {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.page-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  padding: 1.75rem;
+  background: linear-gradient(135deg, rgba(17, 36, 61, 0.98), rgba(28, 56, 94, 0.92));
+  color: #f8fbff;
+}
+
+.page-hero::after {
+  content: "";
+  position: absolute;
+  inset: auto -3rem -5rem auto;
+  width: 14rem;
+  height: 14rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.page-hero.license-hero {
+  background: linear-gradient(135deg, rgba(20, 91, 98, 0.98), rgba(23, 122, 117, 0.92));
+}
+
+.page-hero.protection-hero {
+  background: linear-gradient(135deg, rgba(88, 34, 20, 0.98), rgba(179, 71, 31, 0.92));
+}
+
+.page-hero p,
+.section-kicker,
+.section-muted {
+  color: rgba(248, 251, 255, 0.8);
+}
+
+.page-hero-actions,
+.page-hero-meta,
+.quick-link-grid,
+.status-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.section-block {
+  display: grid;
+  gap: 1rem;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 1rem;
+}
+
+.section-heading h2 {
+  margin-bottom: 0.25rem;
+}
+
+.insight-panel {
+  background: var(--insight-surface);
+  border: 1px solid var(--insight-line);
+  border-radius: 1rem;
+  box-shadow: 0 0.75rem 2rem rgba(17, 36, 61, 0.06);
+}
+
+.insight-panel .card-body,
+.insight-panel .card-header {
+  padding: 1.25rem 1.25rem 1.1rem;
+}
+
+.info-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.9rem;
+}
+
+.info-chip {
+  border-radius: 0.9rem;
+  padding: 0.95rem 1rem;
+  background: var(--insight-surface-alt);
+  border: 1px solid rgba(17, 36, 61, 0.05);
+}
+
+.info-chip strong,
+.info-chip span {
+  display: block;
+}
+
+.info-chip span {
+  margin-top: 0.35rem;
+  color: var(--insight-muted);
+  font-size: 0.95rem;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 0.85rem;
+}
+
+.mono-result {
+  min-height: 180px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.mono-result.compact {
+  min-height: 120px;
+}
+
+.note-card {
+  border-left: 4px solid var(--insight-protect);
+  background: rgba(179, 71, 31, 0.08);
+  border-radius: 0.9rem;
+  padding: 1rem 1.1rem;
+  color: #5d351c;
+}
+
+.note-card.license-note {
+  border-left-color: var(--insight-license);
+  background: rgba(20, 91, 98, 0.08);
+  color: #16484d;
+}
+
+.subtle-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.subtle-link:hover {
+  text-decoration: underline;
 }
 
 /* Pre block styling */

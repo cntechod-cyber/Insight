@@ -54,7 +54,7 @@ public class GetServerHardwareStatusQueryHandler : IQueryHandler<GetServerHardwa
 
             var dto = new ServerHardwareStatusDto
             {
-                Status = hardwareSnapshot.ToString()!,
+                Status = verifyResult.Status.ToString(),
                 HardwareFingerprint = hardwareSnapshot.Fingerprint ?? string.Empty,
                 CpuInfo = hardwareSnapshot.CpuInfo ?? string.Empty,
                 MotherboardSerial = hardwareSnapshot.MotherboardSerial ?? string.Empty,

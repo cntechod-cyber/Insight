@@ -55,7 +55,7 @@ public sealed class RecoverSystemCommand : BaseCommand, IAuthenticatedRequest, I
 
     /// <summary>
     /// 是否要求硬件校验。
-    /// 系统恢复操作需要验证服务器硬件完整性，防止在被入侵的服务器上执行恢复。
+    /// 系统恢复操作属于保护修复流程，不能再被前置硬件校验阻断。
     /// </summary>
-    public bool RequireHardwareValidation => true;
+    public bool RequireHardwareValidation => false;
 }

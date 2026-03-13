@@ -17,6 +17,19 @@ namespace Insight.Tests.Controllers;
 [TestFixture]
 public class SystemControllerTests
 {
+    private static SystemController CreateController(Mock<ICommandBus> commandBus, Mock<IQueryBus> queryBus, Mock<IHardwareWatchdogStatusStore>? watchdogStore = null, string traceId = "trace-system")
+    {
+        var controller = new SystemController(commandBus.Object, queryBus.Object, (watchdogStore ?? new Mock<IHardwareWatchdogStatusStore>()).Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = traceId }
+            }
+        };
+
+        return controller;
+    }
+
     [Test]
     public async Task Should_ReturnOkApiResponse_When_RecoverSucceeded()
     {
@@ -28,13 +41,7 @@ public class SystemControllerTests
             .ReturnsAsync(Result<SystemRecoverResult>.Success(
                 new SystemRecoverResult("op-1", "done", DateTime.UtcNow)));
 
-        var controller = new SystemController(commandBus.Object, queryBus.Object)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-system" }
-            }
-        };
+        var controller = CreateController(commandBus, queryBus, traceId: "trace-system");
 
         var result = await controller.RecoverAsync(new RecoverSystemRequest
         {
@@ -59,13 +66,7 @@ public class SystemControllerTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new SystemStatusSummary(1, 2, 3, 4, DateTime.UtcNow));
 
-        var controller = new SystemController(commandBus.Object, queryBus.Object)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-system-status" }
-            }
-        };
+        var controller = CreateController(commandBus, queryBus, traceId: "trace-system-status");
 
         var result = await controller.GetStatusAsync(CancellationToken.None);
 
@@ -73,6 +74,64 @@ public class SystemControllerTests
         var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-system-status");
+    }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_HardwareStatusQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetServerHardwareStatusQuery, ServerHardwareStatusDto>(
+                It.IsAny<GetServerHardwareStatusQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ServerHardwareStatusDto
+            {
+                Status = "Intact",
+                HardwareFingerprint = "ABC123",
+                RiskLevel = "Safe",
+                IsHealthy = true
+            });
+
+        var controller = CreateController(commandBus, queryBus, traceId: "trace-system-hardware-status");
+
+        var result = await controller.GetHardwareStatusAsync(CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-system-hardware-status");
+    }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_HardwareBaselineRebuilt()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<RebuildServerHardwareBaselineCommand, ServerHardwareBaselineDto>(
+                It.IsAny<RebuildServerHardwareBaselineCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<ServerHardwareBaselineDto>.Success(new ServerHardwareBaselineDto
+            {
+                Exists = true,
+                Baseline = new ServerHardwareSnapshot
+                {
+                    Fingerprint = "ABC123"
+                }
+            }));
+
+        var controller = CreateController(commandBus, queryBus, traceId: "trace-system-hardware-baseline");
+
+        var result = await controller.RebuildHardwareBaselineAsync(new RebuildServerHardwareBaselineRequest
+        {
+            Reason = "manual baseline rebuild",
+            ChangedBy = "admin",
+            IdempotencyKey = "rebuild-1"
+        }, CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-system-hardware-baseline");
     }
 
     [Test]
@@ -88,13 +147,7 @@ public class SystemControllerTests
                 "watchdog heartbeat missing",
                 DateTime.UtcNow));
 
-        var controller = new SystemController(commandBus.Object, queryBus.Object)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-system-protection" }
-            }
-        };
+        var controller = CreateController(commandBus, queryBus, traceId: "trace-system-protection");
 
         var result = await controller.GetProtectionModeAsync(CancellationToken.None);
 
@@ -119,13 +172,7 @@ public class SystemControllerTests
                     DateTime.UtcNow,
                     "admin")));
 
-        var controller = new SystemController(commandBus.Object, queryBus.Object)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-system-lock" }
-            }
-        };
+        var controller = CreateController(commandBus, queryBus, traceId: "trace-system-lock");
 
         var result = await controller.EmergencyLockAsync(new SystemProtectionModeRequest
         {
@@ -153,13 +200,7 @@ public class SystemControllerTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(history);
 
-        var controller = new SystemController(commandBus.Object, queryBus.Object)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-system-history" }
-            }
-        };
+        var controller = CreateController(commandBus, queryBus, traceId: "trace-system-history");
 
         var result = await controller.GetProtectionHistoryAsync(20, CancellationToken.None);
 
@@ -183,13 +224,7 @@ public class SystemControllerTests
                 RuntimeFileIntegrityCheckEnabled = true
             });
 
-        var controller = new SystemController(commandBus.Object, queryBus.Object)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-system-settings" }
-            }
-        };
+        var controller = CreateController(commandBus, queryBus, traceId: "trace-system-settings");
 
         var result = await controller.GetHardwareProtectionSettingsAsync(CancellationToken.None);
 
@@ -214,13 +249,7 @@ public class SystemControllerTests
                 UpdatedBy = "admin"
             }));
 
-        var controller = new SystemController(commandBus.Object, queryBus.Object)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-system-settings-update" }
-            }
-        };
+        var controller = CreateController(commandBus, queryBus, traceId: "trace-system-settings-update");
 
         var result = await controller.UpdateHardwareProtectionSettingsAsync(new UpdateHardwareProtectionSettingsRequest
         {
@@ -261,13 +290,7 @@ public class SystemControllerTests
                 CheckedAtUtc = DateTime.UtcNow
             });
 
-        var controller = new SystemController(commandBus.Object, queryBus.Object)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-system-file-integrity" }
-            }
-        };
+        var controller = CreateController(commandBus, queryBus, traceId: "trace-system-file-integrity");
 
         var result = await controller.GetFileIntegrityStatusAsync(CancellationToken.None);
 
@@ -275,5 +298,28 @@ public class SystemControllerTests
         var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-system-file-integrity");
+    }
+
+    [Test]
+    public void Should_ReturnOkApiResponse_When_WatchdogStatusQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        var watchdogStore = new Mock<IHardwareWatchdogStatusStore>();
+        watchdogStore.Setup(x => x.GetCurrent()).Returns(new HardwareWatchdogStatusSnapshot
+        {
+            Enabled = true,
+            CurrentConclusion = "Healthy",
+            ExternalAuthorizationStatus = "NotConfigured"
+        });
+
+        var controller = CreateController(commandBus, queryBus, watchdogStore, "trace-system-watchdog");
+
+        var result = controller.GetWatchdogStatus();
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-system-watchdog");
     }
 }

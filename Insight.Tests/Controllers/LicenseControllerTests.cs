@@ -8,14 +8,42 @@ using Insight.Web.Controllers.Api;
 using Insight.Web.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
+using Insight.Infrastructure.Options;
 
 namespace Insight.Tests.Controllers;
 
 [TestFixture]
 public class LicenseControllerTests
 {
+    private static LicenseController CreateController(Mock<ICommandBus> commandBus, Mock<IQueryBus> queryBus, string traceId)
+    {
+        var controller = new LicenseController(
+            commandBus.Object,
+            queryBus.Object,
+            Options.Create(new LicenseCertificateOptions
+            {
+                Enabled = true,
+                RequireSignedCertificate = true,
+                PublicKeyPemFilePath = "C:/secure/insight/license-public.pem"
+            }),
+            Options.Create(new LicenseEntitlementOptions
+            {
+                ExemptPermissionPrefixes = new[] { "users", "roles", "permissions" },
+                ExemptPermissions = []
+            }))
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = traceId }
+            }
+        };
+
+        return controller;
+    }
+
     [Test]
     public async Task Should_ReturnOkApiResponse_When_ActivateSucceeded()
     {
@@ -27,13 +55,7 @@ public class LicenseControllerTests
             .ReturnsAsync(Result<LicenseActivationResult>.Success(
                 new LicenseActivationResult(1, "LIC-001", "Active", DateTime.UtcNow)));
 
-        var controller = new LicenseController(commandBus.Object, queryBus.Object)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-license" }
-            }
-        };
+        var controller = CreateController(commandBus, queryBus, "trace-license");
 
         var result = await controller.ActivateAsync(new ActivateLicenseRequest
         {
@@ -57,13 +79,7 @@ public class LicenseControllerTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new LicenseSummary(1, "LIC-001", "Active", DateTime.UtcNow, DateTime.UtcNow.AddDays(30), "hw-001"));
 
-        var controller = new LicenseController(commandBus.Object, queryBus.Object)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-license-query" }
-            }
-        };
+        var controller = CreateController(commandBus, queryBus, "trace-license-query");
 
         var result = await controller.GetByKeyAsync("LIC-001", CancellationToken.None);
 
@@ -83,13 +99,7 @@ public class LicenseControllerTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((LicenseSummary?)null);
 
-        var controller = new LicenseController(commandBus.Object, queryBus.Object)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-license-missing" }
-            }
-        };
+        var controller = CreateController(commandBus, queryBus, "trace-license-missing");
 
         var result = await controller.GetByKeyAsync("LIC-404", CancellationToken.None);
 
@@ -116,13 +126,7 @@ public class LicenseControllerTests
                 }
             });
 
-        var controller = new LicenseController(commandBus.Object, queryBus.Object)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-license-baseline" }
-            }
-        };
+        var controller = CreateController(commandBus, queryBus, "trace-license-baseline");
 
         var result = await controller.GetServerHardwareBaselineAsync(CancellationToken.None);
 
@@ -146,13 +150,7 @@ public class LicenseControllerTests
                 Baseline = new ServerHardwareSnapshot { Fingerprint = "HW-002" }
             }));
 
-        var controller = new LicenseController(commandBus.Object, queryBus.Object)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-license-rebuild" }
-            }
-        };
+        var controller = CreateController(commandBus, queryBus, "trace-license-rebuild");
 
         var result = await controller.RebuildServerHardwareBaselineAsync(new RebuildServerHardwareBaselineRequest
         {
@@ -165,5 +163,20 @@ public class LicenseControllerTests
         var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-license-rebuild");
+    }
+
+    [Test]
+    public void Should_ReturnOkApiResponse_When_GovernanceQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        var controller = CreateController(commandBus, queryBus, "trace-license-governance");
+
+        var result = controller.GetGovernance();
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-license-governance");
     }
 }

@@ -161,4 +161,30 @@ public class HardwareGuardBehaviorTests
         called.Should().BeTrue();
         result.Should().Be("ok");
     }
+
+    [Test]
+    public async Task Should_SkipHardwareValidation_When_RecoverSystemCommandHandled()
+    {
+        var logger = new Mock<ILogger<HardwareGuardBehavior<RecoverSystemCommand, string>>>();
+        var detector = new Mock<IServerHardwareDetector>();
+        var settingsStore = new Mock<IHardwareProtectionSettingsStore>();
+        settingsStore.Setup(x => x.GetCurrent()).Returns(new HardwareProtectionSettingsSnapshot
+        {
+            HardwareGuardEnabled = true,
+            HardwareValidationEnabled = true,
+            RuntimeFileIntegrityCheckEnabled = false,
+            FailClosedOnCheckError = true
+        });
+        var behavior = new HardwareGuardBehavior<RecoverSystemCommand, string>(logger.Object, detector.Object, null, null, settingsStore.Object);
+
+        string result = await behavior.Handle(new RecoverSystemCommand
+        {
+            AdminKey = "admin-key-001",
+            RecoveryToken = "recover-token-001",
+            IdempotencyKey = "idp-recover-1"
+        }, () => Task.FromResult("ok"), CancellationToken.None);
+
+        result.Should().Be("ok");
+        detector.Verify(x => x.CaptureHardwareStateAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
 }
