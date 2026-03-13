@@ -24,4 +24,10 @@ public sealed class LicenseCertificateOptions
     /// 内置 RSA 公钥（PEM）。
     /// </summary>
     public string PublicKeyPem { get; set; } = string.Empty;
+
+    /// <summary>
+    /// RSA 公钥 PEM 文件路径。
+    /// 优先级高于内联 PublicKeyPem，适合生产环境安全部署。
+    /// </summary>
+    public string PublicKeyPemFilePath { get; set; } = string.Empty;
 }

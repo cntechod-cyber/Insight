@@ -53,9 +53,10 @@ public sealed class RsaLicenseCertificateVerifier : ILicenseCertificateVerifier
             return new LicenseCertificateValidationResult(false, "LICENSE_CERTIFICATE_REQUIRED", "授权证书和签名不能为空。", null);
         }
 
-        if (string.IsNullOrWhiteSpace(_options.PublicKeyPem))
+        LicenseCertificateValidationResult? publicKeyValidationResult = TryResolvePublicKeyPem(out string? publicKeyPem);
+        if (publicKeyValidationResult != null)
         {
-            return new LicenseCertificateValidationResult(false, "LICENSE_CERTIFICATE_PUBLIC_KEY_MISSING", "授权证书公钥未配置。", null);
+            return publicKeyValidationResult;
         }
 
         byte[] payloadBytes = Encoding.UTF8.GetBytes(certificatePayload);
@@ -73,7 +74,7 @@ public sealed class RsaLicenseCertificateVerifier : ILicenseCertificateVerifier
         try
         {
             using RSA rsa = RSA.Create();
-            rsa.ImportFromPem(_options.PublicKeyPem);
+            rsa.ImportFromPem(publicKeyPem);
             verified = rsa.VerifyData(payloadBytes, signatureBytes, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         }
         catch (Exception)
@@ -115,5 +116,60 @@ public sealed class RsaLicenseCertificateVerifier : ILicenseCertificateVerifier
             payload.MaxDailyRequests,
             payload.MaxConcurrentSessions);
         return new LicenseCertificateValidationResult(true, null, null, claims);
+    }
+
+    /// <summary>
+    /// 解析可用的 RSA 公钥 PEM 内容。
+    /// </summary>
+    /// <param name="publicKeyPem">解析得到的公钥内容。</param>
+    /// <returns>失败时返回校验结果，成功时返回 null。</returns>
+    private LicenseCertificateValidationResult? TryResolvePublicKeyPem(out string publicKeyPem)
+    {
+        if (!string.IsNullOrWhiteSpace(_options.PublicKeyPemFilePath))
+        {
+            if (!File.Exists(_options.PublicKeyPemFilePath))
+            {
+                publicKeyPem = string.Empty;
+                return new LicenseCertificateValidationResult(
+                    false,
+                    "LICENSE_CERTIFICATE_PUBLIC_KEY_FILE_NOT_FOUND",
+                    "授权证书公钥文件不存在。",
+                    null);
+            }
+
+            try
+            {
+                publicKeyPem = File.ReadAllText(_options.PublicKeyPemFilePath, Encoding.UTF8);
+            }
+            catch (Exception)
+            {
+                publicKeyPem = string.Empty;
+                return new LicenseCertificateValidationResult(
+                    false,
+                    "LICENSE_CERTIFICATE_PUBLIC_KEY_LOAD_FAILED",
+                    "授权证书公钥文件加载失败。",
+                    null);
+            }
+
+            if (string.IsNullOrWhiteSpace(publicKeyPem))
+            {
+                return new LicenseCertificateValidationResult(
+                    false,
+                    "LICENSE_CERTIFICATE_PUBLIC_KEY_MISSING",
+                    "授权证书公钥未配置。",
+                    null);
+            }
+
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(_options.PublicKeyPem))
+        {
+            publicKeyPem = string.Empty;
+            return new LicenseCertificateValidationResult(false, "LICENSE_CERTIFICATE_PUBLIC_KEY_MISSING", "授权证书公钥未配置。", null);
+        }
+
+        publicKeyPem = _options.PublicKeyPem;
+        return null;
     }
 }

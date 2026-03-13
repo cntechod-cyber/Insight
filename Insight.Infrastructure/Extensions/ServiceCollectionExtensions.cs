@@ -47,6 +47,8 @@ public static class ServiceCollectionExtensions
         configuration.GetSection("FeatureFlags").Bind(featureFlagSettings);
         services.AddSingleton(featureFlagSettings);
         services.Configure<HardwareWatchdogOptions>(configuration.GetSection(HardwareWatchdogOptions.SectionName));
+        services.Configure<HardwareIntegrityOptions>(configuration.GetSection(HardwareIntegrityOptions.SectionName));
+        services.Configure<LicenseEntitlementOptions>(configuration.GetSection(LicenseEntitlementOptions.SectionName));
         services.Configure<LicenseCertificateOptions>(configuration.GetSection(LicenseCertificateOptions.SectionName));
 
         // 注册缓存相关服务
@@ -59,6 +61,7 @@ public static class ServiceCollectionExtensions
         // 注册文件完整性检查配置与服务
         services.Configure<FileIntegrityBaselineOptions>(configuration.GetSection(FileIntegrityBaselineOptions.SectionName));
         services.AddSingleton<IFileIntegrityChecker, FileIntegrityChecker>();
+        services.AddSingleton<IServerHardwareBaselineStore, FileSystemServerHardwareBaselineStore>();
 
         // 注册服务器硬件检测器服务
         if (OperatingSystem.IsWindows())
