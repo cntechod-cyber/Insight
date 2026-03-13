@@ -83,6 +83,93 @@
     </div>
 </div>
 
+<div class="row g-3 mt-1">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 mb-0">硬件保护设置</h2>
+                    <button id="loadHardwareProtectionSettings" class="btn btn-outline-secondary" type="button">加载设置</button>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6 form-check">
+                        <input id="settingsHardwareGuardEnabled" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label" for="settingsHardwareGuardEnabled">启用硬件保护行为</label>
+                    </div>
+                    <div class="col-md-6 form-check">
+                        <input id="settingsHardwareValidationEnabled" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label" for="settingsHardwareValidationEnabled">启用服务器硬件校验</label>
+                    </div>
+                    <div class="col-md-6 form-check">
+                        <input id="settingsRuntimeFileIntegrityCheckEnabled" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label" for="settingsRuntimeFileIntegrityCheckEnabled">启用运行期文件完整性校验</label>
+                    </div>
+                    <div class="col-md-6 form-check">
+                        <input id="settingsFailClosedOnCheckError" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label" for="settingsFailClosedOnCheckError">校验失败时按失败关闭</label>
+                    </div>
+                    <div class="col-md-6 form-check">
+                        <input id="settingsAutoInitializeHardwareBaseline" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label" for="settingsAutoInitializeHardwareBaseline">缺失硬件基线时自动初始化</label>
+                    </div>
+                    <div class="col-md-6 form-check">
+                        <input id="settingsFileIntegrityEnabled" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label" for="settingsFileIntegrityEnabled">启用文件完整性检查</label>
+                    </div>
+                    <div class="col-md-6 form-check">
+                        <input id="settingsFailStartupOnIntegrityViolation" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label" for="settingsFailStartupOnIntegrityViolation">启动时完整性异常阻断</label>
+                    </div>
+                    <div class="col-md-6 form-check">
+                        <input id="settingsHardwareWatchdogEnabled" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label" for="settingsHardwareWatchdogEnabled">启用硬件看门狗</label>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">硬件基线文件路径</label>
+                        <input id="settingsHardwareBaselineFilePath" class="form-control" type="text" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">文件完整性基线路径</label>
+                        <input id="settingsFileIntegrityBaselineFilePath" class="form-control" type="text" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">完整性最大问题数</label>
+                        <input id="settingsFileIntegrityMaxReportedIssues" class="form-control" type="number" min="1" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">看门狗间隔（秒）</label>
+                        <input id="settingsHardwareWatchdogIntervalSeconds" class="form-control" type="number" min="5" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">看门狗丢失阈值</label>
+                        <input id="settingsHardwareWatchdogMissedHeartbeatThreshold" class="form-control" type="number" min="1" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">操作人</label>
+                        <input id="settingsChangedBy" class="form-control" type="text" placeholder="可选，默认 system" />
+                    </div>
+                    <div class="col-12">
+                        <button id="saveHardwareProtectionSettings" class="btn btn-danger" type="button">保存设置</button>
+                    </div>
+                </div>
+                <pre id="hardwareProtectionSettingsResult" class="bg-light border rounded p-3 mt-3 mb-0" style="min-height: 220px;"></pre>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 mb-0">运行期文件完整性</h2>
+                    <button id="loadFileIntegrityStatus" class="btn btn-outline-secondary" type="button">立即巡检</button>
+                </div>
+                <p class="text-muted small">该巡检会按当前设置读取完整性基线，并返回异常文件明细。</p>
+                <pre id="fileIntegrityStatusResult" class="bg-light border rounded p-3 mb-0" style="min-height: 320px;"></pre>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
     <script>
         (() => {
@@ -97,6 +184,25 @@
             const protectionModeActionOutput = document.getElementById("protectionModeActionResult");
             const loadProtectionHistoryButton = document.getElementById("loadProtectionHistory");
             const protectionHistoryOutput = document.getElementById("protectionHistoryResult");
+            const loadHardwareProtectionSettingsButton = document.getElementById("loadHardwareProtectionSettings");
+            const saveHardwareProtectionSettingsButton = document.getElementById("saveHardwareProtectionSettings");
+            const hardwareProtectionSettingsOutput = document.getElementById("hardwareProtectionSettingsResult");
+            const settingsHardwareGuardEnabledInput = document.getElementById("settingsHardwareGuardEnabled");
+            const settingsHardwareValidationEnabledInput = document.getElementById("settingsHardwareValidationEnabled");
+            const settingsRuntimeFileIntegrityCheckEnabledInput = document.getElementById("settingsRuntimeFileIntegrityCheckEnabled");
+            const settingsFailClosedOnCheckErrorInput = document.getElementById("settingsFailClosedOnCheckError");
+            const settingsAutoInitializeHardwareBaselineInput = document.getElementById("settingsAutoInitializeHardwareBaseline");
+            const settingsFileIntegrityEnabledInput = document.getElementById("settingsFileIntegrityEnabled");
+            const settingsFailStartupOnIntegrityViolationInput = document.getElementById("settingsFailStartupOnIntegrityViolation");
+            const settingsHardwareWatchdogEnabledInput = document.getElementById("settingsHardwareWatchdogEnabled");
+            const settingsHardwareBaselineFilePathInput = document.getElementById("settingsHardwareBaselineFilePath");
+            const settingsFileIntegrityBaselineFilePathInput = document.getElementById("settingsFileIntegrityBaselineFilePath");
+            const settingsFileIntegrityMaxReportedIssuesInput = document.getElementById("settingsFileIntegrityMaxReportedIssues");
+            const settingsHardwareWatchdogIntervalSecondsInput = document.getElementById("settingsHardwareWatchdogIntervalSeconds");
+            const settingsHardwareWatchdogMissedHeartbeatThresholdInput = document.getElementById("settingsHardwareWatchdogMissedHeartbeatThreshold");
+            const settingsChangedByInput = document.getElementById("settingsChangedBy");
+            const loadFileIntegrityStatusButton = document.getElementById("loadFileIntegrityStatus");
+            const fileIntegrityStatusOutput = document.getElementById("fileIntegrityStatusResult");
             const recoverButton = document.getElementById("recoverSystem");
             const recoverOutput = document.getElementById("recoverResult");
             const recoverPayloadInput = document.getElementById("recoverPayload");
@@ -150,6 +256,115 @@
                     }
                 } catch (error) {
                     protectionHistoryOutput.textContent = error instanceof Error ? error.message : String(error);
+                }
+            }
+
+            function renderJson(text, output) {
+                try {
+                    output.textContent = JSON.stringify(JSON.parse(text), null, 2);
+                } catch {
+                    output.textContent = text;
+                }
+            }
+
+            function applyHardwareProtectionSettings(payload) {
+                const data = payload?.data ?? payload;
+                settingsHardwareGuardEnabledInput.checked = !!data.hardwareGuardEnabled;
+                settingsHardwareValidationEnabledInput.checked = !!data.hardwareValidationEnabled;
+                settingsRuntimeFileIntegrityCheckEnabledInput.checked = !!data.runtimeFileIntegrityCheckEnabled;
+                settingsFailClosedOnCheckErrorInput.checked = !!data.failClosedOnCheckError;
+                settingsAutoInitializeHardwareBaselineInput.checked = !!data.autoInitializeHardwareBaseline;
+                settingsFileIntegrityEnabledInput.checked = !!data.fileIntegrityEnabled;
+                settingsFailStartupOnIntegrityViolationInput.checked = !!data.failStartupOnIntegrityViolation;
+                settingsHardwareWatchdogEnabledInput.checked = !!data.hardwareWatchdogEnabled;
+                settingsHardwareBaselineFilePathInput.value = data.hardwareBaselineFilePath || "";
+                settingsFileIntegrityBaselineFilePathInput.value = data.fileIntegrityBaselineFilePath || "";
+                settingsFileIntegrityMaxReportedIssuesInput.value = data.fileIntegrityMaxReportedIssues ?? 10;
+                settingsHardwareWatchdogIntervalSecondsInput.value = data.hardwareWatchdogIntervalSeconds ?? 60;
+                settingsHardwareWatchdogMissedHeartbeatThresholdInput.value = data.hardwareWatchdogMissedHeartbeatThreshold ?? 2;
+            }
+
+            async function loadHardwareProtectionSettingsAsync() {
+                if (!window.InsightAuth) {
+                    hardwareProtectionSettingsOutput.textContent = "登录组件未加载。";
+                    return;
+                }
+
+                hardwareProtectionSettingsOutput.textContent = "加载中...";
+                try {
+                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/hardware-protection-settings", {
+                        headers: { "Accept": "application/json" }
+                    });
+                    const text = await response.text();
+                    renderJson(text, hardwareProtectionSettingsOutput);
+                    try {
+                        applyHardwareProtectionSettings(JSON.parse(text));
+                    } catch {
+                    }
+                } catch (error) {
+                    hardwareProtectionSettingsOutput.textContent = error instanceof Error ? error.message : String(error);
+                }
+            }
+
+            async function saveHardwareProtectionSettingsAsync() {
+                if (!window.InsightAuth) {
+                    hardwareProtectionSettingsOutput.textContent = "登录组件未加载。";
+                    return;
+                }
+
+                hardwareProtectionSettingsOutput.textContent = "提交中...";
+                const payload = {
+                    hardwareGuardEnabled: settingsHardwareGuardEnabledInput.checked,
+                    hardwareValidationEnabled: settingsHardwareValidationEnabledInput.checked,
+                    runtimeFileIntegrityCheckEnabled: settingsRuntimeFileIntegrityCheckEnabledInput.checked,
+                    failClosedOnCheckError: settingsFailClosedOnCheckErrorInput.checked,
+                    hardwareBaselineFilePath: settingsHardwareBaselineFilePathInput.value.trim(),
+                    autoInitializeHardwareBaseline: settingsAutoInitializeHardwareBaselineInput.checked,
+                    fileIntegrityEnabled: settingsFileIntegrityEnabledInput.checked,
+                    failStartupOnIntegrityViolation: settingsFailStartupOnIntegrityViolationInput.checked,
+                    fileIntegrityBaselineFilePath: settingsFileIntegrityBaselineFilePathInput.value.trim(),
+                    fileIntegrityMaxReportedIssues: Number(settingsFileIntegrityMaxReportedIssuesInput.value || 10),
+                    hardwareWatchdogEnabled: settingsHardwareWatchdogEnabledInput.checked,
+                    hardwareWatchdogIntervalSeconds: Number(settingsHardwareWatchdogIntervalSecondsInput.value || 60),
+                    hardwareWatchdogMissedHeartbeatThreshold: Number(settingsHardwareWatchdogMissedHeartbeatThresholdInput.value || 2),
+                    changedBy: settingsChangedByInput.value.trim() || null
+                };
+
+                try {
+                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/hardware-protection-settings", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Accept": "application/json"
+                        },
+                        body: JSON.stringify(payload)
+                    });
+                    const text = await response.text();
+                    renderJson(text, hardwareProtectionSettingsOutput);
+                    try {
+                        applyHardwareProtectionSettings(JSON.parse(text));
+                    } catch {
+                    }
+                } catch (error) {
+                    hardwareProtectionSettingsOutput.textContent = error instanceof Error ? error.message : String(error);
+                }
+            }
+
+            async function loadFileIntegrityStatusAsync() {
+                if (!window.InsightAuth) {
+                    fileIntegrityStatusOutput.textContent = "登录组件未加载。";
+                    return;
+                }
+
+                fileIntegrityStatusOutput.textContent = "巡检中...";
+                try {
+                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/file-integrity/status", {
+                        headers: { "Accept": "application/json" }
+                    });
+                    const text = await response.text();
+                    renderJson(text, fileIntegrityStatusOutput);
+                } catch (error) {
+                    fileIntegrityStatusOutput.textContent = error instanceof Error ? error.message : String(error);
                 }
             }
 
@@ -267,6 +482,24 @@
             loadProtectionHistoryButton.addEventListener("click", () => {
                 loadProtectionHistoryAsync().catch(error => {
                     protectionHistoryOutput.textContent = error instanceof Error ? error.message : String(error);
+                });
+            });
+
+            loadHardwareProtectionSettingsButton.addEventListener("click", () => {
+                loadHardwareProtectionSettingsAsync().catch(error => {
+                    hardwareProtectionSettingsOutput.textContent = error instanceof Error ? error.message : String(error);
+                });
+            });
+
+            saveHardwareProtectionSettingsButton.addEventListener("click", () => {
+                saveHardwareProtectionSettingsAsync().catch(error => {
+                    hardwareProtectionSettingsOutput.textContent = error instanceof Error ? error.message : String(error);
+                });
+            });
+
+            loadFileIntegrityStatusButton.addEventListener("click", () => {
+                loadFileIntegrityStatusAsync().catch(error => {
+                    fileIntegrityStatusOutput.textContent = error instanceof Error ? error.message : String(error);
                 });
             });
 

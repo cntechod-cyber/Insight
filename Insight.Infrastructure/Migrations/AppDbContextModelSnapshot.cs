@@ -234,6 +234,92 @@ namespace Insight.Infrastructure.Migrations
                     b.ToTable("HardwareProfiles");
                 });
 
+            modelBuilder.Entity("Insight.Models.Entities.HardwareProtectionSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("AutoInitializeHardwareBaseline")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("FailClosedOnCheckError")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("FailStartupOnIntegrityViolation")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("FileIntegrityBaselineFilePath")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("FileIntegrityEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("FileIntegrityMaxReportedIssues")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("HardwareBaselineFilePath")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("HardwareGuardEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("HardwareValidationEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("HardwareWatchdogEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("HardwareWatchdogIntervalSeconds")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("HardwareWatchdogMissedHeartbeatThreshold")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("RuntimeFileIntegrityCheckEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("HardwareProtectionSettings");
+                });
+
             modelBuilder.Entity("Insight.Models.Entities.IdempotencyRecord", b =>
                 {
                     b.Property<int>("Id")

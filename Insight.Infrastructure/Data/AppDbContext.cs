@@ -107,6 +107,11 @@ namespace Insight.Infrastructure.Data
         public DbSet<SystemProtectionStateHistory> SystemProtectionStateHistories { get; set; } = null!;
 
         /// <summary>
+        /// 硬件保护设置集合。
+        /// </summary>
+        public DbSet<HardwareProtectionSettings> HardwareProtectionSettings { get; set; } = null!;
+
+        /// <summary>
         /// 配置实体模型映射。
         /// </summary>
         /// <param name="modelBuilder">模型构建器</param>
@@ -336,6 +341,17 @@ namespace Insight.Infrastructure.Data
                 builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
                 builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
                 builder.HasIndex(entity => entity.ChangedAtUtc);
+            });
+
+            modelBuilder.Entity<HardwareProtectionSettings>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.Name).IsRequired().HasMaxLength(32);
+                builder.Property(entity => entity.HardwareBaselineFilePath).IsRequired().HasMaxLength(260);
+                builder.Property(entity => entity.FileIntegrityBaselineFilePath).IsRequired().HasMaxLength(260);
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.HasIndex(entity => entity.Name).IsUnique();
             });
 
             base.OnModelCreating(modelBuilder);

@@ -62,11 +62,16 @@ public static class ServiceCollectionExtensions
         services.Configure<FileIntegrityBaselineOptions>(configuration.GetSection(FileIntegrityBaselineOptions.SectionName));
         services.AddSingleton<IFileIntegrityChecker, FileIntegrityChecker>();
         services.AddSingleton<IServerHardwareBaselineStore, FileSystemServerHardwareBaselineStore>();
+        services.AddSingleton<IHardwareProtectionSettingsStore, DbHardwareProtectionSettingsStore>();
 
         // 注册服务器硬件检测器服务
         if (OperatingSystem.IsWindows())
         {
             services.AddSingleton<IServerHardwareDetector, WindowsServerHardwareDetector>();
+        }
+        else
+        {
+            services.AddSingleton<IServerHardwareDetector, CrossPlatformServerHardwareDetector>();
         }
 
         // 获取数据库连接字符串并注册数据库上下文

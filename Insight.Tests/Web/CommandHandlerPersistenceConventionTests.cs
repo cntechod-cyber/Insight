@@ -86,6 +86,8 @@ public class CommandHandlerPersistenceConventionTests
         HashSet<string> whitelist = new(StringComparer.Ordinal)
         {
             "AuditOutboxProcessor.cs",
+            "DbHardwareProtectionSettingsStore.cs",
+            "DbSystemProtectionStateStore.cs",
             "EfAuditOutboxWriter.cs",
             "TransactionManager.cs"
         };

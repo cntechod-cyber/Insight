@@ -92,6 +92,48 @@ public class SystemController : ControllerBase
         return this.OkApiResponse(history);
     }
 
+    /// <summary>
+    /// 查询硬件保护设置。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>硬件保护设置。</returns>
+    [HttpGet("hardware-protection-settings")]
+    public async Task<IActionResult> GetHardwareProtectionSettingsAsync(CancellationToken cancellationToken)
+    {
+        HardwareProtectionSettingsSnapshot? settings = await _queryBus.SendAsync<GetHardwareProtectionSettingsQuery, HardwareProtectionSettingsSnapshot>(
+            new GetHardwareProtectionSettingsQuery(),
+            cancellationToken);
+        return this.OkApiResponse(settings);
+    }
+
+    /// <summary>
+    /// 更新硬件保护设置。
+    /// </summary>
+    /// <param name="request">更新请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>更新后的硬件保护设置。</returns>
+    [HttpPost("hardware-protection-settings")]
+    public async Task<IActionResult> UpdateHardwareProtectionSettingsAsync([FromBody] UpdateHardwareProtectionSettingsRequest request, CancellationToken cancellationToken)
+    {
+        UpdateHardwareProtectionSettingsCommand command = request.ToCommand();
+        object result = await _commandBus.SendAsync<UpdateHardwareProtectionSettingsCommand, HardwareProtectionSettingsSnapshot>(command, cancellationToken);
+        return this.ToCommandActionResult<HardwareProtectionSettingsSnapshot>(result, "update hardware protection settings failed");
+    }
+
+    /// <summary>
+    /// 执行一次运行期文件完整性校验。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>文件完整性状态。</returns>
+    [HttpGet("file-integrity/status")]
+    public async Task<IActionResult> GetFileIntegrityStatusAsync(CancellationToken cancellationToken)
+    {
+        FileIntegrityStatusDto? status = await _queryBus.SendAsync<GetFileIntegrityStatusQuery, FileIntegrityStatusDto>(
+            new GetFileIntegrityStatusQuery(),
+            cancellationToken);
+        return this.OkApiResponse(status);
+    }
+
     [HttpPost("emergency-lock")]
     public async Task<IActionResult> EmergencyLockAsync([FromBody] SystemProtectionModeRequest request, CancellationToken cancellationToken)
     {

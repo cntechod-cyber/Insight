@@ -1,6 +1,7 @@
 using Insight.Application.Interfaces;
 using Insight.Application.Commands;
 using Insight.Application.Models;
+using Insight.Application.Models.Integrity;
 using Insight.Application.Queries;
 using Insight.Application.Validation;
 using Insight.Models.Enums;
@@ -33,6 +34,16 @@ public class HardwareGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
     private readonly ISystemProtectionStateStore? _systemProtectionStateStore;
 
     /// <summary>
+    /// 文件完整性检查器。
+    /// </summary>
+    private readonly IFileIntegrityChecker? _fileIntegrityChecker;
+
+    /// <summary>
+    /// 硬件保护设置存储接口。
+    /// </summary>
+    private readonly IHardwareProtectionSettingsStore? _hardwareProtectionSettingsStore;
+
+    /// <summary>
     /// 初始化硬件保护行为实例。
     /// </summary>
     /// <param name="logger">日志记录器</param>
@@ -41,11 +52,15 @@ public class HardwareGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
     public HardwareGuardBehavior(
         ILogger<HardwareGuardBehavior<TRequest, TResponse>> logger,
         IServerHardwareDetector? hardwareDetector = null,
-        ISystemProtectionStateStore? systemProtectionStateStore = null)
+        ISystemProtectionStateStore? systemProtectionStateStore = null,
+        IFileIntegrityChecker? fileIntegrityChecker = null,
+        IHardwareProtectionSettingsStore? hardwareProtectionSettingsStore = null)
     {
         _logger = logger;
         _hardwareDetector = hardwareDetector;
         _systemProtectionStateStore = systemProtectionStateStore;
+        _fileIntegrityChecker = fileIntegrityChecker;
+        _hardwareProtectionSettingsStore = hardwareProtectionSettingsStore;
     }
 
     /// <summary>
@@ -57,14 +72,25 @@ public class HardwareGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
     /// <returns>表示异步操作的响应结果</returns>
     public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
+        HardwareProtectionSettingsSnapshot settings = GetCurrentSettings();
+        if (!settings.HardwareGuardEnabled)
+        {
+            return await next();
+        }
+
         _logger.LogDebug("HardwareGuardBehavior running for {RequestType}", typeof(TRequest).Name);
         EnsureRequestAllowedByProtectionMode(request);
 
         // 如果是需要硬件验证的请求，检查服务器硬件状态
         if (request is IHardwareGuardedRequest hardwareGuardedRequest && hardwareGuardedRequest.RequireHardwareValidation)
         {
+            if (settings.RuntimeFileIntegrityCheckEnabled)
+            {
+                await ValidateRuntimeFileIntegrityAsync(settings, cancellationToken);
+            }
+
             // 如果配置了硬件检测器，检查服务器硬件状态
-            if (_hardwareDetector != null)
+            if (settings.HardwareValidationEnabled && _hardwareDetector != null)
             {
                 await ValidateServerHardwareHealthAsync(cancellationToken);
             }
@@ -81,7 +107,7 @@ public class HardwareGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
     {
         try
         {
-            var currentHardware = await _hardwareDetector!.CaptureHardwareStateAsync();
+            var currentHardware = await _hardwareDetector!.CaptureHardwareStateAsync(cancellationToken);
             var verifyResult = _hardwareDetector.VerifyHardwareIntegrity(currentHardware);
 
             // 检查服务器硬件是否被破坏或入侵
@@ -140,6 +166,107 @@ public class HardwareGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
         }
     }
 
+    /// <summary>
+    /// 验证运行期文件完整性状态。
+    /// </summary>
+    /// <param name="settings">硬件保护设置。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>异步任务。</returns>
+    private async Task ValidateRuntimeFileIntegrityAsync(HardwareProtectionSettingsSnapshot settings, CancellationToken cancellationToken)
+    {
+        if (_fileIntegrityChecker == null)
+        {
+            await HandleIntegrityFailureAsync(settings, "file integrity checker unavailable", [], "SERVER_FILE_INTEGRITY_CHECKER_UNAVAILABLE");
+            return;
+        }
+
+        try
+        {
+            FileIntegrityCheckResult result = await _fileIntegrityChecker.CheckAsync(cancellationToken);
+            if (result.IsValid)
+            {
+                return;
+            }
+
+            await HandleIntegrityFailureAsync(
+                settings,
+                BuildIntegrityReason(result.Issues),
+                result.Issues.Select(issue => issue.FilePath).ToList(),
+                result.Issues.Count >= 3 ? "SERVER_FILE_INTEGRITY_CRITICAL" : "SERVER_FILE_INTEGRITY_INVALID");
+        }
+        catch (Exceptions.ApplicationException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            if (!settings.FailClosedOnCheckError)
+            {
+                _logger.LogWarning(ex, "运行期文件完整性校验失败，但当前配置允许继续请求。");
+                return;
+            }
+
+            _systemProtectionStateStore?.SetMode(
+                SystemProtectionMode.ReadOnlyDegraded,
+                "file integrity verification failed",
+                DateTime.UtcNow,
+                "file-integrity");
+            _logger.LogError(ex, "运行期文件完整性校验失败");
+            throw new Exceptions.ApplicationException(
+                "无法完成运行期文件完整性校验。",
+                "SERVER_FILE_INTEGRITY_VERIFICATION_FAILED");
+        }
+    }
+
+    /// <summary>
+    /// 处理文件完整性失败场景。
+    /// </summary>
+    /// <param name="settings">硬件保护设置。</param>
+    /// <param name="reason">异常原因。</param>
+    /// <param name="issueFiles">异常文件列表。</param>
+    /// <param name="errorCode">错误代码。</param>
+    /// <returns>异步任务。</returns>
+    private Task HandleIntegrityFailureAsync(HardwareProtectionSettingsSnapshot settings, string reason, IReadOnlyCollection<string> issueFiles, string errorCode)
+    {
+        if (!settings.FailClosedOnCheckError)
+        {
+            _logger.LogWarning("运行期文件完整性校验未通过，但当前配置允许继续请求。原因: {Reason}", reason);
+            return Task.CompletedTask;
+        }
+
+        SystemProtectionMode targetMode = issueFiles.Count >= 3 ? SystemProtectionMode.EmergencyLocked : SystemProtectionMode.ReadOnlyDegraded;
+        _systemProtectionStateStore?.SetMode(targetMode, reason, DateTime.UtcNow, "file-integrity");
+        _logger.LogError("运行期文件完整性校验未通过。原因: {Reason}, 文件: {Files}", reason, string.Join(", ", issueFiles));
+        throw new Exceptions.ApplicationException(
+            targetMode == SystemProtectionMode.EmergencyLocked ? "运行期文件完整性严重异常，系统已锁定。" : "运行期文件完整性异常，当前请求已拒绝。",
+            errorCode);
+    }
+
+    /// <summary>
+    /// 构建文件完整性异常原因描述。
+    /// </summary>
+    /// <param name="issues">完整性问题列表。</param>
+    /// <returns>异常原因描述。</returns>
+    private static string BuildIntegrityReason(IReadOnlyCollection<FileIntegrityIssue> issues)
+    {
+        if (issues.Count == 0)
+        {
+            return "file integrity validation failed";
+        }
+
+        string detail = string.Join("; ", issues.Take(3).Select(issue => $"{issue.FilePath}:{issue.Reason}"));
+        return $"file integrity violation detected: {detail}";
+    }
+
+    /// <summary>
+    /// 获取当前硬件保护设置。
+    /// </summary>
+    /// <returns>硬件保护设置快照。</returns>
+    private HardwareProtectionSettingsSnapshot GetCurrentSettings()
+    {
+        return _hardwareProtectionSettingsStore?.GetCurrent() ?? new HardwareProtectionSettingsSnapshot();
+    }
+
     private void EnsureRequestAllowedByProtectionMode(TRequest request)
     {
         if (_systemProtectionStateStore == null)
@@ -153,7 +280,7 @@ public class HardwareGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
             return;
         }
 
-        if (request is GetSystemProtectionStateQuery or SetSystemProtectionModeCommand or RecoverSystemCommand)
+        if (IsProtectionRemediationRequest(request))
         {
             return;
         }
@@ -185,6 +312,26 @@ public class HardwareGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
                 $"系统处于回滚状态，写操作已禁用。原因：{current.Reason}",
                 "SYSTEM_ROLLBACK_MODE");
         }
+    }
+
+    /// <summary>
+    /// 判断请求是否属于保护修复与运维诊断请求。
+    /// </summary>
+    /// <param name="request">请求对象。</param>
+    /// <returns>是否属于保护修复与运维诊断请求。</returns>
+    private static bool IsProtectionRemediationRequest(TRequest request)
+    {
+        return request is GetSystemProtectionStateQuery
+            or GetSystemProtectionHistoryQuery
+            or GetSystemStatusQuery
+            or GetServerHardwareStatusQuery
+            or GetServerHardwareBaselineQuery
+            or GetHardwareProtectionSettingsQuery
+            or GetFileIntegrityStatusQuery
+            or SetSystemProtectionModeCommand
+            or RecoverSystemCommand
+            or RebuildServerHardwareBaselineCommand
+            or UpdateHardwareProtectionSettingsCommand;
     }
 }
 

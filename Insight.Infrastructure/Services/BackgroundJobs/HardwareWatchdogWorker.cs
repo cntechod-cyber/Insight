@@ -34,6 +34,11 @@ public sealed class HardwareWatchdogWorker : BackgroundService
     private readonly ILogger<HardwareWatchdogWorker> _logger;
 
     /// <summary>
+    /// 硬件保护设置存储接口。
+    /// </summary>
+    private readonly IHardwareProtectionSettingsStore? _settingsStore;
+
+    /// <summary>
     /// 连续丢失心跳次数。
     /// </summary>
     private int _missedHeartbeats;
@@ -49,12 +54,14 @@ public sealed class HardwareWatchdogWorker : BackgroundService
         ISystemProtectionStateStore stateStore,
         IOptions<HardwareWatchdogOptions> options,
         ILogger<HardwareWatchdogWorker> logger,
-        IServerHardwareDetector? hardwareDetector = null)
+        IServerHardwareDetector? hardwareDetector = null,
+        IHardwareProtectionSettingsStore? settingsStore = null)
     {
         _stateStore = stateStore ?? throw new ArgumentNullException(nameof(stateStore));
         _options = options?.Value ?? new HardwareWatchdogOptions();
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _hardwareDetector = hardwareDetector;
+        _settingsStore = settingsStore;
     }
 
     /// <summary>
@@ -64,18 +71,34 @@ public sealed class HardwareWatchdogWorker : BackgroundService
     /// <returns>异步任务。</returns>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!_options.Enabled)
-        {
-            return;
-        }
-
-        int intervalSeconds = Math.Max(5, _options.IntervalSeconds);
-        int missedThreshold = Math.Max(1, _options.MissedHeartbeatThreshold);
         while (!stoppingToken.IsCancellationRequested)
         {
+            HardwareProtectionSettingsSnapshot currentSettings = GetCurrentSettings();
+            if (!currentSettings.HardwareWatchdogEnabled)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(10), stoppingToken);
+                continue;
+            }
+
+            int intervalSeconds = Math.Max(5, currentSettings.HardwareWatchdogIntervalSeconds);
+            int missedThreshold = Math.Max(1, currentSettings.HardwareWatchdogMissedHeartbeatThreshold);
             await CheckOnceAsync(missedThreshold, stoppingToken);
             await Task.Delay(TimeSpan.FromSeconds(intervalSeconds), stoppingToken);
         }
+    }
+
+    /// <summary>
+    /// 获取当前硬件看门狗设置。
+    /// </summary>
+    /// <returns>硬件保护设置快照。</returns>
+    private HardwareProtectionSettingsSnapshot GetCurrentSettings()
+    {
+        return _settingsStore?.GetCurrent() ?? new HardwareProtectionSettingsSnapshot
+        {
+            HardwareWatchdogEnabled = _options.Enabled,
+            HardwareWatchdogIntervalSeconds = _options.IntervalSeconds,
+            HardwareWatchdogMissedHeartbeatThreshold = _options.MissedHeartbeatThreshold
+        };
     }
 
     /// <summary>

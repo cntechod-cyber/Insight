@@ -3,8 +3,11 @@
 
 using FluentAssertions;
 using Insight.Application.Behaviors;
+using Insight.Application.Commands;
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
+using Insight.Application.Models.Integrity;
+using Insight.Models.Enums;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
@@ -40,6 +43,7 @@ public class HardwareGuardBehaviorTests
     {
         var logger = new Mock<ILogger<HardwareGuardBehavior<HardwareRequest, string>>>();
         var detector = new Mock<IServerHardwareDetector>();
+        var settingsStore = new Mock<IHardwareProtectionSettingsStore>();
         var snapshot = new ServerHardwareSnapshot { Fingerprint = "A1B2C3" };
         detector.Setup(x => x.CaptureHardwareStateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(snapshot);
         detector.Setup(x => x.VerifyHardwareIntegrity(snapshot)).Returns(new ServerHardwareIntegrityResult
@@ -47,7 +51,14 @@ public class HardwareGuardBehaviorTests
             Status = HardwareStatusEnum.Intact,
             RiskLevel = HardwareRiskLevel.Safe
         });
-        var behavior = new HardwareGuardBehavior<HardwareRequest, string>(logger.Object, detector.Object);
+        settingsStore.Setup(x => x.GetCurrent()).Returns(new HardwareProtectionSettingsSnapshot
+        {
+            HardwareGuardEnabled = true,
+            HardwareValidationEnabled = true,
+            RuntimeFileIntegrityCheckEnabled = false,
+            FailClosedOnCheckError = true
+        });
+        var behavior = new HardwareGuardBehavior<HardwareRequest, string>(logger.Object, detector.Object, null, null, settingsStore.Object);
         var request = new HardwareRequest(true);
 
         var result = await behavior.Handle(request, () => Task.FromResult("ok"), CancellationToken.None);
@@ -62,6 +73,7 @@ public class HardwareGuardBehaviorTests
     {
         var logger = new Mock<ILogger<HardwareGuardBehavior<HardwareRequest, string>>>();
         var detector = new Mock<IServerHardwareDetector>();
+        var settingsStore = new Mock<IHardwareProtectionSettingsStore>();
         var snapshot = new ServerHardwareSnapshot { Fingerprint = "A1B2C3" };
         detector.Setup(x => x.CaptureHardwareStateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(snapshot);
         detector.Setup(x => x.VerifyHardwareIntegrity(snapshot)).Returns(new ServerHardwareIntegrityResult
@@ -70,7 +82,14 @@ public class HardwareGuardBehaviorTests
             RiskLevel = HardwareRiskLevel.High,
             AnomalyReason = "CPU"
         });
-        var behavior = new HardwareGuardBehavior<HardwareRequest, string>(logger.Object, detector.Object);
+        settingsStore.Setup(x => x.GetCurrent()).Returns(new HardwareProtectionSettingsSnapshot
+        {
+            HardwareGuardEnabled = true,
+            HardwareValidationEnabled = true,
+            RuntimeFileIntegrityCheckEnabled = false,
+            FailClosedOnCheckError = true
+        });
+        var behavior = new HardwareGuardBehavior<HardwareRequest, string>(logger.Object, detector.Object, null, null, settingsStore.Object);
         var request = new HardwareRequest(true);
 
         var action = async () => await behavior.Handle(request, () => Task.FromResult("ok"), CancellationToken.None);
@@ -88,6 +107,52 @@ public class HardwareGuardBehaviorTests
         var called = false;
 
         var result = await behavior.Handle(request, () =>
+        {
+            called = true;
+            return Task.FromResult("ok");
+        }, CancellationToken.None);
+
+        called.Should().BeTrue();
+        result.Should().Be("ok");
+    }
+
+    [Test]
+    public async Task Should_ThrowException_When_RuntimeFileIntegrityIsInvalid()
+    {
+        var logger = new Mock<ILogger<HardwareGuardBehavior<HardwareRequest, string>>>();
+        var detector = new Mock<IServerHardwareDetector>();
+        var checker = new Mock<IFileIntegrityChecker>();
+        var settingsStore = new Mock<IHardwareProtectionSettingsStore>();
+        checker.Setup(x => x.CheckAsync(It.IsAny<CancellationToken>())).ReturnsAsync(FileIntegrityCheckResult.Invalid(new[]
+        {
+            new FileIntegrityIssue("appsettings.json", "sha256 mismatch")
+        }));
+        settingsStore.Setup(x => x.GetCurrent()).Returns(new HardwareProtectionSettingsSnapshot
+        {
+            HardwareGuardEnabled = true,
+            HardwareValidationEnabled = true,
+            RuntimeFileIntegrityCheckEnabled = true,
+            FailClosedOnCheckError = true
+        });
+        var behavior = new HardwareGuardBehavior<HardwareRequest, string>(logger.Object, detector.Object, null, checker.Object, settingsStore.Object);
+
+        Func<Task> action = async () => await behavior.Handle(new HardwareRequest(true), () => Task.FromResult("ok"), CancellationToken.None);
+
+        var exception = await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+        exception.Which.ErrorCode.Should().Be("SERVER_FILE_INTEGRITY_INVALID");
+        detector.Verify(x => x.CaptureHardwareStateAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Should_AllowProtectionRemediationCommand_When_SystemIsEmergencyLocked()
+    {
+        var logger = new Mock<ILogger<HardwareGuardBehavior<UpdateHardwareProtectionSettingsCommand, string>>>();
+        var stateStore = new Mock<ISystemProtectionStateStore>();
+        stateStore.Setup(x => x.GetCurrent()).Returns(new SystemProtectionStateSnapshot(SystemProtectionMode.EmergencyLocked, "intrusion detected", DateTime.UtcNow));
+        var behavior = new HardwareGuardBehavior<UpdateHardwareProtectionSettingsCommand, string>(logger.Object, null, stateStore.Object);
+        bool called = false;
+
+        string result = await behavior.Handle(new UpdateHardwareProtectionSettingsCommand(), () =>
         {
             called = true;
             return Task.FromResult("ok");

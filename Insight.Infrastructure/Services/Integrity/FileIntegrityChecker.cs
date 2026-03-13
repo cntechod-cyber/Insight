@@ -23,14 +23,23 @@ public sealed class FileIntegrityChecker : IFileIntegrityChecker
     private readonly FileIntegrityBaselineOptions _options;
 
     /// <summary>
+    /// 硬件保护设置存储接口。
+    /// </summary>
+    private readonly IHardwareProtectionSettingsStore? _settingsStore;
+
+    /// <summary>
     /// 初始化文件完整性检查器。
     /// </summary>
     /// <param name="environment">宿主环境</param>
     /// <param name="options">完整性检查配置</param>
-    public FileIntegrityChecker(IHostEnvironment environment, IOptions<FileIntegrityBaselineOptions> options)
+    public FileIntegrityChecker(
+        IHostEnvironment environment,
+        IOptions<FileIntegrityBaselineOptions> options,
+        IHardwareProtectionSettingsStore? settingsStore = null)
     {
         _environment = environment ?? throw new ArgumentNullException(nameof(environment));
         _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
+        _settingsStore = settingsStore;
     }
 
     /// <summary>
@@ -40,38 +49,42 @@ public sealed class FileIntegrityChecker : IFileIntegrityChecker
     /// <returns>检查结果；当配置禁用时直接返回通过结果</returns>
     public async Task<FileIntegrityCheckResult> CheckAsync(CancellationToken cancellationToken = default)
     {
-        if (!_options.Enabled)
+        bool enabled = _settingsStore?.GetCurrent().FileIntegrityEnabled ?? _options.Enabled;
+        string configuredBaselinePath = _settingsStore?.GetCurrent().FileIntegrityBaselineFilePath ?? _options.BaselineFilePath;
+        int maxReportedIssues = _settingsStore?.GetCurrent().FileIntegrityMaxReportedIssues ?? _options.MaxReportedIssues;
+
+        if (!enabled)
         {
             return FileIntegrityCheckResult.Valid();
         }
 
         string contentRootPath = Path.GetFullPath(_environment.ContentRootPath);
-        string baselinePath = ResolveBaselinePath(contentRootPath, _options.BaselineFilePath);
+        string baselinePath = ResolveBaselinePath(contentRootPath, configuredBaselinePath);
         List<FileIntegrityIssue> issues = new();
 
         if (!File.Exists(baselinePath))
         {
-            issues.Add(new FileIntegrityIssue(_options.BaselineFilePath, "baseline file is missing"));
+            issues.Add(new FileIntegrityIssue(configuredBaselinePath, "baseline file is missing"));
             return FileIntegrityCheckResult.Invalid(issues);
         }
 
         FileIntegrityBaselineDocument? baseline = await ReadBaselineAsync(baselinePath, cancellationToken);
         if (baseline == null || baseline.Files.Count == 0)
         {
-            issues.Add(new FileIntegrityIssue(_options.BaselineFilePath, "baseline content is invalid"));
+            issues.Add(new FileIntegrityIssue(configuredBaselinePath, "baseline content is invalid"));
             return FileIntegrityCheckResult.Invalid(issues);
         }
 
         foreach (FileIntegrityBaselineEntry entry in baseline.Files)
         {
-            if (issues.Count >= _options.MaxReportedIssues)
+            if (issues.Count >= maxReportedIssues)
             {
                 break;
             }
 
             if (string.IsNullOrWhiteSpace(entry.Path) || string.IsNullOrWhiteSpace(entry.Sha256))
             {
-                issues.Add(new FileIntegrityIssue(_options.BaselineFilePath, "baseline entry is invalid"));
+                issues.Add(new FileIntegrityIssue(configuredBaselinePath, "baseline entry is invalid"));
                 continue;
             }
 

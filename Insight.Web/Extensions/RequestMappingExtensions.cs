@@ -76,6 +76,32 @@ public static class RequestMappingExtensions
     }
 
     /// <summary>
+    /// 将更新硬件保护设置请求模型转换为命令。
+    /// </summary>
+    /// <param name="request">更新硬件保护设置请求模型。</param>
+    /// <returns>更新硬件保护设置命令。</returns>
+    public static UpdateHardwareProtectionSettingsCommand ToCommand(this UpdateHardwareProtectionSettingsRequest request)
+    {
+        return new UpdateHardwareProtectionSettingsCommand
+        {
+            HardwareGuardEnabled = request.HardwareGuardEnabled,
+            HardwareValidationEnabled = request.HardwareValidationEnabled,
+            RuntimeFileIntegrityCheckEnabled = request.RuntimeFileIntegrityCheckEnabled,
+            FailClosedOnCheckError = request.FailClosedOnCheckError,
+            HardwareBaselineFilePath = request.HardwareBaselineFilePath,
+            AutoInitializeHardwareBaseline = request.AutoInitializeHardwareBaseline,
+            FileIntegrityEnabled = request.FileIntegrityEnabled,
+            FailStartupOnIntegrityViolation = request.FailStartupOnIntegrityViolation,
+            FileIntegrityBaselineFilePath = request.FileIntegrityBaselineFilePath,
+            FileIntegrityMaxReportedIssues = request.FileIntegrityMaxReportedIssues,
+            HardwareWatchdogEnabled = request.HardwareWatchdogEnabled,
+            HardwareWatchdogIntervalSeconds = request.HardwareWatchdogIntervalSeconds,
+            HardwareWatchdogMissedHeartbeatThreshold = request.HardwareWatchdogMissedHeartbeatThreshold,
+            ChangedBy = request.ChangedBy
+        };
+    }
+
+    /// <summary>
     /// 将重建服务器硬件基线请求模型转换为命令。
     /// </summary>
     /// <param name="request">重建服务器硬件基线请求模型。</param>

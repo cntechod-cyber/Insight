@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Infrastructure.Interfaces;
 using Insight.Infrastructure.Options;
@@ -38,6 +39,11 @@ public sealed class FileSystemServerHardwareBaselineStore : IServerHardwareBasel
     private readonly ILogger<FileSystemServerHardwareBaselineStore> _logger;
 
     /// <summary>
+    /// 硬件保护设置存储接口。
+    /// </summary>
+    private readonly IHardwareProtectionSettingsStore? _settingsStore;
+
+    /// <summary>
     /// 初始化文件系统硬件基线存储实例。
     /// </summary>
     /// <param name="options">硬件完整性配置项。</param>
@@ -46,11 +52,13 @@ public sealed class FileSystemServerHardwareBaselineStore : IServerHardwareBasel
     public FileSystemServerHardwareBaselineStore(
         IOptions<HardwareIntegrityOptions> options,
         IHostEnvironment hostEnvironment,
-        ILogger<FileSystemServerHardwareBaselineStore> logger)
+        ILogger<FileSystemServerHardwareBaselineStore> logger,
+        IHardwareProtectionSettingsStore? settingsStore = null)
     {
         _options = options?.Value ?? new HardwareIntegrityOptions();
         _hostEnvironment = hostEnvironment ?? throw new ArgumentNullException(nameof(hostEnvironment));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _settingsStore = settingsStore;
     }
 
     /// <summary>
@@ -108,11 +116,12 @@ public sealed class FileSystemServerHardwareBaselineStore : IServerHardwareBasel
     /// <returns>绝对路径。</returns>
     private string ResolvePath()
     {
-        if (Path.IsPathRooted(_options.BaselineFilePath))
+        string baselineFilePath = _settingsStore?.GetCurrent().HardwareBaselineFilePath ?? _options.BaselineFilePath;
+        if (Path.IsPathRooted(baselineFilePath))
         {
-            return _options.BaselineFilePath;
+            return baselineFilePath;
         }
 
-        return Path.Combine(_hostEnvironment.ContentRootPath, _options.BaselineFilePath);
+        return Path.Combine(_hostEnvironment.ContentRootPath, baselineFilePath);
     }
 }

@@ -168,4 +168,112 @@ public class SystemControllerTests
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-system-history");
     }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_HardwareProtectionSettingsQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetHardwareProtectionSettingsQuery, HardwareProtectionSettingsSnapshot>(
+                It.IsAny<GetHardwareProtectionSettingsQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new HardwareProtectionSettingsSnapshot
+            {
+                HardwareGuardEnabled = true,
+                RuntimeFileIntegrityCheckEnabled = true
+            });
+
+        var controller = new SystemController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-system-settings" }
+            }
+        };
+
+        var result = await controller.GetHardwareProtectionSettingsAsync(CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-system-settings");
+    }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_HardwareProtectionSettingsUpdated()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<UpdateHardwareProtectionSettingsCommand, HardwareProtectionSettingsSnapshot>(
+                It.IsAny<UpdateHardwareProtectionSettingsCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<HardwareProtectionSettingsSnapshot>.Success(new HardwareProtectionSettingsSnapshot
+            {
+                HardwareGuardEnabled = true,
+                FileIntegrityEnabled = true,
+                UpdatedBy = "admin"
+            }));
+
+        var controller = new SystemController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-system-settings-update" }
+            }
+        };
+
+        var result = await controller.UpdateHardwareProtectionSettingsAsync(new UpdateHardwareProtectionSettingsRequest
+        {
+            HardwareGuardEnabled = true,
+            HardwareValidationEnabled = true,
+            RuntimeFileIntegrityCheckEnabled = true,
+            FailClosedOnCheckError = true,
+            HardwareBaselineFilePath = "hardware-baseline.json",
+            AutoInitializeHardwareBaseline = true,
+            FileIntegrityEnabled = true,
+            FailStartupOnIntegrityViolation = false,
+            FileIntegrityBaselineFilePath = "integrity-baseline.json",
+            FileIntegrityMaxReportedIssues = 10,
+            HardwareWatchdogEnabled = true,
+            HardwareWatchdogIntervalSeconds = 60,
+            HardwareWatchdogMissedHeartbeatThreshold = 2,
+            ChangedBy = "admin"
+        }, CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-system-settings-update");
+    }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_FileIntegrityStatusQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetFileIntegrityStatusQuery, FileIntegrityStatusDto>(
+                It.IsAny<GetFileIntegrityStatusQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new FileIntegrityStatusDto
+            {
+                Enabled = true,
+                IsValid = true,
+                CheckedAtUtc = DateTime.UtcNow
+            });
+
+        var controller = new SystemController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-system-file-integrity" }
+            }
+        };
+
+        var result = await controller.GetFileIntegrityStatusAsync(CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-system-file-integrity");
+    }
 }

@@ -68,11 +68,19 @@
 - 系统保护状态采用“双轨持久化”：
   - `SystemProtectionStates` 保存当前生效模式。
   - `SystemProtectionStateHistories` 保存模式切换历史。
+- 硬件保护设置采用数据库覆盖层：
+  - `HardwareProtectionSettings` 保存当前动态设置。
+  - 运行期行为、看门狗、文件完整性检查器和硬件基线存储都读取该覆盖层。
 - 硬件基线管理链路已接通：
   - 查询：`GET /api/v1/licenses/server/baseline`
   - 重建：`POST /api/v1/licenses/server/baseline/rebuild`
 - 保护模式历史查询链路已接通：
   - 查询：`GET /api/v1/system/protection-history`
+- 运行期文件完整性巡检链路已接通：
+  - 查询：`GET /api/v1/system/file-integrity/status`
+- 动态设置链路已接通：
+  - 查询：`GET /api/v1/system/hardware-protection-settings`
+  - 更新：`POST /api/v1/system/hardware-protection-settings`
 - 页面入口已与 API 对齐，但仍需遵守原有总线链路：
   - Controller → CommandBus/QueryBus → Pipeline Behaviors → Handler
   - 禁止为页面交互绕开总线直接操作数据库或基线文件

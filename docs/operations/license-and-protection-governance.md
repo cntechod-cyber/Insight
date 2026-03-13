@@ -76,14 +76,14 @@
 - `HardwareGuardBehavior` 在请求期执行硬件保护拦截。
 - `HardwareWatchdogWorker` 在后台定时轮询。
 - `FileIntegrityBaseline` 在启动期做文件完整性校验。
+- `HardwareProtectionSettings` 支持对硬件保护、运行期完整性校验、看门狗阈值进行动态覆盖。
 - `ISystemProtectionStateStore` 会把系统切换到只读降级或紧急锁定模式。
 
 当前关键不足：
 
-- 现在已补上基线文件持久化与组件级比对，但仍然基于本机 WMI 采集，跨平台能力不足。
+- 现在已补上基线文件持久化与组件级比对，并增加跨平台回退检测器，但非 Windows 环境的采集精度仍弱于 WMI 实现。
 - 系统保护当前状态与模式切换历史已落库，但系统恢复后的自动处置审计仍建议继续补充更细粒度事件视图。
-- 文件完整性校验只在启动阶段执行，不覆盖运行时篡改。
-- 硬件检测仅实现了 Windows WMI，跨平台部署能力不足。
+- 运行期文件完整性校验已接入硬件保护行为和手工巡检接口，但目前仍按请求触发，不是独立后台巡检器。
 
 当前硬件完整性策略：
 
@@ -135,9 +135,12 @@
 - `POST /api/v1/licenses/activate`：提交许可证、签名载荷与签名结果完成激活。
 - `GET /api/v1/system/protection-mode`：查询当前保护模式。
 - `GET /api/v1/system/protection-history`：查询最近保护模式切换历史。
+- `GET /api/v1/system/hardware-protection-settings`：查询当前硬件保护动态设置。
+- `POST /api/v1/system/hardware-protection-settings`：更新当前硬件保护动态设置。
+- `GET /api/v1/system/file-integrity/status`：执行一次运行期文件完整性巡检并返回结果。
 - `POST /api/v1/system/emergency-lock|degrade-readonly|recovery-mode|rollback|normal-mode`：切换保护模式。
 
 页面入口已对齐：
 
 - `Licenses` 页面支持激活许可证、查询许可证、查看硬件状态、查看硬件指纹、查询硬件基线、重建硬件基线。
-- `Systems` 页面支持查询系统状态、查询保护模式、切换保护模式、查看保护模式历史、执行系统恢复。
+- `Systems` 页面支持查询系统状态、查询保护模式、切换保护模式、查看保护模式历史、执行系统恢复、加载/保存硬件保护设置、执行运行期文件完整性巡检。
