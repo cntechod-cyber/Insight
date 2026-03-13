@@ -17,11 +17,15 @@ public class CommandRequestTests
         var command = new ActivateLicenseCommand
         {
             LicenseKey = "LIC-1",
-            IdempotencyKey = "IDP-1"
+            IdempotencyKey = "IDP-1",
+            CertificatePayload = "{\"licenseKey\":\"LIC-1\"}",
+            CertificateSignature = "U0lHTg=="
         };
 
         command.LicenseKey.Should().Be("LIC-1");
         command.IdempotencyKey.Should().Be("IDP-1");
+        command.CertificatePayload.Should().Be("{\"licenseKey\":\"LIC-1\"}");
+        command.CertificateSignature.Should().Be("U0lHTg==");
         command.RequireAuthentication.Should().BeTrue();
         command.RequiredRoles.Should().Contain(new[] { "admin", "operator" });
         command.RateLimitKey.Should().Be("license-activate");

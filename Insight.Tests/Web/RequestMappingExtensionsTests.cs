@@ -15,13 +15,17 @@ public class RequestMappingExtensionsTests
         ActivateLicenseRequest request = new()
         {
             LicenseKey = "LIC-001",
-            IdempotencyKey = "idp-001"
+            IdempotencyKey = "idp-001",
+            CertificatePayload = "{\"licenseKey\":\"LIC-001\"}",
+            CertificateSignature = "U0lHTg=="
         };
 
         var command = request.ToCommand();
 
         command.LicenseKey.Should().Be("LIC-001");
         command.IdempotencyKey.Should().Be("idp-001");
+        command.CertificatePayload.Should().Be("{\"licenseKey\":\"LIC-001\"}");
+        command.CertificateSignature.Should().Be("U0lHTg==");
     }
 
     [Test]

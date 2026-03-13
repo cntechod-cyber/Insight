@@ -315,6 +315,23 @@ namespace Insight.Infrastructure.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("LicensedFeatures")
+                        .HasMaxLength(2048)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LicensedModules")
+                        .HasMaxLength(1024)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("MaxConcurrentSessions")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("MaxDailyRequests")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("MaxNodes")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("ServerHardwareFingerprint")
                         .HasMaxLength(128)
                         .HasColumnType("TEXT");
@@ -338,6 +355,58 @@ namespace Insight.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Licenses");
+                });
+
+            modelBuilder.Entity("Insight.Models.Entities.LicenseUsageQuota", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("LicenseId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PeriodSeconds")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("PeriodStartUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PermissionKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UsedCount")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LicenseId", "PermissionKey", "PeriodStartUtc", "PeriodSeconds")
+                        .IsUnique();
+
+                    b.ToTable("LicenseUsageQuotas");
                 });
 
             modelBuilder.Entity("Insight.Models.Entities.LoginChallenge", b =>

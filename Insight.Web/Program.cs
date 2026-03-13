@@ -192,6 +192,8 @@ builder.Services.AddHostedService<OperationalAlertingWorker>();
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthenticationBehavior<,>));
 // 授权行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
+// 许可证授权能力行为
+builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(LicenseEntitlementBehavior<,>));
 // 限流行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(RateLimitBehavior<,>));
 // 硬件保护行为

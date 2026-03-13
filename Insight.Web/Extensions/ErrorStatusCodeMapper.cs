@@ -27,6 +27,16 @@ public static class ErrorStatusCodeMapper
             "VALIDATION_FAILED" => 400,
             "BUSINESS_RULE_VIOLATION" => 409,
             "IDEMPOTENCY_IN_PROGRESS" => 409,
+            "LICENSE_ENTITLEMENT_NOT_FOUND" => 403,
+            "LICENSE_MODULE_NOT_LICENSED" => 403,
+            "LICENSE_FEATURE_NOT_LICENSED" => 403,
+            "LICENSE_MAX_NODES_EXCEEDED" => 409,
+            "LICENSE_MAX_CONCURRENT_SESSIONS_EXCEEDED" => 409,
+            "LICENSE_DAILY_QUOTA_EXCEEDED" => 429,
+            "SYSTEM_EMERGENCY_LOCKED" => 423,
+            "SYSTEM_READ_ONLY_DEGRADED" => 503,
+            "SYSTEM_RECOVERY_MODE" => 503,
+            "SYSTEM_ROLLBACK_MODE" => 503,
             "INTERNAL_ERROR" => 500,
             _ => 400
         };

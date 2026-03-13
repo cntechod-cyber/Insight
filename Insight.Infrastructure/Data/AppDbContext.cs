@@ -22,6 +22,11 @@ namespace Insight.Infrastructure.Data
         public DbSet<License> Licenses { get; set; } = null!;
 
         /// <summary>
+        /// 许可证配额使用记录集合。
+        /// </summary>
+        public DbSet<LicenseUsageQuota> LicenseUsageQuotas { get; set; } = null!;
+
+        /// <summary>
         /// 硬件画像集合。
         /// </summary>
         public DbSet<HardwareProfile> HardwareProfiles { get; set; } = null!;
@@ -103,8 +108,19 @@ namespace Insight.Infrastructure.Data
                 builder.Property(entity => entity.LicenseKey).IsRequired().HasMaxLength(128);
                 builder.HasIndex(entity => entity.LicenseKey).IsUnique();
                 builder.Property(entity => entity.ServerHardwareFingerprint).HasMaxLength(128);
+                builder.Property(entity => entity.LicensedModules).HasMaxLength(1024);
+                builder.Property(entity => entity.LicensedFeatures).HasMaxLength(2048);
                 builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
                 builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+            });
+
+            modelBuilder.Entity<LicenseUsageQuota>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.PermissionKey).IsRequired().HasMaxLength(128);
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.HasIndex(entity => new { entity.LicenseId, entity.PermissionKey, entity.PeriodStartUtc, entity.PeriodSeconds }).IsUnique();
             });
 
             modelBuilder.Entity<HardwareProfile>(builder =>

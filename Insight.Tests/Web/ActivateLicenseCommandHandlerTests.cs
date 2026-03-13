@@ -13,8 +13,12 @@ using Insight.Shared.Results.Interfaces;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using License = Insight.Models.Entities.License;
 
 namespace Insight.Tests.Web;
@@ -290,6 +294,172 @@ public class ActivateLicenseCommandHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         licenseQueryCache.Verify(x => x.MarkExistingAsync(It.IsAny<global::Insight.Application.Models.LicenseSummary>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task Should_ReturnFailedResult_When_CertificateLicenseKeyMismatch()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        Mock<IServerHardwareDetector> detector = new();
+        detector.Setup(x => x.CaptureHardwareStateAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ServerHardwareSnapshot { Fingerprint = "hw-cert-001" });
+        using RSA rsa = RSA.Create(2048);
+        string publicKeyPem = rsa.ExportRSAPublicKeyPem();
+        string certificatePayload = JsonSerializer.Serialize(new
+        {
+            licenseKey = "LIC-OTHER",
+            expiresAtUtc = DateTime.UtcNow.AddDays(5),
+            modules = "auth,permission",
+            features = "export",
+            maxNodes = 10
+        });
+        byte[] signatureBytes = rsa.SignData(Encoding.UTF8.GetBytes(certificatePayload), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        string certificateSignature = Convert.ToBase64String(signatureBytes);
+        var certificateOptions = Options.Create(new global::Insight.Infrastructure.Options.LicenseCertificateOptions
+        {
+            Enabled = true,
+            RequireSignedCertificate = true,
+            PublicKeyPem = publicKeyPem
+        });
+        var verifier = new global::Insight.Infrastructure.Services.Security.RsaLicenseCertificateVerifier(certificateOptions);
+        var handler = new ActivateLicenseCommandHandler(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            null,
+            detector.Object,
+            verifier,
+            certificateOptions);
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new ActivateLicenseCommand
+        {
+            LicenseKey = "LIC-CERT-MISMATCH",
+            IdempotencyKey = "lic-cert-mismatch",
+            CertificatePayload = certificatePayload,
+            CertificateSignature = certificateSignature
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("LICENSE_CERTIFICATE_KEY_MISMATCH");
+    }
+
+    [Test]
+    public async Task Should_ReturnFailedResult_When_MaxNodesExceeded()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await context.Licenses.AddAsync(new License
+        {
+            LicenseKey = "LIC-EXISTING-001",
+            Status = LicenseStatus.Active,
+            ServerHardwareFingerprint = "hw-existing",
+            ExpiresAt = DateTime.UtcNow.AddDays(5),
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        });
+        await context.SaveChangesAsync();
+        Mock<IServerHardwareDetector> detector = new();
+        detector.Setup(x => x.CaptureHardwareStateAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ServerHardwareSnapshot { Fingerprint = "hw-new-node" });
+        using RSA rsa = RSA.Create(2048);
+        string publicKeyPem = rsa.ExportRSAPublicKeyPem();
+        string certificatePayload = JsonSerializer.Serialize(new
+        {
+            licenseKey = "LIC-MAX-NODE",
+            expiresAtUtc = DateTime.UtcNow.AddDays(5),
+            modules = "users",
+            features = "users.read",
+            maxNodes = 1
+        });
+        byte[] signatureBytes = rsa.SignData(Encoding.UTF8.GetBytes(certificatePayload), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        string certificateSignature = Convert.ToBase64String(signatureBytes);
+        var certificateOptions = Options.Create(new global::Insight.Infrastructure.Options.LicenseCertificateOptions
+        {
+            Enabled = true,
+            RequireSignedCertificate = true,
+            PublicKeyPem = publicKeyPem
+        });
+        var verifier = new global::Insight.Infrastructure.Services.Security.RsaLicenseCertificateVerifier(certificateOptions);
+        var handler = new ActivateLicenseCommandHandler(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            null,
+            detector.Object,
+            verifier,
+            certificateOptions);
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new ActivateLicenseCommand
+        {
+            LicenseKey = "LIC-MAX-NODE",
+            IdempotencyKey = "lic-max-node",
+            CertificatePayload = certificatePayload,
+            CertificateSignature = certificateSignature
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("LICENSE_MAX_NODES_EXCEEDED");
+    }
+
+    [Test]
+    public async Task Should_ReturnFailedResult_When_MaxDailyRequestsInvalid()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        Mock<IServerHardwareDetector> detector = new();
+        detector.Setup(x => x.CaptureHardwareStateAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ServerHardwareSnapshot { Fingerprint = "hw-daily-001" });
+        using RSA rsa = RSA.Create(2048);
+        string publicKeyPem = rsa.ExportRSAPublicKeyPem();
+        string certificatePayload = JsonSerializer.Serialize(new
+        {
+            licenseKey = "LIC-DAILY-INVALID",
+            expiresAtUtc = DateTime.UtcNow.AddDays(5),
+            modules = "users",
+            features = "users.read",
+            maxDailyRequests = 0
+        });
+        byte[] signatureBytes = rsa.SignData(Encoding.UTF8.GetBytes(certificatePayload), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        string certificateSignature = Convert.ToBase64String(signatureBytes);
+        var certificateOptions = Options.Create(new global::Insight.Infrastructure.Options.LicenseCertificateOptions
+        {
+            Enabled = true,
+            RequireSignedCertificate = true,
+            PublicKeyPem = publicKeyPem
+        });
+        var verifier = new global::Insight.Infrastructure.Services.Security.RsaLicenseCertificateVerifier(certificateOptions);
+        var handler = new ActivateLicenseCommandHandler(
+            context,
+            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            null,
+            detector.Object,
+            verifier,
+            certificateOptions);
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new ActivateLicenseCommand
+        {
+            LicenseKey = "LIC-DAILY-INVALID",
+            IdempotencyKey = "lic-daily-invalid",
+            CertificatePayload = certificatePayload,
+            CertificateSignature = certificateSignature
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("LICENSE_MAX_DAILY_REQUESTS_INVALID");
     }
 
     private static async Task<IResult<LicenseActivationResult>> ExecuteWithTransactionAsync(AppDbContext context, ActivateLicenseCommandHandler handler, ActivateLicenseCommand command, CancellationToken cancellationToken)

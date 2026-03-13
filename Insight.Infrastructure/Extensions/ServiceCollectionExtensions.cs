@@ -46,6 +46,8 @@ public static class ServiceCollectionExtensions
         FeatureFlagSettings featureFlagSettings = new();
         configuration.GetSection("FeatureFlags").Bind(featureFlagSettings);
         services.AddSingleton(featureFlagSettings);
+        services.Configure<HardwareWatchdogOptions>(configuration.GetSection(HardwareWatchdogOptions.SectionName));
+        services.Configure<LicenseCertificateOptions>(configuration.GetSection(LicenseCertificateOptions.SectionName));
 
         // 注册缓存相关服务
         services.AddSingleton<MemoryCacheService>();
@@ -81,8 +83,11 @@ public static class ServiceCollectionExtensions
         // 注册事务、密钥及分布式锁相关服务
         services.AddScoped<ITransactionManager, TransactionManager>();
         services.AddScoped<IAdminKeyService, AdminKeyService>();
+        services.AddSingleton<ILicenseCertificateVerifier, RsaLicenseCertificateVerifier>();
+        services.AddScoped<ILicenseEntitlementGuard, LicenseEntitlementGuard>();
         services.AddScoped<IRolePermissionChecker, RolePermissionChecker>();
         services.AddScoped<IUserPermissionSessionVersionStore, UserPermissionSessionVersionStore>();
+        services.AddSingleton<ISystemProtectionStateStore, InMemorySystemProtectionStateStore>();
         services.AddSingleton<IRolePermissionSeedStatusStore, RolePermissionSeedStatusStore>();
         services.AddScoped<RolePermissionSeedInitializer>();
         services.AddScoped<UserIdentitySeedInitializer>();
@@ -112,6 +117,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<AuditOutboxProcessor>();
         services.AddHostedService<AuditOutboxWorker>();
         services.AddHostedService<AuditOutboxMessageDispatchWorker>();
+        services.AddHostedService<HardwareWatchdogWorker>();
 
         return services;
     }

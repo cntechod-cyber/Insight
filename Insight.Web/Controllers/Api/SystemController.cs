@@ -66,4 +66,64 @@ public class SystemController : ControllerBase
 
         return this.OkApiResponse(summary);
     }
+
+    [HttpGet("protection-mode")]
+    public async Task<IActionResult> GetProtectionModeAsync(CancellationToken cancellationToken)
+    {
+        SystemProtectionStateSnapshot? snapshot = await _queryBus.SendAsync<GetSystemProtectionStateQuery, SystemProtectionStateSnapshot>(
+            new GetSystemProtectionStateQuery(),
+            cancellationToken);
+        return this.OkApiResponse(snapshot);
+    }
+
+    [HttpPost("emergency-lock")]
+    public async Task<IActionResult> EmergencyLockAsync([FromBody] SystemProtectionModeRequest request, CancellationToken cancellationToken)
+    {
+        SetSystemProtectionModeCommand command = BuildProtectionModeCommand(request, SystemProtectionMode.EmergencyLocked);
+        object result = await _commandBus.SendAsync<SetSystemProtectionModeCommand, SystemProtectionModeResult>(command, cancellationToken);
+        return this.ToCommandActionResult<SystemProtectionModeResult>(result, "emergency lock failed");
+    }
+
+    [HttpPost("degrade-readonly")]
+    public async Task<IActionResult> DegradeReadOnlyAsync([FromBody] SystemProtectionModeRequest request, CancellationToken cancellationToken)
+    {
+        SetSystemProtectionModeCommand command = BuildProtectionModeCommand(request, SystemProtectionMode.ReadOnlyDegraded);
+        object result = await _commandBus.SendAsync<SetSystemProtectionModeCommand, SystemProtectionModeResult>(command, cancellationToken);
+        return this.ToCommandActionResult<SystemProtectionModeResult>(result, "degrade readonly failed");
+    }
+
+    [HttpPost("recovery-mode")]
+    public async Task<IActionResult> RecoveryModeAsync([FromBody] SystemProtectionModeRequest request, CancellationToken cancellationToken)
+    {
+        SetSystemProtectionModeCommand command = BuildProtectionModeCommand(request, SystemProtectionMode.Recovery);
+        object result = await _commandBus.SendAsync<SetSystemProtectionModeCommand, SystemProtectionModeResult>(command, cancellationToken);
+        return this.ToCommandActionResult<SystemProtectionModeResult>(result, "recovery mode failed");
+    }
+
+    [HttpPost("rollback")]
+    public async Task<IActionResult> RollbackAsync([FromBody] SystemProtectionModeRequest request, CancellationToken cancellationToken)
+    {
+        SetSystemProtectionModeCommand command = BuildProtectionModeCommand(request, SystemProtectionMode.Rollback);
+        object result = await _commandBus.SendAsync<SetSystemProtectionModeCommand, SystemProtectionModeResult>(command, cancellationToken);
+        return this.ToCommandActionResult<SystemProtectionModeResult>(result, "rollback failed");
+    }
+
+    [HttpPost("normal-mode")]
+    public async Task<IActionResult> NormalModeAsync([FromBody] SystemProtectionModeRequest request, CancellationToken cancellationToken)
+    {
+        SetSystemProtectionModeCommand command = BuildProtectionModeCommand(request, SystemProtectionMode.Normal);
+        object result = await _commandBus.SendAsync<SetSystemProtectionModeCommand, SystemProtectionModeResult>(command, cancellationToken);
+        return this.ToCommandActionResult<SystemProtectionModeResult>(result, "normal mode failed");
+    }
+
+    private static SetSystemProtectionModeCommand BuildProtectionModeCommand(SystemProtectionModeRequest request, SystemProtectionMode mode)
+    {
+        SetSystemProtectionModeCommand baseCommand = request.ToCommand();
+        return new SetSystemProtectionModeCommand
+        {
+            Mode = mode,
+            Reason = baseCommand.Reason,
+            ChangedBy = baseCommand.ChangedBy
+        };
+    }
 }

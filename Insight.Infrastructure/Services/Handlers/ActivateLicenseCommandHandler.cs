@@ -4,6 +4,7 @@ using Insight.Application.Models;
 using Insight.Application.Validation;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Interfaces;
+using Insight.Infrastructure.Options;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Insight.Shared.Repositories.Interfaces;
@@ -13,6 +14,7 @@ using Insight.Shared.Time.Implementations;
 using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
@@ -35,8 +37,26 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
     /// 授权查询缓存服务。
     /// </summary>
     private readonly ILicenseQueryCache? _licenseQueryCache;
+
+    /// <summary>
+    /// 时间提供者。
+    /// </summary>
     private readonly ITimeProvider _timeProvider;
+
+    /// <summary>
+    /// 服务器硬件检测器。
+    /// </summary>
     private readonly IServerHardwareDetector? _hardwareDetector;
+
+    /// <summary>
+    /// 许可证证书验签服务。
+    /// </summary>
+    private readonly ILicenseCertificateVerifier? _licenseCertificateVerifier;
+
+    /// <summary>
+    /// 许可证证书配置项。
+    /// </summary>
+    private readonly LicenseCertificateOptions _certificateOptions;
 
     /// <summary>
     /// 初始化授权激活命令处理器实例。
@@ -44,17 +64,25 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
     /// <param name="dbContext">应用数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="licenseQueryCache">授权查询缓存服务。</param>
+    /// <param name="hardwareDetector">服务器硬件检测器。</param>
+    /// <param name="licenseCertificateVerifier">许可证证书验签服务。</param>
+    /// <param name="certificateOptions">许可证证书配置项。</param>
+    /// <param name="timeProvider">时间提供者。</param>
     public ActivateLicenseCommandHandler(
         AppDbContext dbContext,
         IUnitOfWork unitOfWork,
         ILicenseQueryCache? licenseQueryCache = null,
         IServerHardwareDetector? hardwareDetector = null,
+        ILicenseCertificateVerifier? licenseCertificateVerifier = null,
+        IOptions<LicenseCertificateOptions>? certificateOptions = null,
         ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _licenseRepository = (unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork))).GetRepository<License, int>();
         _licenseQueryCache = licenseQueryCache;
         _hardwareDetector = hardwareDetector;
+        _licenseCertificateVerifier = licenseCertificateVerifier;
+        _certificateOptions = certificateOptions?.Value ?? new LicenseCertificateOptions();
         _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
@@ -91,6 +119,78 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
         }
 
         DateTime utcNow = _timeProvider.UtcNow;
+        DateTime? certificateExpiresAtUtc = null;
+        LicenseCertificateClaims? certificateClaims = null;
+        bool hasCertificatePayload = !string.IsNullOrWhiteSpace(command.CertificatePayload);
+        bool hasCertificateSignature = !string.IsNullOrWhiteSpace(command.CertificateSignature);
+        if (_certificateOptions.RequireSignedCertificate && (!hasCertificatePayload || !hasCertificateSignature))
+        {
+            return Result<LicenseActivationResult>.Fail("激活需要提供授权证书与签名。", "LICENSE_CERTIFICATE_REQUIRED");
+        }
+
+        if (hasCertificatePayload || hasCertificateSignature)
+        {
+            if (_licenseCertificateVerifier == null)
+            {
+                return Result<LicenseActivationResult>.Fail("授权证书验签服务不可用。", "LICENSE_CERTIFICATE_VERIFIER_UNAVAILABLE");
+            }
+
+            LicenseCertificateValidationResult certificateValidationResult = _licenseCertificateVerifier.Verify(
+                command.CertificatePayload ?? string.Empty,
+                command.CertificateSignature ?? string.Empty);
+            if (!certificateValidationResult.IsValid)
+            {
+                return Result<LicenseActivationResult>.Fail(
+                    certificateValidationResult.ErrorMessage ?? "授权证书验签失败。",
+                    certificateValidationResult.ErrorCode ?? "LICENSE_CERTIFICATE_INVALID");
+            }
+
+            LicenseCertificateClaims claims = certificateValidationResult.Claims!;
+            if (!string.Equals(claims.LicenseKey, normalizedLicenseKey, StringComparison.Ordinal))
+            {
+                return Result<LicenseActivationResult>.Fail("授权证书与激活的 LicenseKey 不一致。", "LICENSE_CERTIFICATE_KEY_MISMATCH");
+            }
+
+            if (claims.ExpiresAtUtc <= utcNow)
+            {
+                return Result<LicenseActivationResult>.Fail("授权证书已过期。", "LICENSE_CERTIFICATE_EXPIRED");
+            }
+
+            certificateExpiresAtUtc = claims.ExpiresAtUtc;
+            certificateClaims = claims;
+        }
+
+        if (certificateClaims?.MaxNodes is int maxNodes)
+        {
+            if (maxNodes <= 0)
+            {
+                return Result<LicenseActivationResult>.Fail("授权证书中的最大节点数无效。", "LICENSE_MAX_NODES_INVALID");
+            }
+
+            string[] activeFingerprints = await _dbContext.Licenses
+                .AsNoTracking()
+                .Where(x => x.Status == LicenseStatus.Active &&
+                            x.ExpiresAt > utcNow &&
+                            !string.IsNullOrWhiteSpace(x.ServerHardwareFingerprint))
+                .Select(x => x.ServerHardwareFingerprint!)
+                .Distinct()
+                .ToArrayAsync(cancellationToken);
+            bool serverAlreadyActivated = activeFingerprints.Any(x => string.Equals(x, serverFingerprint, StringComparison.Ordinal));
+            if (!serverAlreadyActivated && activeFingerprints.Length >= maxNodes)
+            {
+                return Result<LicenseActivationResult>.Fail("已超过许可证允许的最大节点数。", "LICENSE_MAX_NODES_EXCEEDED");
+            }
+        }
+
+        if (certificateClaims?.MaxDailyRequests is int maxDailyRequests && maxDailyRequests <= 0)
+        {
+            return Result<LicenseActivationResult>.Fail("授权证书中的每日请求配额无效。", "LICENSE_MAX_DAILY_REQUESTS_INVALID");
+        }
+
+        if (certificateClaims?.MaxConcurrentSessions is int maxConcurrentSessions && maxConcurrentSessions <= 0)
+        {
+            return Result<LicenseActivationResult>.Fail("授权证书中的并发会话配额无效。", "LICENSE_MAX_CONCURRENT_SESSIONS_INVALID");
+        }
 
         License? license = await _dbContext.Licenses.FirstOrDefaultAsync(
             x => x.LicenseKey == normalizedLicenseKey,
@@ -104,8 +204,13 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
                 ServerHardwareFingerprint = serverFingerprint,
                 ActivatedAt = utcNow,
                 ServerHardwareVerifiedAt = utcNow,
-                ExpiresAt = utcNow.AddDays(30),
+                ExpiresAt = certificateExpiresAtUtc ?? utcNow.AddDays(30),
                 Status = LicenseStatus.Active,
+                LicensedModules = certificateClaims?.Modules,
+                LicensedFeatures = certificateClaims?.Features,
+                MaxNodes = certificateClaims?.MaxNodes,
+                MaxDailyRequests = certificateClaims?.MaxDailyRequests,
+                MaxConcurrentSessions = certificateClaims?.MaxConcurrentSessions,
                 CreatedAt = utcNow,
                 CreatedBy = "system"
             };
@@ -130,8 +235,16 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
             license.ServerHardwareFingerprint = serverFingerprint;
             license.ActivatedAt = utcNow;
             license.ServerHardwareVerifiedAt = utcNow;
-            license.ExpiresAt = utcNow.AddDays(30);
+            license.ExpiresAt = certificateExpiresAtUtc ?? utcNow.AddDays(30);
             license.Status = LicenseStatus.Active;
+            if (certificateClaims != null)
+            {
+                license.LicensedModules = certificateClaims.Modules;
+                license.LicensedFeatures = certificateClaims.Features;
+                license.MaxNodes = certificateClaims.MaxNodes;
+                license.MaxDailyRequests = certificateClaims.MaxDailyRequests;
+                license.MaxConcurrentSessions = certificateClaims.MaxConcurrentSessions;
+            }
             license.UpdatedAt = utcNow;
             license.UpdatedBy = "system";
             await _licenseRepository.UpdateAsync(license, cancellationToken);

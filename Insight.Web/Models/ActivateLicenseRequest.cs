@@ -14,4 +14,14 @@ public sealed class ActivateLicenseRequest
     /// 幂等键。
     /// </summary>
     public string IdempotencyKey { get; init; } = string.Empty;
+
+    /// <summary>
+    /// 许可证证书载荷。
+    /// </summary>
+    public string? CertificatePayload { get; init; }
+
+    /// <summary>
+    /// 许可证证书签名。
+    /// </summary>
+    public string? CertificateSignature { get; init; }
 }

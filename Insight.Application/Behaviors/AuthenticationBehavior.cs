@@ -93,3 +93,4 @@ public class AuthenticationBehavior<TRequest, TResponse> : IPipelineBehavior<TRe
         return await next();
     }
 }
+

@@ -73,4 +73,68 @@ public class SystemControllerTests
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-system-status");
     }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_ProtectionModeQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetSystemProtectionStateQuery, SystemProtectionStateSnapshot>(
+                It.IsAny<GetSystemProtectionStateQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SystemProtectionStateSnapshot(
+                SystemProtectionMode.ReadOnlyDegraded,
+                "watchdog heartbeat missing",
+                DateTime.UtcNow));
+
+        var controller = new SystemController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-system-protection" }
+            }
+        };
+
+        var result = await controller.GetProtectionModeAsync(CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-system-protection");
+    }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_EmergencyLockRequested()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<SetSystemProtectionModeCommand, SystemProtectionModeResult>(
+                It.IsAny<SetSystemProtectionModeCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<SystemProtectionModeResult>.Success(
+                new SystemProtectionModeResult(
+                    SystemProtectionMode.EmergencyLocked,
+                    "intrusion detected",
+                    DateTime.UtcNow,
+                    "admin")));
+
+        var controller = new SystemController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-system-lock" }
+            }
+        };
+
+        var result = await controller.EmergencyLockAsync(new SystemProtectionModeRequest
+        {
+            Reason = "intrusion detected",
+            ChangedBy = "admin"
+        }, CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-system-lock");
+    }
 }

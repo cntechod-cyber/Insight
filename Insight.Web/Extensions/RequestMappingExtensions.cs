@@ -26,7 +26,9 @@ public static class RequestMappingExtensions
         return new ActivateLicenseCommand
         {
             LicenseKey = request.LicenseKey,
-            IdempotencyKey = request.IdempotencyKey
+            IdempotencyKey = request.IdempotencyKey,
+            CertificatePayload = request.CertificatePayload,
+            CertificateSignature = request.CertificateSignature
         };
     }
 
@@ -59,6 +61,16 @@ public static class RequestMappingExtensions
             AdminKey = request.AdminKey,
             RecoveryToken = request.RecoveryToken,
             IdempotencyKey = request.IdempotencyKey
+        };
+    }
+
+    public static SetSystemProtectionModeCommand ToCommand(this SystemProtectionModeRequest request)
+    {
+        return new SetSystemProtectionModeCommand
+        {
+            Mode = request.Mode,
+            Reason = request.Reason,
+            ChangedBy = request.ChangedBy
         };
     }
 

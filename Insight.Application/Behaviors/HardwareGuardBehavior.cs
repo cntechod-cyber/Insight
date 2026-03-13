@@ -1,5 +1,7 @@
 using Insight.Application.Interfaces;
+using Insight.Application.Commands;
 using Insight.Application.Models;
+using Insight.Application.Queries;
 using Insight.Application.Validation;
 using Microsoft.Extensions.Logging;
 
@@ -25,16 +27,24 @@ public class HardwareGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
     private readonly IServerHardwareDetector? _hardwareDetector;
 
     /// <summary>
+    /// 系统保护状态存储接口，用于读取与更新保护模式。
+    /// </summary>
+    private readonly ISystemProtectionStateStore? _systemProtectionStateStore;
+
+    /// <summary>
     /// 初始化硬件保护行为实例。
     /// </summary>
     /// <param name="logger">日志记录器</param>
     /// <param name="hardwareDetector">服务器硬件检测提供者（可选）</param>
+    /// <param name="systemProtectionStateStore">系统保护状态存储接口（可选）</param>
     public HardwareGuardBehavior(
         ILogger<HardwareGuardBehavior<TRequest, TResponse>> logger,
-        IServerHardwareDetector? hardwareDetector = null)
+        IServerHardwareDetector? hardwareDetector = null,
+        ISystemProtectionStateStore? systemProtectionStateStore = null)
     {
         _logger = logger;
         _hardwareDetector = hardwareDetector;
+        _systemProtectionStateStore = systemProtectionStateStore;
     }
 
     /// <summary>
@@ -47,6 +57,7 @@ public class HardwareGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
     public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
         _logger.LogDebug("HardwareGuardBehavior running for {RequestType}", typeof(TRequest).Name);
+        EnsureRequestAllowedByProtectionMode(request);
 
         // 如果是需要硬件验证的请求，检查服务器硬件状态
         if (request is IHardwareGuardedRequest hardwareGuardedRequest && hardwareGuardedRequest.RequireHardwareValidation)
@@ -75,6 +86,10 @@ public class HardwareGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
             // 检查服务器硬件是否被破坏或入侵
             if (verifyResult.Status == HardwareStatusEnum.Compromised)
             {
+                _systemProtectionStateStore?.SetMode(
+                    SystemProtectionMode.ReadOnlyDegraded,
+                    verifyResult.AnomalyReason ?? "hardware compromised",
+                    DateTime.UtcNow);
                 _logger.LogWarning(
                     "服务器硬件状态异常！{Reason} 变化部件: {Components}",
                     verifyResult.AnomalyReason,
@@ -88,6 +103,10 @@ public class HardwareGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
 
             if (verifyResult.Status == HardwareStatusEnum.Critical)
             {
+                _systemProtectionStateStore?.SetMode(
+                    SystemProtectionMode.EmergencyLocked,
+                    verifyResult.AnomalyReason ?? "hardware critical",
+                    DateTime.UtcNow);
                 _logger.LogError(
                     "服务器硬件处于危险状态！{Reason}",
                     verifyResult.AnomalyReason);
@@ -105,11 +124,62 @@ public class HardwareGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
         }
         catch (Exception ex)
         {
+            _systemProtectionStateStore?.SetMode(
+                SystemProtectionMode.ReadOnlyDegraded,
+                "hardware verification failed",
+                DateTime.UtcNow);
             _logger.LogError(ex, "验证服务器硬件状态时发生错误");
             // 硬件检测失败时，为了安全起见，也应该拒绝请求
             throw new Exceptions.ApplicationException(
                 "无法验证服务器硬件状态。请稍后重试。",
                 "SERVER_HARDWARE_VERIFICATION_FAILED");
+        }
+    }
+
+    private void EnsureRequestAllowedByProtectionMode(TRequest request)
+    {
+        if (_systemProtectionStateStore == null)
+        {
+            return;
+        }
+
+        SystemProtectionStateSnapshot current = _systemProtectionStateStore.GetCurrent();
+        if (current.Mode == SystemProtectionMode.Normal)
+        {
+            return;
+        }
+
+        if (request is GetSystemProtectionStateQuery or SetSystemProtectionModeCommand or RecoverSystemCommand)
+        {
+            return;
+        }
+
+        if (current.Mode == SystemProtectionMode.EmergencyLocked)
+        {
+            throw new Exceptions.ApplicationException(
+                $"系统处于紧急锁定状态，当前请求已拒绝。原因：{current.Reason}",
+                "SYSTEM_EMERGENCY_LOCKED");
+        }
+
+        if (current.Mode == SystemProtectionMode.ReadOnlyDegraded && request is BaseCommand)
+        {
+            throw new Exceptions.ApplicationException(
+                $"系统处于只读降级状态，写操作已禁用。原因：{current.Reason}",
+                "SYSTEM_READ_ONLY_DEGRADED");
+        }
+
+        if (current.Mode == SystemProtectionMode.Recovery && request is BaseCommand)
+        {
+            throw new Exceptions.ApplicationException(
+                $"系统处于恢复模式，仅允许恢复相关操作。原因：{current.Reason}",
+                "SYSTEM_RECOVERY_MODE");
+        }
+
+        if (current.Mode == SystemProtectionMode.Rollback && request is BaseCommand)
+        {
+            throw new Exceptions.ApplicationException(
+                $"系统处于回滚状态，写操作已禁用。原因：{current.Reason}",
+                "SYSTEM_ROLLBACK_MODE");
         }
     }
 }

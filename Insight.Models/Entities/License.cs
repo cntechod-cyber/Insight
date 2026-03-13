@@ -38,4 +38,29 @@ public class License : BaseEntity
     /// 用于检测服务器硬件是否被破坏或入侵。
     /// </summary>
     public DateTime? ServerHardwareVerifiedAt { get; set; }
+
+    /// <summary>
+    /// 许可证授权的模块集合（逗号分隔），为空表示不限制模块。
+    /// </summary>
+    public string? LicensedModules { get; set; }
+
+    /// <summary>
+    /// 许可证授权的功能集合（逗号分隔），为空表示不限制功能。
+    /// </summary>
+    public string? LicensedFeatures { get; set; }
+
+    /// <summary>
+    /// 许可证允许的最大节点数，空值表示不限制节点。
+    /// </summary>
+    public int? MaxNodes { get; set; }
+
+    /// <summary>
+    /// 每日最大请求数限制，空值表示不限制。
+    /// </summary>
+    public int? MaxDailyRequests { get; set; }
+
+    /// <summary>
+    /// 最大并发会话数限制，空值表示不限制。
+    /// </summary>
+    public int? MaxConcurrentSessions { get; set; }
 }
