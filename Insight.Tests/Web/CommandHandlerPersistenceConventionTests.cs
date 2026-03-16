@@ -11,7 +11,7 @@ public class CommandHandlerPersistenceConventionTests
     public void Should_NotUse_DirectDbContextWriteApis_InCommandHandlers()
     {
         string handlersPath = GetHandlersPath();
-        string[] files = Directory.GetFiles(handlersPath, "*CommandHandler.cs", SearchOption.TopDirectoryOnly);
+        string[] files = Directory.GetFiles(handlersPath, "*CommandHandler.cs", SearchOption.AllDirectories);
         Regex[] forbiddenPatterns =
         {
             new("_dbContext\\.[A-Za-z0-9_]+\\.AddAsync\\(", RegexOptions.Compiled),
@@ -42,7 +42,7 @@ public class CommandHandlerPersistenceConventionTests
     public void Should_UseUnitOfWorkDependency_InCommandHandlers()
     {
         string handlersPath = GetHandlersPath();
-        string[] files = Directory.GetFiles(handlersPath, "*CommandHandler.cs", SearchOption.TopDirectoryOnly);
+        string[] files = Directory.GetFiles(handlersPath, "*CommandHandler.cs", SearchOption.AllDirectories);
 
         List<string> violations = new();
         foreach (string file in files)
@@ -124,27 +124,23 @@ public class CommandHandlerPersistenceConventionTests
 
     private static string GetHandlersPath()
     {
-        return Path.GetFullPath(Path.Combine(
-            TestContext.CurrentContext.TestDirectory,
-            ".",
-            ".",
-            ".",
-            ".",
-            "Insight.Infrastructure",
-            "Services",
-            "Handlers"));
+        return Path.Combine(GetInfrastructureProjectPath(), "Modules");
     }
 
     private static string GetServicesPath()
     {
+        return GetInfrastructureProjectPath();
+    }
+
+    private static string GetInfrastructureProjectPath()
+    {
         return Path.GetFullPath(Path.Combine(
             TestContext.CurrentContext.TestDirectory,
-            ".",
-            ".",
-            ".",
-            ".",
-            "Insight.Infrastructure",
-            "Services"));
+            "..",
+            "..",
+            "..",
+            "..",
+            "Insight.Infrastructure"));
     }
 }
 

@@ -31,7 +31,7 @@ public class RevokeRolePermissionCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var sessionStore = new Mock<Insight.Application.Core.Interfaces.IUserPermissionSessionVersionStore>();
+        var sessionStore = new Mock<IUserPermissionSessionVersionStore>();
         sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("ver-001");
         var handler = new RevokeRolePermissionCommandHandler(

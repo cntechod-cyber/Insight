@@ -2,7 +2,7 @@
 using FluentAssertions;
 using NUnit.Framework;
 using Insight.Application.Modules.Auth.Options;
-using Insight.Infrastructure.Modules.SystemManagement.Services;
+using Insight.Infrastructure.Modules.Auth.Services;
 
 namespace Insight.Tests.Infrastructure;
 

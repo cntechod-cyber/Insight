@@ -232,17 +232,35 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
     var rolePermissionSeedInitializer = scope.ServiceProvider.GetRequiredService<RolePermissionSeedInitializer>();
     var userIdentitySeedInitializer = scope.ServiceProvider.GetRequiredService<UserIdentitySeedInitializer>();
     var rolePermissionSeedStatusStore = scope.ServiceProvider.GetRequiredService<IRolePermissionSeedStatusStore>();
+    bool skipDataSeedOnStartup = builder.Configuration.GetValue<bool>("Startup:SkipDataSeedOnStartup");
     startupSecurityConfigurationValidator.Validate();
     string[] pendingMigrations = Array.Empty<string>();
     bool applyMigrationsOnStartup = builder.Configuration.GetValue<bool>("Startup:ApplyMigrationsOnStartup");
     bool failOnPendingMigrations = builder.Configuration.GetValue<bool>("Startup:FailOnPendingMigrations");
+    string[] definedMigrations = dbContext.Database.GetMigrations().ToArray();
     if (applyMigrationsOnStartup)
     {
-        dbContext.Database.Migrate();
+        if (definedMigrations.Any())
+        {
+            dbContext.Database.Migrate();
+        }
+        else
+        {
+            await dbContext.Database.EnsureCreatedAsync();
+        }
     }
     else
     {
-        pendingMigrations = (await dbContext.Database.GetPendingMigrationsAsync()).ToArray();
+        if (definedMigrations.Any())
+        {
+            pendingMigrations = (await dbContext.Database.GetPendingMigrationsAsync()).ToArray();
+        }
+        else
+        {
+            await dbContext.Database.EnsureCreatedAsync();
+            pendingMigrations = Array.Empty<string>();
+        }
+
         if (pendingMigrations.Any())
         {
             string pendingMigrationMessage = string.Join(", ", pendingMigrations);
@@ -254,7 +272,11 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
         }
     }
 
-    if (!pendingMigrations.Any())
+    if (skipDataSeedOnStartup)
+    {
+        rolePermissionSeedStatusStore.Report("skipped", 0, "startup_skip_data_seed", 0);
+    }
+    else if (!pendingMigrations.Any())
     {
         await rolePermissionSeedInitializer.SeedAsync();
         await userIdentitySeedInitializer.SeedAsync();

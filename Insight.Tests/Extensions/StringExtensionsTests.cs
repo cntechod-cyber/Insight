@@ -135,7 +135,7 @@ public class StringExtensionsTests
     /// 测试截断字符串应返回正确结果。
     /// 预期：超过最大长度时添加省略号，否则保持原样。
     /// </summary>
-    [TestCase("Hello World", 5, "He.")]
+    [TestCase("Hello World", 5, "He...")]
     [TestCase("Hello", 10, "Hello")]
     [TestCase("Hello", 5, "Hello")]
     public void Truncate_ShouldReturnCorrectResult(string input, int maxLength, string expected)

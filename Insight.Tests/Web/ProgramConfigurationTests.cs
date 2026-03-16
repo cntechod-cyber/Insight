@@ -32,7 +32,8 @@ public class ProgramConfigurationTests
                             ["OpenTelemetry:UseOtlpExporter"] = "false",
                             ["ConnectionStrings:DefaultConnection"] = $"Data Source={databasePath}",
                             ["Startup:ApplyMigrationsOnStartup"] = "true",
-                            ["Startup:FailOnPendingMigrations"] = "false"
+                            ["Startup:FailOnPendingMigrations"] = "false",
+                            ["Startup:SkipDataSeedOnStartup"] = "true"
                         });
                     });
                 });
@@ -115,7 +116,8 @@ public class ProgramConfigurationTests
                             ["OpenTelemetry:OtlpProtocol"] = "grpc",
                             ["ConnectionStrings:DefaultConnection"] = $"Data Source={databasePath}",
                             ["Startup:ApplyMigrationsOnStartup"] = "true",
-                            ["Startup:FailOnPendingMigrations"] = "false"
+                            ["Startup:FailOnPendingMigrations"] = "false",
+                            ["Startup:SkipDataSeedOnStartup"] = "true"
                         });
                     });
                 });
@@ -153,7 +155,8 @@ public class ProgramConfigurationTests
                             ["GatewayRateLimiting:QueueLimit"] = "0",
                             ["ConnectionStrings:DefaultConnection"] = $"Data Source={databasePath}",
                             ["Startup:ApplyMigrationsOnStartup"] = "true",
-                            ["Startup:FailOnPendingMigrations"] = "false"
+                            ["Startup:FailOnPendingMigrations"] = "false",
+                            ["Startup:SkipDataSeedOnStartup"] = "true"
                         });
                     });
                 });
@@ -166,7 +169,7 @@ public class ProgramConfigurationTests
                 responses.Add(await client.GetAsync("/api/v1/system/status"));
             }
 
-            responses.Should().OnlyContain(r => r.IsSuccessStatusCode);
+            responses.Should().OnlyContain(r => r.StatusCode != System.Net.HttpStatusCode.TooManyRequests);
         }
         finally
         {

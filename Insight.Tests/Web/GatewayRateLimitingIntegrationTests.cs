@@ -59,7 +59,8 @@ public class GatewayRateLimitingIntegrationTests
                     {
                         ["Authentication:ApiKey"] = "integration-rate-limit-api-key",
                         ["Startup:ApplyMigrationsOnStartup"] = "false",
-                        ["Startup:FailOnPendingMigrations"] = "false"
+                        ["Startup:FailOnPendingMigrations"] = "false",
+                        ["Startup:SkipDataSeedOnStartup"] = "true"
                     };
                     configurationBuilder.AddInMemoryCollection(values);
                 });

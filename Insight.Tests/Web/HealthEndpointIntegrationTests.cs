@@ -37,7 +37,8 @@ public class HealthEndpointIntegrationTests
                     {
                         ["Authentication:ApiKey"] = string.Empty,
                         ["Startup:ApplyMigrationsOnStartup"] = "false",
-                        ["Startup:FailOnPendingMigrations"] = "false"
+                        ["Startup:FailOnPendingMigrations"] = "false",
+                        ["Startup:SkipDataSeedOnStartup"] = "true"
                     };
                     configurationBuilder.AddInMemoryCollection(values);
                 });
@@ -60,7 +61,8 @@ public class HealthEndpointIntegrationTests
                     {
                         ["Authentication:ApiKey"] = "integration-test-api-key",
                         ["Startup:ApplyMigrationsOnStartup"] = "false",
-                        ["Startup:FailOnPendingMigrations"] = "false"
+                        ["Startup:FailOnPendingMigrations"] = "false",
+                        ["Startup:SkipDataSeedOnStartup"] = "true"
                     };
                     configurationBuilder.AddInMemoryCollection(values);
                 });

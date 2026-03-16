@@ -34,7 +34,7 @@ public class UnassignUserRoleCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var sessionStore = new Mock<Insight.Application.Core.Interfaces.IUserPermissionSessionVersionStore>();
+        var sessionStore = new Mock<IUserPermissionSessionVersionStore>();
         sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("ver-001");
         var handler = new UnassignUserRoleCommandHandler(
@@ -73,7 +73,7 @@ public class UnassignUserRoleCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var sessionStore = new Mock<Insight.Application.Core.Interfaces.IUserPermissionSessionVersionStore>();
+        var sessionStore = new Mock<IUserPermissionSessionVersionStore>();
         sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("ver-001");
         var handler = new UnassignUserRoleCommandHandler(
@@ -131,7 +131,7 @@ public class UnassignUserRoleCommandHandlerTests
                 CreatedBy = "test"
             });
         await context.SaveChangesAsync();
-        var sessionStore = new Mock<Insight.Application.Core.Interfaces.IUserPermissionSessionVersionStore>();
+        var sessionStore = new Mock<IUserPermissionSessionVersionStore>();
         sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("ver-001");
         var accessor = new CoreFlowRequestContextAccessor("u-admin", new[] { "dept-admin" }, "trace-4", true);
@@ -161,7 +161,7 @@ public class UnassignUserRoleCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
-        var sessionStore = new Mock<Insight.Application.Core.Interfaces.IUserPermissionSessionVersionStore>();
+        var sessionStore = new Mock<IUserPermissionSessionVersionStore>();
         sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("ver-001");
         var handler = new UnassignUserRoleCommandHandler(
@@ -196,7 +196,7 @@ public class UnassignUserRoleCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
-        var sessionStore = new Mock<Insight.Application.Core.Interfaces.IUserPermissionSessionVersionStore>();
+        var sessionStore = new Mock<IUserPermissionSessionVersionStore>();
         sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("ver-001");
         var handler = new UnassignUserRoleCommandHandler(
@@ -234,7 +234,7 @@ public class UnassignUserRoleCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var sessionStore = new Mock<Insight.Application.Core.Interfaces.IUserPermissionSessionVersionStore>();
+        var sessionStore = new Mock<IUserPermissionSessionVersionStore>();
         sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("ver-001");
         var handler = new UnassignUserRoleCommandHandler(
@@ -292,7 +292,7 @@ public class UnassignUserRoleCommandHandlerTests
                 CreatedBy = "test"
             });
         await context.SaveChangesAsync();
-        var sessionStore = new Mock<Insight.Application.Core.Interfaces.IUserPermissionSessionVersionStore>();
+        var sessionStore = new Mock<IUserPermissionSessionVersionStore>();
         sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("ver-001");
         var accessor = new CoreFlowRequestContextAccessor("u-self", new[] { "self-admin" }, "trace-self-unassign", true);
