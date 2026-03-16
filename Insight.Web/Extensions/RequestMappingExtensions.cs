@@ -27,6 +27,7 @@ public static class RequestMappingExtensions
         {
             LicenseKey = request.LicenseKey,
             IdempotencyKey = request.IdempotencyKey,
+            LicenseToken = request.LicenseToken,
             CertificatePayload = request.CertificatePayload,
             CertificateSignature = request.CertificateSignature
         };

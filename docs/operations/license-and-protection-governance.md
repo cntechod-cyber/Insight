@@ -10,14 +10,15 @@
 
 如果后续还有其它平台级基础模块，也应加入 `LicenseEntitlement:ExemptPermissionPrefixes` 或 `LicenseEntitlement:ExemptPermissions`，而不是把它们混进业务许可证范围。
 
-## 2. 公钥放置位置与许可证生成
+## 2. 公钥放置位置、加密令牌与许可证生成
 
 公钥只用于验签，允许随系统部署，但不建议直接硬编码到仓库配置。当前推荐顺序如下：
 
 1. 在离线签发环境生成 RSA 密钥对，私钥只保留在签发端。
 2. 将公钥以 PEM 文件形式部署到服务器本地安全目录。
 3. 通过 `LicenseCertificate:PublicKeyPemFilePath` 配置该 PEM 文件路径。
-4. 激活时提交 `CertificatePayload` 与 `CertificateSignature`，服务端只验签，不保存私钥。
+4. 开发商签发服务使用业务系统的许可证解密公钥，把签名包封装成加密 `LicenseToken`。
+5. 业务系统使用本地安全目录中的许可证解密私钥解开令牌，再执行证书验签，不保存签发私钥。
 
 典型签发载荷至少应包含：
 
@@ -43,12 +44,20 @@
 
 可直接用于激活接口。
 
+当前推荐的在线链路如下：
+
+1. 开发商签发服务使用签发私钥生成 `certificatePayload` 与 `certificateSignature`。
+2. 签发服务再使用业务系统的许可证解密公钥，把签名包封装为加密 `LicenseToken`。
+3. 业务系统通过 `LicenseTokenProtection:PrivateKeyPemFilePath` 读取本地私钥解开令牌。
+4. 解密后的签名包交给 `LicenseCertificate` 公钥验签逻辑校验完整性与来源。
+
 需要明确区分两个概念：
 
 - `licenseKey`：许可证编号，也就是页面里常写的“授权码”。它只是许可证标识，不是完整许可证文件。
-- `signed-license.json`：真正用于导入的许可证签名包，至少包含 `certificatePayload` 与 `certificateSignature`。
+- `signed-license.json`：历史兼容格式的签名包，至少包含 `certificatePayload` 与 `certificateSignature`。
+- `LicenseToken`：当前推荐的正式许可证载体，是对签名包进行再次加密后的令牌，浏览器端不能直接读出内容。
 
-也就是说，当前业务许可证激活本质上是“导入已签名许可证包并完成验签激活”，不是只录入一个字符串。
+也就是说，当前业务许可证激活本质上是“导入加密许可证令牌，由服务端解密后完成验签激活”，不是只录入一个字符串。
 
 ## 3. 如何启用许可证验证
 
@@ -60,6 +69,15 @@
     "Enabled": true,
     "RequireSignedCertificate": true,
     "PublicKeyPemFilePath": "C:/secure/insight/license-public.pem"
+  },
+  "LicenseTokenProtection": {
+    "AllowLegacyPlainTextToken": false,
+    "PrivateKeyPemFilePath": "C:/secure/insight/license-token-private.pem"
+  },
+  "ExternalLicenseAuthority": {
+    "BaseUrl": "https://issuer.company.local/",
+    "IssueApiKey": "CHANGE-ME-ISSUE-KEY",
+    "HeartbeatApiKey": "CHANGE-ME"
   },
   "LicenseEntitlement": {
     "ExemptPermissionPrefixes": ["users", "roles", "permissions"],
@@ -139,7 +157,9 @@
 - `GET /api/v1/licenses/server/hardware-fingerprint`：查询当前硬件指纹。
 - `GET /api/v1/licenses/server/baseline`：查询当前硬件基线快照。
 - `POST /api/v1/licenses/server/baseline/rebuild`：按管理员请求重建硬件基线。
-- `POST /api/v1/licenses/activate`：提交许可证、签名载荷与签名结果完成激活。
+- `POST /api/v1/licenses/activate`：提交加密 `LicenseToken` 或兼容签名包完成激活。
+- `POST /api/v1/licenses/token/inspect`：由服务端解密并预览 `LicenseToken` 内容。
+- `POST /api/v1/licenses/issue-online`：业务系统代理调用开发商签发服务，在线生成许可证并可自动激活。
 - `GET /api/v1/system/protection-mode`：查询当前保护模式。
 - `GET /api/v1/system/protection-history`：查询最近保护模式切换历史。
 - `GET /api/v1/system/hardware-protection-settings`：查询当前硬件保护动态设置。
@@ -149,5 +169,5 @@
 
 页面入口已对齐：
 
-- `Licenses` 页面支持许可证治理概览、导入 signed-license.json、查询许可证、执行许可证状态治理操作。
-- `Systems` 页面支持查询系统状态、看门狗状态、查询保护模式、切换保护模式、查看保护模式历史、执行系统恢复、加载/保存硬件保护设置、执行运行期文件完整性巡检、查看硬件状态/指纹/基线。
+- `Licenses` 页面支持在线签发、服务端预览加密 `LicenseToken`、导入兼容 `signed-license.json`、查询许可证、执行许可证状态治理操作。
+- `Systems` 页面支持查询系统状态、看门狗状态、查询保护模式、切换保护模式、查看保护模式历史、执行匿名紧急恢复、加载/保存硬件保护设置、执行运行期文件完整性巡检、查看硬件状态/指纹/基线。

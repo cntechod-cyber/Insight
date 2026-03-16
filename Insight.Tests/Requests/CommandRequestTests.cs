@@ -49,13 +49,13 @@ public class CommandRequestTests
         command.AdminKey.Should().Be("ADMIN");
         command.RecoveryToken.Should().Be("TOKEN");
         command.IdempotencyKey.Should().Be("IDP");
-        command.RequireAuthentication.Should().BeTrue();
-        command.RequiredRoles.Should().ContainSingle(item => item == "admin");
+        command.RequireAuthentication.Should().BeFalse();
+        command.RequiredRoles.Should().BeEmpty();
         command.RateLimitKey.Should().Be("system-recover");
         command.MaxRequests.Should().Be(10);
         command.WindowSeconds.Should().Be(60);
         command.ExpirationSeconds.Should().Be(300);
-        command.RequireHardwareValidation.Should().BeTrue();
+        command.RequireHardwareValidation.Should().BeFalse();
     }
 
     [Test]

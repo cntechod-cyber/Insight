@@ -50,6 +50,8 @@ public static class ServiceCollectionExtensions
         services.Configure<HardwareIntegrityOptions>(configuration.GetSection(HardwareIntegrityOptions.SectionName));
         services.Configure<LicenseEntitlementOptions>(configuration.GetSection(LicenseEntitlementOptions.SectionName));
         services.Configure<LicenseCertificateOptions>(configuration.GetSection(LicenseCertificateOptions.SectionName));
+        services.Configure<LicenseTokenProtectionOptions>(configuration.GetSection(LicenseTokenProtectionOptions.SectionName));
+        services.Configure<ExternalLicenseAuthorityOptions>(configuration.GetSection(ExternalLicenseAuthorityOptions.SectionName));
 
         // 注册缓存相关服务
         services.AddSingleton<MemoryCacheService>();
@@ -93,6 +95,26 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITransactionManager, TransactionManager>();
         services.AddScoped<IAdminKeyService, AdminKeyService>();
         services.AddSingleton<ILicenseCertificateVerifier, RsaLicenseCertificateVerifier>();
+        services.AddHttpClient<IExternalLicenseAuthorityClient, ExternalLicenseAuthorityClient>((serviceProvider, httpClient) =>
+        {
+            ExternalLicenseAuthorityOptions options = serviceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<ExternalLicenseAuthorityOptions>>().Value;
+            if (!string.IsNullOrWhiteSpace(options.BaseUrl))
+            {
+                httpClient.BaseAddress = new Uri(options.BaseUrl);
+            }
+
+            httpClient.Timeout = TimeSpan.FromSeconds(Math.Max(3, options.TimeoutSeconds));
+        });
+        services.AddHttpClient<ILicenseIssuerClient, LicenseIssuerClient>((serviceProvider, httpClient) =>
+        {
+            ExternalLicenseAuthorityOptions options = serviceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<ExternalLicenseAuthorityOptions>>().Value;
+            if (!string.IsNullOrWhiteSpace(options.BaseUrl))
+            {
+                httpClient.BaseAddress = new Uri(options.BaseUrl);
+            }
+
+            httpClient.Timeout = TimeSpan.FromSeconds(Math.Max(3, options.TimeoutSeconds));
+        });
         services.AddScoped<ILicenseEntitlementGuard, LicenseEntitlementGuard>();
         services.AddScoped<IRolePermissionChecker, RolePermissionChecker>();
         services.AddScoped<IUserPermissionSessionVersionStore, UserPermissionSessionVersionStore>();

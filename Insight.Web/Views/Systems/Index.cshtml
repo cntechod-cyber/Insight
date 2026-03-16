@@ -218,7 +218,7 @@
                         <div class="section-heading mb-3">
                             <div>
                                 <h2 class="h5 mb-1">系统恢复</h2>
-                                <div class="text-muted">恢复命令需要管理员密钥、恢复令牌和幂等键，页面会自动生成幂等键。</div>
+                                <div class="text-muted">恢复命令需要管理员密钥、恢复令牌和幂等键，页面会自动生成幂等键。该入口不再依赖先登录，可用于看门狗锁定后的紧急恢复。</div>
                             </div>
                         </div>
                         <div class="row g-3">
@@ -741,8 +741,6 @@
             }
 
             async function recoverAsync() {
-                if (!ensureAuth(recoverOutput)) return;
-
                 const adminKey = recoverAdminKeyInput.value.trim();
                 const recoveryToken = recoverTokenInput.value.trim();
                 const idempotencyKey = recoverIdempotencyKeyInput.value.trim();
@@ -759,7 +757,8 @@
 
                 recoverOutput.textContent = "提交中...";
                 try {
-                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/recover", {
+                    const fetcher = window.InsightAuth?.fetchWithAuth ?? window.fetch.bind(window);
+                    const response = await fetcher("/api/v1/system/recover", {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json",

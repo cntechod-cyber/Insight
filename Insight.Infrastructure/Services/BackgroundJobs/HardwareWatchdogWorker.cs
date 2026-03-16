@@ -1,10 +1,14 @@
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Infrastructure.Options;
+using Insight.Models.Entities;
 using Insight.Models.Enums;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Insight.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Services.BackgroundJobs;
 
@@ -44,6 +48,16 @@ public sealed class HardwareWatchdogWorker : BackgroundService
     private readonly IHardwareWatchdogStatusStore? _statusStore;
 
     /// <summary>
+    /// 外部许可证授权中心客户端。
+    /// </summary>
+    private readonly IExternalLicenseAuthorityClient? _externalLicenseAuthorityClient;
+
+    /// <summary>
+    /// 服务范围工厂。
+    /// </summary>
+    private readonly IServiceScopeFactory? _serviceScopeFactory;
+
+    /// <summary>
     /// 连续丢失心跳次数。
     /// </summary>
     private int _missedHeartbeats;
@@ -61,7 +75,9 @@ public sealed class HardwareWatchdogWorker : BackgroundService
         ILogger<HardwareWatchdogWorker> logger,
         IServerHardwareDetector? hardwareDetector = null,
         IHardwareProtectionSettingsStore? settingsStore = null,
-        IHardwareWatchdogStatusStore? statusStore = null)
+        IHardwareWatchdogStatusStore? statusStore = null,
+        IExternalLicenseAuthorityClient? externalLicenseAuthorityClient = null,
+        IServiceScopeFactory? serviceScopeFactory = null)
     {
         _stateStore = stateStore ?? throw new ArgumentNullException(nameof(stateStore));
         _options = options?.Value ?? new HardwareWatchdogOptions();
@@ -69,6 +85,8 @@ public sealed class HardwareWatchdogWorker : BackgroundService
         _hardwareDetector = hardwareDetector;
         _settingsStore = settingsStore;
         _statusStore = statusStore;
+        _externalLicenseAuthorityClient = externalLicenseAuthorityClient;
+        _serviceScopeFactory = serviceScopeFactory;
     }
 
     /// <summary>
@@ -215,6 +233,28 @@ public sealed class HardwareWatchdogWorker : BackgroundService
                 return;
             }
 
+                ExternalLicenseHeartbeatResponse externalAuthorization = await ValidateExternalAuthorizationAsync(fingerprint, cancellationToken);
+                if (!externalAuthorization.Authorized)
+                {
+                    ReportStatus(currentSettings, new HardwareWatchdogStatusSnapshot
+                    {
+                        Enabled = true,
+                        IntervalSeconds = currentSettings.HardwareWatchdogIntervalSeconds,
+                        MissedHeartbeatThreshold = missedThreshold,
+                        ConsecutiveMissedHeartbeats = 0,
+                        LastCheckedAtUtc = DateTime.UtcNow,
+                        LastHeartbeatAtUtc = DateTime.UtcNow,
+                        LastObservedFingerprint = fingerprint,
+                        CurrentConclusion = externalAuthorization.Status,
+                        LastTriggerReason = externalAuthorization.Message,
+                        IsHealthy = false,
+                        ExternalAuthorizationStatus = externalAuthorization.Status,
+                        ExternalAuthorizationMessage = externalAuthorization.Message
+                    });
+                    _stateStore.SetMode(SystemProtectionMode.ReadOnlyDegraded, externalAuthorization.Message, DateTime.UtcNow, "watchdog-authority");
+                    return;
+                }
+
             ReportStatus(currentSettings, new HardwareWatchdogStatusSnapshot
             {
                 Enabled = true,
@@ -226,7 +266,9 @@ public sealed class HardwareWatchdogWorker : BackgroundService
                 LastObservedFingerprint = fingerprint,
                 CurrentConclusion = "Healthy",
                 LastTriggerReason = string.Empty,
-                IsHealthy = true
+                IsHealthy = true,
+                ExternalAuthorizationStatus = externalAuthorization.Status,
+                ExternalAuthorizationMessage = externalAuthorization.Message
             });
 
             if (_stateStore.GetCurrent().Mode == SystemProtectionMode.Normal)
@@ -265,9 +307,58 @@ public sealed class HardwareWatchdogWorker : BackgroundService
         snapshot.Enabled = snapshot.Enabled || settings.HardwareWatchdogEnabled;
         snapshot.IntervalSeconds = snapshot.IntervalSeconds > 0 ? snapshot.IntervalSeconds : settings.HardwareWatchdogIntervalSeconds;
         snapshot.MissedHeartbeatThreshold = snapshot.MissedHeartbeatThreshold > 0 ? snapshot.MissedHeartbeatThreshold : settings.HardwareWatchdogMissedHeartbeatThreshold;
-        snapshot.ExternalAuthorizationStatus = "NotConfigured";
-        snapshot.ExternalAuthorizationMessage = "当前版本未接入外部环境授权心跳；现有看门狗仅校验系统内部硬件、基线与巡检可用性。";
+        snapshot.ExternalAuthorizationStatus = string.IsNullOrWhiteSpace(snapshot.ExternalAuthorizationStatus)
+            ? "NotConfigured"
+            : snapshot.ExternalAuthorizationStatus;
+        snapshot.ExternalAuthorizationMessage = string.IsNullOrWhiteSpace(snapshot.ExternalAuthorizationMessage)
+            ? "当前版本未接入外部环境授权心跳；现有看门狗仅校验系统内部硬件、基线与巡检可用性。"
+            : snapshot.ExternalAuthorizationMessage;
         snapshot.Source = "watchdog";
         _statusStore?.Report(snapshot);
+    }
+
+    private async Task<ExternalLicenseHeartbeatResponse> ValidateExternalAuthorizationAsync(string fingerprint, CancellationToken cancellationToken)
+    {
+        if (_externalLicenseAuthorityClient == null || _serviceScopeFactory == null)
+        {
+            return new ExternalLicenseHeartbeatResponse
+            {
+                Authorized = true,
+                Status = "Disabled",
+                Message = "外部授权心跳客户端未启用。",
+                BoundHardwareFingerprint = fingerprint,
+                CheckedAtUtc = DateTime.UtcNow
+            };
+        }
+
+        await using AsyncServiceScope scope = _serviceScopeFactory.CreateAsyncScope();
+        AppDbContext dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        DateTime utcNow = DateTime.UtcNow;
+        License? activeLicense = await dbContext.Licenses
+            .AsNoTracking()
+            .Where(x => x.Status == LicenseStatus.Active && x.ExpiresAt > utcNow)
+            .OrderByDescending(x => x.ActivatedAt)
+            .ThenByDescending(x => x.UpdatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (activeLicense == null)
+        {
+            return new ExternalLicenseHeartbeatResponse
+            {
+                Authorized = false,
+                Status = "NoActiveLicense",
+                Message = "当前服务器不存在可用于外部授权心跳的有效许可证。",
+                BoundHardwareFingerprint = fingerprint,
+                CheckedAtUtc = utcNow
+            };
+        }
+
+        return await _externalLicenseAuthorityClient.ValidateHeartbeatAsync(new ExternalLicenseHeartbeatRequest
+        {
+            LicenseKey = activeLicense.LicenseKey,
+            HardwareFingerprint = fingerprint,
+            InstanceId = activeLicense.ServerHardwareFingerprint ?? Environment.MachineName,
+            SentAtUtc = utcNow
+        }, cancellationToken);
     }
 }

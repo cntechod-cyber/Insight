@@ -18,7 +18,7 @@
         <div class="page-hero-meta mt-4">
             <span class="eyebrow">功能授权</span>
             <span class="eyebrow">签名证书强制校验</span>
-            <span class="eyebrow">导入 signed-license.json</span>
+            <span class="eyebrow">导入 LicenseToken</span>
             <span class="eyebrow">授权周期</span>
             <span class="eyebrow">在线人数</span>
             <span class="eyebrow">会话与配额</span>
@@ -47,7 +47,7 @@
                 <div class="card insight-panel h-100">
                     <div class="card-body">
                         <h2 class="h5 mb-1">导入说明</h2>
-                        <p class="text-muted">业务许可证激活本质上是导入开发商签发的 signed-license.json，而不是只输入一个授权码。</p>
+                        <p class="text-muted">业务许可证激活本质上是导入开发商签发的 LicenseToken。授权码只是许可证编号，不是完整授权载体。</p>
                         <div class="info-strip">
                             <div class="info-chip">
                                 <strong>授权码是什么</strong>
@@ -55,7 +55,7 @@
                             </div>
                             <div class="info-chip">
                                 <strong>真正导入的内容</strong>
-                                <span>signed-license.json 内的 certificatePayload 与 certificateSignature。</span>
+                                <span>首选导入 LicenseToken；signed-license.json 仅作为兼容格式保留。</span>
                             </div>
                         </div>
                     </div>
@@ -66,7 +66,7 @@
         <div class="info-strip">
             <div class="info-chip">
                 <strong>许可证签发</strong>
-                <span>由开发商离线签发证书载荷与签名，系统在线执行激活与校验。</span>
+                <span>由开发商签发服务生成加密许可证包，业务系统仅负责在线申请、解密验签、激活与治理。</span>
             </div>
             <div class="info-chip">
                 <strong>业务边界</strong>
@@ -82,11 +82,73 @@
             </div>
         </div>
         <div class="note-card license-note">
-            当前业务签发链路仍是离线生成许可证证书，再由本页激活。若要补齐“业务系统在线签发”流程，需要单独建设发行端服务，而不是继续堆在管理页上。
+            当前 LicenseToken 已升级为真正的加密许可证包。浏览器端不能直接读出内容，只有业务系统后端才能使用内置私钥解密，再用公钥完成签名校验。
+        </div>
+        <div class="note-card license-note">
+            本页已经接通开发商签发服务，可直接在线申请许可证并自动激活；兼容的 signed-license.json 入口仅用于历史包导入。
         </div>
     </section>
 
     <section class="section-block">
+        <div class="card insight-panel mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h2 class="h5 mb-1">在线签发链路</h2>
+                        <p class="text-muted mb-0">通过业务系统代理调用开发商签发服务，生成加密 LicenseToken，并可立即在当前服务器自动激活。</p>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">许可证编号</label>
+                        <input id="issueLicenseKey" class="form-control" type="text" placeholder="例如 LIC-2026-001" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">到期时间</label>
+                        <input id="issueExpiresAtUtc" class="form-control" type="datetime-local" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">授权模块</label>
+                        <input id="issueModules" class="form-control" type="text" placeholder="sales,reporting" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">授权功能</label>
+                        <input id="issueFeatures" class="form-control" type="text" placeholder="dashboard.export" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">最大节点数</label>
+                        <input id="issueMaxNodes" class="form-control" type="number" min="1" placeholder="1" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">最大并发会话</label>
+                        <input id="issueMaxConcurrentSessions" class="form-control" type="number" min="1" placeholder="50" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">每日请求额度</label>
+                        <input id="issueMaxDailyRequests" class="form-control" type="number" min="1" placeholder="10000" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">指定硬件指纹（可选）</label>
+                        <input id="issuePreferredHardwareFingerprint" class="form-control" type="text" placeholder="留空时可自动绑定当前服务器" />
+                    </div>
+                    <div class="col-md-2 form-check align-self-end ps-5">
+                        <input id="issueBindCurrentFingerprint" class="form-check-input" type="checkbox" checked />
+                        <label class="form-check-label" for="issueBindCurrentFingerprint">绑定当前服务器</label>
+                    </div>
+                    <div class="col-md-2 form-check align-self-end ps-5">
+                        <input id="issueAutoActivate" class="form-check-input" type="checkbox" checked />
+                        <label class="form-check-label" for="issueAutoActivate">自动激活</label>
+                    </div>
+                    <div class="col-12">
+                        <button id="issueOnlineLicense" class="btn btn-primary" type="button">在线签发并处理</button>
+                    </div>
+                    <div class="col-12">
+                        <pre id="issueOnlineResult" class="mono-result compact mb-0"></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div class="row g-3 mb-3">
     <div class="col-lg-6">
         <div class="card insight-panel h-100">
@@ -104,27 +166,35 @@
             <div class="card-body">
                 <h2 class="h5">激活授权</h2>
                 <div class="mb-3">
-                    <label class="form-label">导入的许可证文件（signed-license.json，可选）</label>
-                    <textarea id="licenseImportPayload" class="form-control" rows="5" placeholder='{"certificatePayload":"...","certificateSignature":"..."}'></textarea>
+                    <label class="form-label">许可证令牌（推荐）</label>
+                    <textarea id="activateLicenseToken" class="form-control" rows="4" placeholder="请粘贴开发商签发服务返回的 LicenseToken"></textarea>
                     <div class="d-flex gap-2 mt-2">
-                        <button id="parseLicenseImport" class="btn btn-outline-secondary btn-sm" type="button">解析导入内容</button>
-                        <span class="text-muted small align-self-center">解析后会自动填充许可证编号、证书载荷和签名。</span>
+                        <button id="parseLicenseToken" class="btn btn-outline-secondary btn-sm" type="button">解析令牌</button>
+                        <span class="text-muted small align-self-center">浏览器不会直接解密，按钮会调用服务器端安全预览接口。</span>
                     </div>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">许可证编号（授权码 / licenseKey）</label>
-                    <input id="activateLicenseKey" class="form-control" type="text" placeholder="请输入许可证编号" />
+                    <label class="form-label">兼容导入内容（signed-license.json，可选）</label>
+                    <textarea id="licenseImportPayload" class="form-control" rows="4" placeholder='{"certificatePayload":"...","certificateSignature":"..."}'></textarea>
+                    <div class="d-flex gap-2 mt-2">
+                        <button id="parseLicenseImport" class="btn btn-outline-secondary btn-sm" type="button">解析兼容内容</button>
+                        <span class="text-muted small align-self-center">仅用于兼容旧的签名文件导入流程。</span>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">许可证编号（授权码 / licenseKey，可自动带出）</label>
+                    <input id="activateLicenseKey" class="form-control" type="text" placeholder="可留空，由系统从许可证令牌或签名载荷中解析" />
                 </div>
                 <div class="mb-3">
                     <label class="form-label">幂等键</label>
                     <input id="activateIdempotencyKey" class="form-control" type="text" readonly />
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">许可证证书载荷（可选）</label>
+                    <label class="form-label">高级兼容字段：许可证证书载荷</label>
                     <textarea id="activateCertificatePayload" class="form-control" rows="4" placeholder='{"licenseKey":"LIC-001","expiresAtUtc":"2026-12-31T00:00:00Z"}'></textarea>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">许可证证书签名（可选）</label>
+                    <label class="form-label">高级兼容字段：许可证证书签名</label>
                     <textarea id="activateCertificateSignature" class="form-control" rows="3" placeholder="Base64 签名"></textarea>
                 </div>
                 <button id="activateLicense" class="btn btn-warning mb-3" type="button">执行激活</button>
@@ -199,6 +269,20 @@
             const licenseGovernanceOutput = document.getElementById("licenseGovernanceResult");
 
             // Activate elements
+            const activateLicenseTokenInput = document.getElementById("activateLicenseToken");
+            const parseLicenseTokenButton = document.getElementById("parseLicenseToken");
+            const issueLicenseKeyInput = document.getElementById("issueLicenseKey");
+            const issueExpiresAtUtcInput = document.getElementById("issueExpiresAtUtc");
+            const issueModulesInput = document.getElementById("issueModules");
+            const issueFeaturesInput = document.getElementById("issueFeatures");
+            const issueMaxNodesInput = document.getElementById("issueMaxNodes");
+            const issueMaxDailyRequestsInput = document.getElementById("issueMaxDailyRequests");
+            const issueMaxConcurrentSessionsInput = document.getElementById("issueMaxConcurrentSessions");
+            const issuePreferredHardwareFingerprintInput = document.getElementById("issuePreferredHardwareFingerprint");
+            const issueBindCurrentFingerprintInput = document.getElementById("issueBindCurrentFingerprint");
+            const issueAutoActivateInput = document.getElementById("issueAutoActivate");
+            const issueOnlineButton = document.getElementById("issueOnlineLicense");
+            const issueOnlineOutput = document.getElementById("issueOnlineResult");
             const licenseImportPayloadInput = document.getElementById("licenseImportPayload");
             const parseLicenseImportButton = document.getElementById("parseLicenseImport");
             const activateKeyInput = document.getElementById("activateLicenseKey");
@@ -234,6 +318,129 @@
                     outputElement.textContent = JSON.stringify(json, null, 2);
                 } catch {
                     outputElement.textContent = text;
+                }
+            }
+
+            function tryFillLicenseKeyFromPayload(payload) {
+                if (!payload) {
+                    return;
+                }
+
+                try {
+                    const payloadJson = JSON.parse(payload);
+                    if (payloadJson?.licenseKey) {
+                        activateKeyInput.value = payloadJson.licenseKey;
+                    }
+                } catch {
+                }
+            }
+
+            function normalizeNullableNumber(value) {
+                if (!value) {
+                    return null;
+                }
+
+                const parsed = Number(value);
+                return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+            }
+
+            async function parseLicenseTokenAsync() {
+                const token = activateLicenseTokenInput.value.trim();
+                if (token.length === 0) {
+                    activateOutput.textContent = "请先粘贴 LicenseToken。";
+                    return;
+                }
+
+                try {
+                    if (!ensureAuth(activateOutput)) return;
+
+                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/licenses/token/inspect", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Accept": "application/json"
+                        },
+                        body: JSON.stringify({ licenseToken: token })
+                    });
+                    const text = await response.text();
+                    if (!response.ok) {
+                        activateOutput.textContent = `错误: ${text}`;
+                        return;
+                    }
+
+                    const payload = JSON.parse(text);
+                    const data = payload?.data ?? payload;
+                    if (data?.licenseKey) {
+                        activateKeyInput.value = data.licenseKey;
+                    }
+                    activateOutput.textContent = JSON.stringify(data, null, 2);
+                } catch (error) {
+                    activateOutput.textContent = error instanceof Error ? error.message : String(error);
+                }
+            }
+
+            async function issueOnlineAsync() {
+                if (!ensureAuth(issueOnlineOutput)) return;
+
+                const licenseKey = issueLicenseKeyInput.value.trim();
+                const expiresAtUtc = issueExpiresAtUtcInput.value;
+                if (licenseKey.length === 0) {
+                    issueOnlineOutput.textContent = "请输入许可证编号。";
+                    return;
+                }
+
+                if (!expiresAtUtc) {
+                    issueOnlineOutput.textContent = "请选择许可证到期时间。";
+                    return;
+                }
+
+                const payload = {
+                    licenseKey: licenseKey,
+                    expiresAtUtc: window.InsightTime?.toUtcIso(expiresAtUtc) ?? new Date(expiresAtUtc).toISOString(),
+                    modules: issueModulesInput.value.trim() || null,
+                    features: issueFeaturesInput.value.trim() || null,
+                    maxNodes: normalizeNullableNumber(issueMaxNodesInput.value),
+                    maxDailyRequests: normalizeNullableNumber(issueMaxDailyRequestsInput.value),
+                    maxConcurrentSessions: normalizeNullableNumber(issueMaxConcurrentSessionsInput.value),
+                    preferredHardwareFingerprint: issuePreferredHardwareFingerprintInput.value.trim() || null,
+                    bindCurrentHardwareFingerprint: issueBindCurrentFingerprintInput.checked,
+                    autoActivate: issueAutoActivateInput.checked,
+                    activationIdempotencyKey: generateUuid()
+                };
+
+                issueOnlineOutput.textContent = "提交中...";
+                try {
+                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/licenses/issue-online", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Accept": "application/json"
+                        },
+                        body: JSON.stringify(payload)
+                    });
+                    const text = await response.text();
+                    if (!response.ok) {
+                        issueOnlineOutput.textContent = `错误: ${text}`;
+                        return;
+                    }
+
+                    const json = JSON.parse(text);
+                    const data = json?.data ?? json;
+                    issueOnlineOutput.textContent = JSON.stringify(data, null, 2);
+
+                    if (data?.issued?.licenseToken) {
+                        activateLicenseTokenInput.value = data.issued.licenseToken;
+                    }
+                    if (data?.issued?.licenseKey) {
+                        activateKeyInput.value = data.issued.licenseKey;
+                    }
+                    if (data?.activation?.data) {
+                        activateOutput.textContent = JSON.stringify(data.activation.data, null, 2);
+                    }
+
+                    setAlert(data?.activation?.success ? "许可证已在线签发并自动激活。" : "许可证已签发，请检查自动激活结果。", data?.activation?.success ? "success" : "warning");
+                } catch (error) {
+                    issueOnlineOutput.textContent = error instanceof Error ? error.message : String(error);
                 }
             }
 
@@ -274,13 +481,7 @@
 
                     activateCertificatePayloadInput.value = payload;
                     activateCertificateSignatureInput.value = signature;
-                    try {
-                        const payloadJson = JSON.parse(payload);
-                        if (payloadJson?.licenseKey) {
-                            activateKeyInput.value = payloadJson.licenseKey;
-                        }
-                    } catch {
-                    }
+                    tryFillLicenseKeyFromPayload(payload);
 
                     activateOutput.textContent = "许可证文件已解析，可直接执行激活。";
                 } catch {
@@ -330,18 +531,20 @@
             // Activate License
             async function activateAsync() {
                 const licenseKey = activateKeyInput.value.trim();
+                const licenseToken = activateLicenseTokenInput.value.trim();
                 const idempotencyKey = activateIdempotencyKeyInput.value.trim();
                 const certificatePayload = activateCertificatePayloadInput.value.trim();
                 const certificateSignature = activateCertificateSignatureInput.value.trim();
 
-                if (licenseKey.length === 0) {
-                    activateOutput.textContent = "请输入授权码。";
+                if (licenseToken.length === 0 && licenseKey.length === 0 && certificatePayload.length === 0) {
+                    activateOutput.textContent = "请至少提供 LicenseToken、授权码或兼容证书载荷。";
                     return;
                 }
                 if (!ensureAuth(activateOutput)) return;
 
                 const payload = {
-                    licenseKey: licenseKey,
+                    licenseKey: licenseKey.length > 0 ? licenseKey : null,
+                    licenseToken: licenseToken.length > 0 ? licenseToken : null,
                     idempotencyKey: idempotencyKey,
                     certificatePayload: certificatePayload.length > 0 ? certificatePayload : null,
                     certificateSignature: certificateSignature.length > 0 ? certificateSignature : null
@@ -448,8 +651,18 @@
                 });
             });
 
+            issueOnlineButton.addEventListener("click", () => {
+                issueOnlineAsync().catch(error => {
+                    issueOnlineOutput.textContent = error instanceof Error ? error.message : String(error);
+                });
+            });
+
             parseLicenseImportButton.addEventListener("click", () => {
                 parseImportedLicenseAsync();
+            });
+
+            parseLicenseTokenButton.addEventListener("click", () => {
+                parseLicenseTokenAsync();
             });
 
             activateButton.addEventListener("click", () => {

@@ -2,6 +2,7 @@ using Insight.Application.Interfaces;
 using Insight.Application.Commands;
 using Insight.Application.Models;
 using Insight.Application.Models.Integrity;
+using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Queries;
 using Insight.Application.Validation;
 using Insight.Models.Enums;
@@ -328,6 +329,9 @@ public class HardwareGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
             or GetServerHardwareBaselineQuery
             or GetHardwareProtectionSettingsQuery
             or GetFileIntegrityStatusQuery
+            or LoginUserCommand
+            or RequestLoginChallengeCommand
+            or SsoLoginCommand
             or SetSystemProtectionModeCommand
             or RecoverSystemCommand
             or RebuildServerHardwareBaselineCommand

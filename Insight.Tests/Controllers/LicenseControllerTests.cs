@@ -12,13 +12,20 @@ using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
 using Insight.Infrastructure.Options;
+using Insight.Application.Services;
 
 namespace Insight.Tests.Controllers;
 
 [TestFixture]
 public class LicenseControllerTests
 {
-    private static LicenseController CreateController(Mock<ICommandBus> commandBus, Mock<IQueryBus> queryBus, string traceId)
+    private static LicenseController CreateController(
+        Mock<ICommandBus> commandBus,
+        Mock<IQueryBus> queryBus,
+        string traceId,
+        Mock<ILicenseIssuerClient>? licenseIssuerClient = null,
+        Mock<IServerHardwareDetector>? hardwareDetector = null,
+        Mock<ILicenseCertificateVerifier>? certificateVerifier = null)
     {
         var controller = new LicenseController(
             commandBus.Object,
@@ -33,6 +40,13 @@ public class LicenseControllerTests
             {
                 ExemptPermissionPrefixes = new[] { "users", "roles", "permissions" },
                 ExemptPermissions = []
+            }),
+            licenseIssuerClient?.Object,
+            hardwareDetector?.Object,
+            certificateVerifier?.Object,
+            Options.Create(new LicenseTokenProtectionOptions
+            {
+                AllowLegacyPlainTextToken = true
             }))
         {
             ControllerContext = new ControllerContext
@@ -178,5 +192,81 @@ public class LicenseControllerTests
         var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-license-governance");
+    }
+
+    [Test]
+    public void Should_ReturnOkApiResponse_When_TokenInspected()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        var certificateVerifier = new Mock<ILicenseCertificateVerifier>();
+        string token = LicenseTokenCodec.Encode(new SignedLicenseEnvelope
+        {
+            CertificatePayload = "{\"licenseKey\":\"LIC-INSPECT-001\"}",
+            CertificateSignature = "U0lHTg=="
+        });
+        certificateVerifier.Setup(x => x.Verify(It.IsAny<string>(), It.IsAny<string>())).Returns(
+            new LicenseCertificateValidationResult(true, null, null, new LicenseCertificateClaims(
+                "LIC-INSPECT-001",
+                DateTime.UtcNow.AddDays(7),
+                "sales",
+                "dashboard",
+                1,
+                100,
+                10)));
+
+        var controller = CreateController(commandBus, queryBus, "trace-license-inspect", certificateVerifier: certificateVerifier);
+
+        var result = controller.InspectToken(new InspectLicenseTokenRequest
+        {
+            LicenseToken = token
+        });
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-license-inspect");
+    }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_OnlineIssueSucceeded()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        var licenseIssuerClient = new Mock<ILicenseIssuerClient>();
+        var hardwareDetector = new Mock<IServerHardwareDetector>();
+        hardwareDetector.Setup(x => x.CaptureHardwareStateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new ServerHardwareSnapshot
+        {
+            Fingerprint = "HW-ONLINE-001"
+        });
+        licenseIssuerClient.Setup(x => x.IssueAsync(It.IsAny<LicenseIssuerIssueRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(new LicenseIssuerIssueResult
+        {
+            Success = true,
+            Response = new LicenseIssuerIssueResponse
+            {
+                LicenseKey = "LIC-ONLINE-001",
+                LicenseToken = "token-value",
+                CertificatePayload = "payload",
+                CertificateSignature = "signature",
+                IssuedAtUtc = DateTime.UtcNow
+            }
+        });
+        commandBus.Setup(x => x.SendAsync<ActivateLicenseCommand, LicenseActivationResult>(It.IsAny<ActivateLicenseCommand>(), It.IsAny<CancellationToken>())).ReturnsAsync(
+            Result<LicenseActivationResult>.Success(new LicenseActivationResult(1, "LIC-ONLINE-001", "Active", DateTime.UtcNow)));
+
+        var controller = CreateController(commandBus, queryBus, "trace-license-online", licenseIssuerClient, hardwareDetector);
+
+        var result = await controller.IssueOnlineAsync(new IssueOnlineLicenseRequest
+        {
+            LicenseKey = "LIC-ONLINE-001",
+            ExpiresAtUtc = DateTime.UtcNow.AddDays(30),
+            BindCurrentHardwareFingerprint = true,
+            AutoActivate = true
+        }, CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-license-online");
     }
 }

@@ -20,14 +20,15 @@ public sealed class ActivateLicenseCommandValidator : IValidator<ActivateLicense
         ArgumentNullException.ThrowIfNull(obj);
 
         ValidationResult result = new();
-        if (string.IsNullOrWhiteSpace(obj.LicenseKey))
-        {
-            result.AddError(new ValidationError(nameof(obj.LicenseKey), "许可证密钥不能为空。"));
-        }
-
         if (string.IsNullOrWhiteSpace(obj.IdempotencyKey))
         {
             result.AddError(new ValidationError(nameof(obj.IdempotencyKey), "幂等键不能为空。"));
+        }
+
+        bool hasToken = !string.IsNullOrWhiteSpace(obj.LicenseToken);
+        if (!hasToken && string.IsNullOrWhiteSpace(obj.LicenseKey))
+        {
+            result.AddError(new ValidationError(nameof(obj.LicenseKey), "许可证密钥不能为空。"));
         }
 
         bool hasPayload = !string.IsNullOrWhiteSpace(obj.CertificatePayload);

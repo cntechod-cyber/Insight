@@ -20,6 +20,11 @@ public sealed class ActivateLicenseCommand : BaseCommand, IAuthenticatedRequest,
     public string IdempotencyKey { get; init; } = string.Empty;
 
     /// <summary>
+    /// 许可证令牌。
+    /// </summary>
+    public string? LicenseToken { get; init; }
+
+    /// <summary>
     /// 许可证证书载荷。
     /// </summary>
     public string? CertificatePayload { get; init; }

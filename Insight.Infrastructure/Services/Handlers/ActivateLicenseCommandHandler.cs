@@ -13,8 +13,10 @@ using Insight.Shared.Results.Models;
 using Insight.Shared.Time.Implementations;
 using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Insight.Application.Services;
 
 namespace Insight.Infrastructure.Services.Handlers;
 
@@ -59,6 +61,11 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
     private readonly LicenseCertificateOptions _certificateOptions;
 
     /// <summary>
+    /// 许可证令牌保护配置项。
+    /// </summary>
+    private readonly LicenseTokenProtectionOptions _tokenProtectionOptions;
+
+    /// <summary>
     /// 初始化授权激活命令处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
@@ -75,6 +82,7 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
         IServerHardwareDetector? hardwareDetector = null,
         ILicenseCertificateVerifier? licenseCertificateVerifier = null,
         IOptions<LicenseCertificateOptions>? certificateOptions = null,
+        IOptions<LicenseTokenProtectionOptions>? tokenProtectionOptions = null,
         ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
@@ -83,6 +91,7 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
         _hardwareDetector = hardwareDetector;
         _licenseCertificateVerifier = licenseCertificateVerifier;
         _certificateOptions = certificateOptions?.Value ?? new LicenseCertificateOptions();
+        _tokenProtectionOptions = tokenProtectionOptions?.Value ?? new LicenseTokenProtectionOptions();
         _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
@@ -94,14 +103,22 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
     /// <returns>授权激活处理结果。</returns>
     public async Task<IResult<LicenseActivationResult>> HandleAsync(ActivateLicenseCommand command, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(command.LicenseKey))
-        {
-            return Result<LicenseActivationResult>.Fail("授权码不能为空。", "LICENSE_KEY_REQUIRED");
-        }
-
         if (_hardwareDetector == null)
         {
             return Result<LicenseActivationResult>.Fail("服务器硬件检测器不可用。", "SERVER_HARDWARE_DETECTOR_UNAVAILABLE");
+        }
+
+        string? resolvedCertificatePayload = command.CertificatePayload;
+        string? resolvedCertificateSignature = command.CertificateSignature;
+        if (!string.IsNullOrWhiteSpace(command.LicenseToken))
+        {
+            if (!LicenseTokenCodec.TryDecode(command.LicenseToken, ResolveTokenDecryptionPrivateKeyPem(), _tokenProtectionOptions.AllowLegacyPlainTextToken, out SignedLicenseEnvelope? envelope) || envelope == null)
+            {
+                return Result<LicenseActivationResult>.Fail("许可证令牌格式无效。", "LICENSE_TOKEN_INVALID");
+            }
+
+            resolvedCertificatePayload = envelope.CertificatePayload;
+            resolvedCertificateSignature = envelope.CertificateSignature;
         }
 
         ServerHardwareSnapshot hardwareSnapshot = await _hardwareDetector.CaptureHardwareStateAsync(cancellationToken);
@@ -121,8 +138,8 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
         DateTime utcNow = _timeProvider.UtcNow;
         DateTime? certificateExpiresAtUtc = null;
         LicenseCertificateClaims? certificateClaims = null;
-        bool hasCertificatePayload = !string.IsNullOrWhiteSpace(command.CertificatePayload);
-        bool hasCertificateSignature = !string.IsNullOrWhiteSpace(command.CertificateSignature);
+        bool hasCertificatePayload = !string.IsNullOrWhiteSpace(resolvedCertificatePayload);
+        bool hasCertificateSignature = !string.IsNullOrWhiteSpace(resolvedCertificateSignature);
         if (_certificateOptions.RequireSignedCertificate && (!hasCertificatePayload || !hasCertificateSignature))
         {
             return Result<LicenseActivationResult>.Fail("激活需要提供授权证书与签名。", "LICENSE_CERTIFICATE_REQUIRED");
@@ -136,8 +153,8 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
             }
 
             LicenseCertificateValidationResult certificateValidationResult = _licenseCertificateVerifier.Verify(
-                command.CertificatePayload ?? string.Empty,
-                command.CertificateSignature ?? string.Empty);
+                resolvedCertificatePayload ?? string.Empty,
+                resolvedCertificateSignature ?? string.Empty);
             if (!certificateValidationResult.IsValid)
             {
                 return Result<LicenseActivationResult>.Fail(
@@ -146,7 +163,11 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
             }
 
             LicenseCertificateClaims claims = certificateValidationResult.Claims!;
-            if (!string.Equals(claims.LicenseKey, normalizedLicenseKey, StringComparison.Ordinal))
+            if (string.IsNullOrWhiteSpace(normalizedLicenseKey))
+            {
+                normalizedLicenseKey = claims.LicenseKey.Trim();
+            }
+            else if (!string.Equals(claims.LicenseKey, normalizedLicenseKey, StringComparison.Ordinal))
             {
                 return Result<LicenseActivationResult>.Fail("授权证书与激活的 LicenseKey 不一致。", "LICENSE_CERTIFICATE_KEY_MISMATCH");
             }
@@ -158,6 +179,11 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
 
             certificateExpiresAtUtc = claims.ExpiresAtUtc;
             certificateClaims = claims;
+        }
+
+        if (string.IsNullOrWhiteSpace(normalizedLicenseKey))
+        {
+            return Result<LicenseActivationResult>.Fail("授权码不能为空。", "LICENSE_KEY_REQUIRED");
         }
 
         if (certificateClaims?.MaxNodes is int maxNodes)
@@ -268,5 +294,22 @@ public class ActivateLicenseCommandHandler : ICommandHandler<ActivateLicenseComm
         }
 
         return Result<LicenseActivationResult>.Success(result);
+    }
+
+    private string? ResolveTokenDecryptionPrivateKeyPem()
+    {
+        if (!string.IsNullOrWhiteSpace(_tokenProtectionOptions.PrivateKeyPemFilePath))
+        {
+            if (!File.Exists(_tokenProtectionOptions.PrivateKeyPemFilePath))
+            {
+                return null;
+            }
+
+            return File.ReadAllText(_tokenProtectionOptions.PrivateKeyPemFilePath, Encoding.UTF8);
+        }
+
+        return string.IsNullOrWhiteSpace(_tokenProtectionOptions.PrivateKeyPem)
+            ? null
+            : _tokenProtectionOptions.PrivateKeyPem;
     }
 }

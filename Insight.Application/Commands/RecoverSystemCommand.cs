@@ -26,12 +26,12 @@ public sealed class RecoverSystemCommand : BaseCommand, IAuthenticatedRequest, I
     /// <summary>
     /// 是否要求认证。
     /// </summary>
-    public bool RequireAuthentication => true;
+    public bool RequireAuthentication => false;
 
     /// <summary>
     /// 执行该命令所需角色。
     /// </summary>
-    public IReadOnlyCollection<string> RequiredRoles { get; } = new[] { "admin" };
+    public IReadOnlyCollection<string> RequiredRoles { get; } = Array.Empty<string>();
 
     /// <summary>
     /// 限流键。

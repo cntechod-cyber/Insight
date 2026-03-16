@@ -2,12 +2,14 @@ using Insight.Application.Commands;
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Queries;
+using Insight.Application.Services;
 using Insight.Models.Enums;
 using Insight.Web.Extensions;
 using Insight.Web.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Insight.Infrastructure.Options;
+using System.Text;
 
 namespace Insight.Web.Controllers.Api;
 
@@ -36,6 +38,22 @@ public class LicenseController : ControllerBase
     /// 许可证授权能力配置。
     /// </summary>
     private readonly LicenseEntitlementOptions _entitlementOptions;
+    /// <summary>
+    /// 开发商签发服务客户端。
+    /// </summary>
+    private readonly ILicenseIssuerClient? _licenseIssuerClient;
+    /// <summary>
+    /// 服务器硬件检测器。
+    /// </summary>
+    private readonly IServerHardwareDetector? _hardwareDetector;
+    /// <summary>
+    /// 许可证证书验签器。
+    /// </summary>
+    private readonly ILicenseCertificateVerifier? _certificateVerifier;
+    /// <summary>
+    /// 许可证令牌解密配置。
+    /// </summary>
+    private readonly LicenseTokenProtectionOptions _tokenProtectionOptions;
 
     /// <summary>
     /// 初始化授权控制器实例。
@@ -46,12 +64,20 @@ public class LicenseController : ControllerBase
         ICommandBus commandBus,
         IQueryBus queryBus,
         IOptions<LicenseCertificateOptions> certificateOptions,
-        IOptions<LicenseEntitlementOptions> entitlementOptions)
+        IOptions<LicenseEntitlementOptions> entitlementOptions,
+        ILicenseIssuerClient? licenseIssuerClient = null,
+        IServerHardwareDetector? hardwareDetector = null,
+        ILicenseCertificateVerifier? certificateVerifier = null,
+        IOptions<LicenseTokenProtectionOptions>? tokenProtectionOptions = null)
     {
         _commandBus = commandBus ?? throw new ArgumentNullException(nameof(commandBus));
         _queryBus = queryBus ?? throw new ArgumentNullException(nameof(queryBus));
         _certificateOptions = certificateOptions?.Value ?? throw new ArgumentNullException(nameof(certificateOptions));
         _entitlementOptions = entitlementOptions?.Value ?? throw new ArgumentNullException(nameof(entitlementOptions));
+        _licenseIssuerClient = licenseIssuerClient;
+        _hardwareDetector = hardwareDetector;
+        _certificateVerifier = certificateVerifier;
+        _tokenProtectionOptions = tokenProtectionOptions?.Value ?? new LicenseTokenProtectionOptions();
     }
 
     /// <summary>
@@ -102,14 +128,159 @@ public class LicenseController : ControllerBase
             ExemptPermissions = _entitlementOptions.ExemptPermissions,
             ActivationSteps = new[]
             {
-                "开发商离线使用 LicenseSigner 生成 signed-license.json。",
-                "signed-license.json 内部包含 certificatePayload 与 certificateSignature。",
-                "导入时先解析出 licenseKey、certificatePayload、certificateSignature。",
-                "激活接口验签并把声明落到业务许可证限制项。"
+                "开发商签发服务在线生成签名证书，并包装成加密 LicenseToken。",
+                "业务系统使用内置解密私钥解开 LicenseToken，得到证书载荷与签名。",
+                "激活接口对证书进行公钥验签，并核对 licenseKey 与到期时间。",
+                "激活成功后把许可证声明落到业务许可证限制项，并进入外部授权心跳。"
             }
         };
 
         return this.OkApiResponse(snapshot);
+    }
+
+    /// <summary>
+    /// 服务器端解密并预览许可证令牌。
+    /// </summary>
+    /// <param name="request">检查请求。</param>
+    /// <returns>令牌检查结果。</returns>
+    [HttpPost("token/inspect")]
+    public IActionResult InspectToken([FromBody] InspectLicenseTokenRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.LicenseToken))
+        {
+            return this.BadRequestApiResponse("许可证令牌不能为空。", "LICENSE_TOKEN_REQUIRED");
+        }
+
+        if (_certificateVerifier == null)
+        {
+            return this.BadRequestApiResponse("授权证书验签服务不可用。", "LICENSE_CERTIFICATE_VERIFIER_UNAVAILABLE");
+        }
+
+        if (!LicenseTokenCodec.TryDecode(request.LicenseToken, ResolveTokenDecryptionPrivateKeyPem(), _tokenProtectionOptions.AllowLegacyPlainTextToken, out SignedLicenseEnvelope? envelope) || envelope == null)
+        {
+            return this.BadRequestApiResponse("许可证令牌格式无效或无法解密。", "LICENSE_TOKEN_INVALID");
+        }
+
+        LicenseCertificateValidationResult validationResult = _certificateVerifier.Verify(envelope.CertificatePayload, envelope.CertificateSignature);
+        if (!validationResult.IsValid || validationResult.Claims == null)
+        {
+            return this.BadRequestApiResponse(
+                validationResult.ErrorMessage ?? "许可证令牌中的证书验签失败。",
+                validationResult.ErrorCode ?? "LICENSE_CERTIFICATE_INVALID");
+        }
+
+        LicenseCertificateClaims claims = validationResult.Claims;
+        LicenseTokenInspectionResult result = new()
+        {
+            Format = IsEncryptedToken(request.LicenseToken) ? "EncryptedLicenseTokenV2" : "LegacyPlaintextToken",
+            LicenseKey = claims.LicenseKey,
+            ExpiresAtUtc = claims.ExpiresAtUtc,
+            Modules = claims.Modules,
+            Features = claims.Features,
+            MaxNodes = claims.MaxNodes,
+            MaxDailyRequests = claims.MaxDailyRequests,
+            MaxConcurrentSessions = claims.MaxConcurrentSessions
+        };
+        return this.OkApiResponse(result);
+    }
+
+    /// <summary>
+    /// 调用开发商签发服务在线签发许可证，并可选自动激活。
+    /// </summary>
+    /// <param name="request">在线签发请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>签发与激活结果。</returns>
+    [HttpPost("issue-online")]
+    public async Task<IActionResult> IssueOnlineAsync([FromBody] IssueOnlineLicenseRequest request, CancellationToken cancellationToken)
+    {
+        if (_licenseIssuerClient == null)
+        {
+            return this.BadRequestApiResponse("开发商许可证签发服务客户端不可用。", "LICENSE_ISSUER_CLIENT_UNAVAILABLE");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.LicenseKey))
+        {
+            return this.BadRequestApiResponse("许可证编号不能为空。", "LICENSE_KEY_REQUIRED");
+        }
+
+        if (request.ExpiresAtUtc == default)
+        {
+            return this.BadRequestApiResponse("许可证到期时间不能为空。", "LICENSE_EXPIRATION_REQUIRED");
+        }
+
+        string? preferredHardwareFingerprint = request.PreferredHardwareFingerprint?.Trim();
+        if (request.BindCurrentHardwareFingerprint)
+        {
+            if (_hardwareDetector == null)
+            {
+                return this.BadRequestApiResponse("服务器硬件检测器不可用，无法自动绑定当前硬件。", "SERVER_HARDWARE_DETECTOR_UNAVAILABLE");
+            }
+
+            ServerHardwareSnapshot snapshot = await _hardwareDetector.CaptureHardwareStateAsync(cancellationToken);
+            if (string.IsNullOrWhiteSpace(snapshot.Fingerprint))
+            {
+                return this.BadRequestApiResponse("当前服务器硬件指纹不可用。", "SERVER_HARDWARE_FINGERPRINT_REQUIRED");
+            }
+
+            preferredHardwareFingerprint = snapshot.Fingerprint.Trim();
+        }
+
+        LicenseIssuerIssueResult issueResult = await _licenseIssuerClient.IssueAsync(new LicenseIssuerIssueRequest
+        {
+            LicenseKey = request.LicenseKey,
+            ExpiresAtUtc = request.ExpiresAtUtc,
+            Modules = request.Modules,
+            Features = request.Features,
+            MaxNodes = request.MaxNodes,
+            MaxDailyRequests = request.MaxDailyRequests,
+            MaxConcurrentSessions = request.MaxConcurrentSessions,
+            PreferredHardwareFingerprint = preferredHardwareFingerprint
+        }, cancellationToken);
+
+        if (!issueResult.Success || issueResult.Response == null)
+        {
+            return this.BadRequestApiResponse(
+                issueResult.ErrorMessage ?? "开发商许可证签发失败。",
+                issueResult.ErrorCode ?? "LICENSE_ISSUER_REQUEST_FAILED");
+        }
+
+        bool activationSuccess = false;
+        string? activationErrorCode = null;
+        string? activationErrorMessage = null;
+        LicenseActivationResult? activationResult = null;
+        if (request.AutoActivate)
+        {
+            object activation = await _commandBus.SendAsync<ActivateLicenseCommand, LicenseActivationResult>(new ActivateLicenseCommand
+            {
+                LicenseKey = issueResult.Response.LicenseKey,
+                LicenseToken = issueResult.Response.LicenseToken,
+                IdempotencyKey = string.IsNullOrWhiteSpace(request.ActivationIdempotencyKey)
+                    ? Guid.NewGuid().ToString("N")
+                    : request.ActivationIdempotencyKey.Trim()
+            }, cancellationToken);
+
+            if (activation is Insight.Shared.Results.Interfaces.IResult<LicenseActivationResult> typedActivation)
+            {
+                activationSuccess = typedActivation.IsSuccess;
+                activationResult = typedActivation.Value;
+                activationErrorCode = typedActivation.ErrorCode;
+                activationErrorMessage = typedActivation.ErrorMessage;
+            }
+        }
+
+        return this.OkApiResponse(new
+        {
+            issued = issueResult.Response,
+            preferredHardwareFingerprint,
+            activation = new
+            {
+                success = request.AutoActivate ? activationSuccess : false,
+                skipped = !request.AutoActivate,
+                errorCode = activationErrorCode,
+                errorMessage = activationErrorMessage,
+                data = activationResult
+            }
+        });
     }
 
     /// <summary>
@@ -129,6 +300,44 @@ public class LicenseController : ControllerBase
         }
 
         return this.OkApiResponse(new { fingerprint = result.HardwareFingerprint });
+    }
+
+    private string? ResolveTokenDecryptionPrivateKeyPem()
+    {
+        if (!string.IsNullOrWhiteSpace(_tokenProtectionOptions.PrivateKeyPemFilePath))
+        {
+            if (!System.IO.File.Exists(_tokenProtectionOptions.PrivateKeyPemFilePath))
+            {
+                return null;
+            }
+
+            return System.IO.File.ReadAllText(_tokenProtectionOptions.PrivateKeyPemFilePath, Encoding.UTF8);
+        }
+
+        return string.IsNullOrWhiteSpace(_tokenProtectionOptions.PrivateKeyPem)
+            ? null
+            : _tokenProtectionOptions.PrivateKeyPem;
+    }
+
+    private static bool IsEncryptedToken(string licenseToken)
+    {
+        try
+        {
+            string normalized = licenseToken.Trim().Replace('-', '+').Replace('_', '/');
+            int padding = normalized.Length % 4;
+            if (padding > 0)
+            {
+                normalized = normalized.PadRight(normalized.Length + (4 - padding), '=');
+            }
+
+            string json = Encoding.UTF8.GetString(Convert.FromBase64String(normalized));
+            return json.Contains("\"version\":\"v2\"", StringComparison.OrdinalIgnoreCase)
+                || json.Contains("\"algorithm\":\"RSA-OAEP-256+A256GCM\"", StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     /// <summary>

@@ -7,6 +7,7 @@ using Insight.Application.Commands;
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Models.Integrity;
+using Insight.Application.Modules.Auth.Commands;
 using Insight.Models.Enums;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -186,5 +187,28 @@ public class HardwareGuardBehaviorTests
 
         result.Should().Be("ok");
         detector.Verify(x => x.CaptureHardwareStateAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Should_AllowLoginCommand_When_SystemIsEmergencyLocked()
+    {
+        var logger = new Mock<ILogger<HardwareGuardBehavior<LoginUserCommand, string>>>();
+        var stateStore = new Mock<ISystemProtectionStateStore>();
+        stateStore.Setup(x => x.GetCurrent()).Returns(new SystemProtectionStateSnapshot(SystemProtectionMode.EmergencyLocked, "watchdog triggered", DateTime.UtcNow));
+        var behavior = new HardwareGuardBehavior<LoginUserCommand, string>(logger.Object, null, stateStore.Object);
+        bool called = false;
+
+        string result = await behavior.Handle(new LoginUserCommand
+        {
+            UserId = "admin",
+            Password = "Admin@2026"
+        }, () =>
+        {
+            called = true;
+            return Task.FromResult("ok");
+        }, CancellationToken.None);
+
+        called.Should().BeTrue();
+        result.Should().Be("ok");
     }
 }

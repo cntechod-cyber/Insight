@@ -31,6 +31,20 @@ public class CommandValidatorsTests
     }
 
     [Test]
+    public async Task Should_NotRequireLicenseKey_When_LicenseTokenProvided()
+    {
+        ActivateLicenseCommandValidator validator = new();
+
+        var result = await validator.ValidateAsync(new ActivateLicenseCommand
+        {
+            LicenseToken = "token-value",
+            IdempotencyKey = "idp-activate-001"
+        }, CancellationToken.None);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Test]
     public async Task Should_ReportErrors_When_RecoverSystemCommandInvalid()
     {
         RecoverSystemCommandValidator validator = new();

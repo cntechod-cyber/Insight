@@ -5,6 +5,7 @@ using Insight.Application.Queries;
 using Insight.Models.Enums;
 using Insight.Web.Extensions;
 using Insight.Web.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Insight.Web.Controllers.Api;
@@ -49,6 +50,7 @@ public class SystemController : ControllerBase
     /// <param name="request">恢复请求。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>恢复结果。</returns>
+    [AllowAnonymous]
     [HttpPost("recover")]
     public async Task<IActionResult> RecoverAsync([FromBody] RecoverSystemRequest request, CancellationToken cancellationToken)
     {
