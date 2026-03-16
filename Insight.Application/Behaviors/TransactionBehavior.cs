@@ -59,7 +59,7 @@ public class TransactionBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
                 await _transactionManager.CommitTransactionAsync(cancellationToken);
                 return response;
             }
-            catch (Exception rollbackSourceException)
+            catch (Exception)
             {
                 try
                 {
