@@ -17,12 +17,6 @@ namespace Insight.Infrastructure.Data
         }
 
         /// <summary>
-        /// 授权集合。
-        /// </summary>
-        /// <summary>
-        /// 许可证配额使用记录集合。
-        /// </summary>
-        /// <summary>
         /// 硬件画像集合。
         /// </summary>
         public DbSet<HardwareProfile> HardwareProfiles { get; set; } = null!;

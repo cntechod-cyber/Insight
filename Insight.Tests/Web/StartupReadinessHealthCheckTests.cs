@@ -268,7 +268,7 @@ public class StartupReadinessHealthCheckTests
         var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
         {
             ApiKey = "insight-dev-api-key"
-        }), dbContext, null, serviceProvider, apiVersioningOptions);
+        }), dbContext, serviceProvider, apiVersioningOptions);
 
         var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
 

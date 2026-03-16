@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+using Insight.Application.Interfaces;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Interfaces;
 using Insight.Infrastructure.Options;
@@ -33,30 +33,21 @@ public static class ServiceCollectionExtensions
     /// <returns>服务集合实例。</returns>
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
     {
-        // 注册内存缓存
         services.AddMemoryCache();
 
-        // 读取并注册缓存提供程序配置
         CachingProviderSettings cachingProviderSettings = new();
         configuration.GetSection("Caching").Bind(cachingProviderSettings);
         services.AddSingleton(cachingProviderSettings);
 
-        // 读取并注册功能开关配置
         FeatureFlagSettings featureFlagSettings = new();
         configuration.GetSection("FeatureFlags").Bind(featureFlagSettings);
         services.AddSingleton(featureFlagSettings);
-        services.Configure<HardwareIntegrityOptions>(configuration.GetSection(HardwareIntegrityOptions.SectionName));
 
-        // 注册缓存相关服务
         services.AddSingleton<MemoryCacheService>();
         services.AddSingleton<ICacheService, SwitchableCacheService>();
         services.AddSingleton<InMemoryFeatureFlagService>();
         services.AddSingleton<IFeatureFlagService, SwitchableFeatureFlagService>();
 
-        // 注册文件完整性检查配置与服务
-        services.AddSingleton<IServerHardwareBaselineStore, FileSystemServerHardwareBaselineStore>();
-
-        // 注册服务器硬件检测器服务
         if (OperatingSystem.IsWindows())
         {
             services.AddSingleton<IServerHardwareDetector, WindowsServerHardwareDetector>();
@@ -66,12 +57,12 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IServerHardwareDetector, CrossPlatformServerHardwareDetector>();
         }
 
-        // 获取数据库连接字符串并注册数据库上下文
         string? connectionString = configuration.GetConnectionString("DefaultConnection");
         if (string.IsNullOrWhiteSpace(connectionString))
         {
             throw new InvalidOperationException("缺少必需配置：ConnectionStrings:DefaultConnection。");
         }
+
         services.Configure<AuditOutboxOptions>(configuration.GetSection("AuditOutbox"));
         services.Configure<AuditMessageQueueOptions>(configuration.GetSection(AuditMessageQueueOptions.SectionName));
         services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
@@ -80,15 +71,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped(typeof(Insight.Shared.Repositories.Interfaces.IRepository<,>), typeof(Repository<,>));
         services.AddSingleton<ITimeProvider, SystemTimeProvider>();
 
-        // 注册事务、密钥及分布式锁相关服务
         services.AddScoped<ITransactionManager, TransactionManager>();
-        services.AddScoped<IAdminKeyService, AdminKeyService>();            }
-
-            httpClient.Timeout = TimeSpan.FromSeconds(Math.Max(3, options.TimeoutSeconds));
-        });            }
-
-            httpClient.Timeout = TimeSpan.FromSeconds(Math.Max(3, options.TimeoutSeconds));
-        });
+        services.AddScoped<IAdminKeyService, AdminKeyService>();
         services.AddScoped<IRolePermissionChecker, RolePermissionChecker>();
         services.AddScoped<IUserPermissionSessionVersionStore, UserPermissionSessionVersionStore>();
         services.AddSingleton<ISystemProtectionStateStore, DbSystemProtectionStateStore>();
@@ -97,6 +81,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UserIdentitySeedInitializer>();
         services.AddSingleton<IFailureCounter, InMemoryFailureCounter>();
         services.AddSingleton<InMemoryDistributedLock>();
+
         if (string.Equals(cachingProviderSettings.Provider, "Redis", StringComparison.OrdinalIgnoreCase) &&
             !string.IsNullOrWhiteSpace(cachingProviderSettings.RedisConnectionString))
         {
@@ -105,9 +90,9 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IRedisCacheService, RedisCacheService>();
             services.AddSingleton<IRedisDistributedLock, RedisDistributedLock>();
         }
+
         services.AddSingleton<IDistributedLock, SwitchableDistributedLock>();
 
-        // 注册审计消息队列相关服务
         services.AddScoped<IAuditOutboxWriter, EfAuditOutboxWriter>();
         services.AddSingleton<InMemoryAuditOutboxMessageQueue>();
         services.AddSingleton<IAuditOutboxMessageConsumer>(
@@ -117,7 +102,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IRabbitMqAuditOutboxMessagePublisher, RabbitMqAuditOutboxMessagePublisher>();
         services.AddSingleton<IAuditOutboxMessagePublisher, SwitchableAuditOutboxMessagePublisher>();
 
-        // 注册后台处理服务
         services.AddScoped<AuditOutboxProcessor>();
         services.AddHostedService<AuditOutboxWorker>();
         services.AddHostedService<AuditOutboxMessageDispatchWorker>();

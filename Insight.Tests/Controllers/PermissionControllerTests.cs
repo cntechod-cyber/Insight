@@ -459,7 +459,7 @@ public class PermissionControllerTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new RolePermissionSummary(
                 "operator",
-                new[] { "users.read", "licenses.read" },
+                new[] { "users.read", "roles.read" },
                 DateTime.UtcNow));
         var controller = new PermissionController(commandBus.Object, queryBus.Object)
         {

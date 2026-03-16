@@ -1,4 +1,4 @@
-using Insight.Application.Behaviors;
+﻿using Insight.Application.Behaviors;
 using Insight.Application.Extensions;
 using Insight.Application.Interfaces;
 using Insight.Application.Modules.Auth.Options;
@@ -28,10 +28,10 @@ using OpenTelemetry.Trace;
 using System.Threading.RateLimiting;
 
 /// <summary>
-/// 应用程序入口点
+/// 搴旂敤绋嬪簭鍏ュ彛鐐?
 /// </summary>
 var builder = WebApplication.CreateBuilder(args);
-// 添加控制器服务
+// 娣诲姞鎺у埗鍣ㄦ湇鍔?
 builder.Services.AddControllersWithViews();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -160,13 +160,13 @@ builder.Services.AddRateLimiter(options =>
         });
     });
 });
-// 添加 HTTP 上下文访问器服务
+// 娣诲姞 HTTP 涓婁笅鏂囪闂櫒鏈嶅姟
 builder.Services.AddHttpContextAccessor();
-// 添加请求上下文访问器服务
+// 娣诲姞璇锋眰涓婁笅鏂囪闂櫒鏈嶅姟
 builder.Services.AddScoped<IRequestContextAccessor, HttpRequestContextAccessor>();
 builder.Services.AddScoped<IClientIpAccessor, HttpClientIpAccessor>();
 builder.Services.AddSingleton<IUserSessionNotificationHub, UserSessionNotificationHub>();
-// 绑定 HTTP 头认证选项
+// 缁戝畾 HTTP 澶磋璇侀€夐」
 builder.Services.Configure<HeaderAuthenticationOptions>(builder.Configuration.GetSection(HeaderAuthenticationOptions.SectionName));
 builder.Services.Configure<HeaderAuthenticationOptions>(
     HeaderAuthenticationOptions.SchemeName,
@@ -174,7 +174,7 @@ builder.Services.Configure<HeaderAuthenticationOptions>(
 builder.Services.Configure<AuthSecurityOptions>(builder.Configuration.GetSection("AuthSecurity"));
 builder.Services.Configure<SsoOptions>(builder.Configuration.GetSection("Sso"));
 builder.Services.AddSingleton<StartupSecurityConfigurationValidator>();
-// 添加 HTTP 头认证服务
+// 娣诲姞 HTTP 澶磋璇佹湇鍔?
 builder.Services
     .AddAuthentication(options =>
     {
@@ -183,30 +183,30 @@ builder.Services
     })
     .AddScheme<HeaderAuthenticationOptions, HeaderAuthenticationHandler>(HeaderAuthenticationOptions.SchemeName, _ => { });
 builder.Services.AddAuthorization();
-// 添加应用服务
+// 娣诲姞搴旂敤鏈嶅姟
 builder.Services.AddApplicationServices(typeof(ICommandBus).Assembly, typeof(AppDbContext).Assembly, typeof(Insight.Web.Controllers.Api.AuthController).Assembly);
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddHostedService<OperationalAlertingWorker>();
-// 添加管道行为服务
-// 认证行为
+// 娣诲姞绠￠亾琛屼负鏈嶅姟
+// 璁よ瘉琛屼负
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthenticationBehavior<,>));
-// 授权行为
+// 鎺堟潈琛屼负
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
-// 许可证授权能力行为
-// 限流行为
+//
+// 闄愭祦琛屼负
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(RateLimitBehavior<,>));
-// 硬件保护行为
-// 数据验证行为
+// 纭欢淇濇姢琛屼负
+// 鏁版嵁楠岃瘉琛屼负
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(DataValidationBehavior<,>));
-// 审计行为
+// 瀹¤琛屼负
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuditBehavior<,>));
-// 幂等性行为
+// 骞傜瓑鎬ц涓?
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(IdempotencyBehavior<,>));
-// 事务行为
+// 浜嬪姟琛屼负
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>));
 // 
 var app = builder.Build();
-// 添加全局异常中间件
+// 娣诲姞鍏ㄥ眬寮傚父涓棿浠?
 app.UseGlobalExceptionMiddleware();
 
 await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
@@ -222,11 +222,11 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
     HealthCheckResult readinessResult = await readinessCheck.CheckHealthAsync(new HealthCheckContext());
     if (readinessResult.Status == HealthStatus.Healthy)
     {
-        logger.LogInformation("配置合规检查通过");
+        logger.LogInformation("閰嶇疆鍚堣妫€鏌ラ€氳繃");
     }
     else
     {
-        logger.LogWarning("配置合规检查失败: {Description}", readinessResult.Description);
+        logger.LogWarning("閰嶇疆鍚堣妫€鏌ュけ璐? {Description}", readinessResult.Description);
     }
     var startupSecurityConfigurationValidator = scope.ServiceProvider.GetRequiredService<StartupSecurityConfigurationValidator>();
     var rolePermissionSeedInitializer = scope.ServiceProvider.GetRequiredService<RolePermissionSeedInitializer>();
@@ -265,7 +265,7 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
     }
     var seedSnapshot = rolePermissionSeedStatusStore.GetSnapshot();
     logger.LogInformation(
-        "角色权限种子状态：State={State}, AddedCount={AddedCount}, Reason={Reason}, DurationMs={DurationMs}",
+        "瑙掕壊鏉冮檺绉嶅瓙鐘舵€侊細State={State}, AddedCount={AddedCount}, Reason={Reason}, DurationMs={DurationMs}",
         seedSnapshot.State,
         seedSnapshot.AddedCount,
         seedSnapshot.Reason,
@@ -274,7 +274,7 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
     
 }
 
-// 配置 HTTP 请求管道
+// 閰嶇疆 HTTP 璇锋眰绠￠亾
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -291,17 +291,17 @@ if (app.Environment.IsDevelopment())
         options.SwaggerEndpoint("v1/swagger.json", "Insight API v1");
     });
 }
-// 添加路由中间件
+// 娣诲姞璺敱涓棿浠?
 app.UseRouting();
 app.UseApiVersioningMiddleware();
 app.UseRateLimiter();
-// 添加 HTTP 头认证中间件
+// 娣诲姞 HTTP 澶磋璇佷腑闂翠欢
 app.UseAuthentication();
-// 添加授权中间件
+// 娣诲姞鎺堟潈涓棿浠?
 app.UseAuthorization();
-// 添加静态资源中间件
+// 娣诲姞闈欐€佽祫婧愪腑闂翠欢
 app.MapStaticAssets();
-// 添加健康检查路由中间件
+// 娣诲姞鍋ュ悍妫€鏌ヨ矾鐢变腑闂翠欢
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = _ => false
@@ -314,10 +314,10 @@ app.MapHealthChecks("/health", new HealthCheckOptions
 {
     Predicate = registration => registration.Tags.Contains("ready")
 });
-// 添加控制器路由中间件 
+// 娣诲姞鎺у埗鍣ㄨ矾鐢变腑闂翠欢 
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
-// 运行应用
+// 杩愯搴旂敤
 app.Run();

@@ -4,15 +4,12 @@ using System.Security.Cryptography;
 using System.Text;
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
-using Insight.Infrastructure.Interfaces;
-using Insight.Infrastructure.Options;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace Insight.Infrastructure.Services;
 
 /// <summary>
-/// 跨平台服务器硬件检测器实现。
+/// 跨平台服务器硬件检测器。
 /// </summary>
 public sealed class CrossPlatformServerHardwareDetector : IServerHardwareDetector
 {
@@ -22,39 +19,23 @@ public sealed class CrossPlatformServerHardwareDetector : IServerHardwareDetecto
     private readonly ILogger<CrossPlatformServerHardwareDetector> _logger;
 
     /// <summary>
-    /// 服务器硬件基线存储。
-    /// </summary>
-    private readonly IServerHardwareBaselineStore? _baselineStore;
-
-    /// <summary>
-    /// 默认硬件完整性配置。
-    /// </summary>
-    private readonly HardwareIntegrityOptions _options;
-
-    /// <summary>
-    /// 初始化跨平台服务器硬件检测器。
+    /// 初始化检测器实例。
     /// </summary>
     /// <param name="logger">日志记录器。</param>
-    /// <param name="baselineStore">服务器硬件基线存储。</param>
-    /// <param name="options">默认硬件完整性配置。</param>
-    public CrossPlatformServerHardwareDetector(
-        ILogger<CrossPlatformServerHardwareDetector> logger,
-        IServerHardwareBaselineStore? baselineStore = null,
-        IOptions<HardwareIntegrityOptions>? options = null)
+    public CrossPlatformServerHardwareDetector(ILogger<CrossPlatformServerHardwareDetector> logger)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _baselineStore = baselineStore;
-        _options = options?.Value ?? new HardwareIntegrityOptions();
     }
 
     /// <summary>
-    /// 采集当前服务器硬件状态快照。
+    /// 采集硬件快照。
     /// </summary>
     /// <param name="cancellationToken">取消令牌。</param>
-    /// <returns>当前硬件状态快照。</returns>
+    /// <returns>硬件快照。</returns>
     public Task<ServerHardwareSnapshot> CaptureHardwareStateAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+
         ServerHardwareSnapshot snapshot = new()
         {
             CpuInfo = NormalizeTextValue($"{RuntimeInformation.ProcessArchitecture}/{Environment.ProcessorCount}"),
@@ -71,57 +52,32 @@ public sealed class CrossPlatformServerHardwareDetector : IServerHardwareDetecto
     }
 
     /// <summary>
-    /// 验证服务器硬件完整性。
+    /// 校验硬件完整性。
     /// </summary>
-    /// <param name="hardwareSnapshot">硬件状态快照。</param>
-    /// <returns>硬件完整性验证结果。</returns>
+    /// <param name="hardwareSnapshot">当前硬件快照。</param>
+    /// <returns>完整性结果。</returns>
     public ServerHardwareIntegrityResult VerifyHardwareIntegrity(ServerHardwareSnapshot hardwareSnapshot)
     {
         ArgumentNullException.ThrowIfNull(hardwareSnapshot);
 
-        hardwareSnapshot = NormalizeSnapshot(hardwareSnapshot);
-        hardwareSnapshot.Fingerprint ??= ComputeServerFingerprint(hardwareSnapshot);
-        ServerHardwareSnapshot? baselineSnapshot = _baselineStore?.LoadBaseline();
-        if (baselineSnapshot == null)
+        ServerHardwareSnapshot snapshot = NormalizeSnapshot(hardwareSnapshot);
+        snapshot.Fingerprint ??= ComputeServerFingerprint(snapshot);
+
+        _logger.LogInformation("硬件完整性校验已完成，当前未启用基线比对，指纹: {Fingerprint}", snapshot.Fingerprint);
+
+        return new ServerHardwareIntegrityResult
         {
-            if (_baselineStore != null && ShouldAutoInitializeBaseline())
-            {
-                _baselineStore.SaveBaseline(hardwareSnapshot);
-                _logger.LogWarning("跨平台硬件基线不存在，已自动初始化，指纹: {Fingerprint}", hardwareSnapshot.Fingerprint);
-                return new ServerHardwareIntegrityResult
-                {
-                    Status = HardwareStatusEnum.Intact,
-                    RiskLevel = HardwareRiskLevel.Safe,
-                    AnomalyReason = "服务器硬件基线已自动初始化。",
-                    VerifiedAt = DateTime.UtcNow
-                };
-            }
-
-            throw new InvalidOperationException("服务器硬件基线不存在，无法执行完整性校验。");
-        }
-
-        baselineSnapshot = NormalizeSnapshot(baselineSnapshot);
-        baselineSnapshot.Fingerprint ??= ComputeServerFingerprint(baselineSnapshot);
-
-        List<string> criticalChanges = [];
-        List<string> mediumChanges = [];
-        List<string> lowChanges = [];
-        TrackChange("CPU", baselineSnapshot.CpuInfo, hardwareSnapshot.CpuInfo, criticalChanges);
-        TrackChange("HostIdentity", baselineSnapshot.MotherboardSerial, hardwareSnapshot.MotherboardSerial, criticalChanges);
-        TrackChange("Storage", baselineSnapshot.StorageDeviceSerial, hardwareSnapshot.StorageDeviceSerial, criticalChanges);
-        TrackChange("SystemUuid", baselineSnapshot.SystemUuid, hardwareSnapshot.SystemUuid, criticalChanges);
-        TrackChange("Runtime", baselineSnapshot.FirmwareVersion, hardwareSnapshot.FirmwareVersion, mediumChanges);
-        TrackChange("OperatingSystem", baselineSnapshot.OsVersionInfo, hardwareSnapshot.OsVersionInfo, mediumChanges);
-        TrackChange("NetworkMac", baselineSnapshot.NicMacAddress, hardwareSnapshot.NicMacAddress, lowChanges);
-
-        List<string> changedComponents = criticalChanges.Concat(mediumChanges).Concat(lowChanges).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        return BuildIntegrityResult(changedComponents, criticalChanges, mediumChanges, lowChanges);
+            Status = HardwareStatusEnum.Intact,
+            RiskLevel = HardwareRiskLevel.Safe,
+            ChangedComponents = [],
+            VerifiedAt = DateTime.UtcNow
+        };
     }
 
     /// <summary>
-    /// 获取存储标识信息。
+    /// 获取存储标识。
     /// </summary>
-    /// <returns>存储标识字符串。</returns>
+    /// <returns>存储标识。</returns>
     private static string GetStorageIdentity()
     {
         return string.Join(",",
@@ -133,7 +89,7 @@ public sealed class CrossPlatformServerHardwareDetector : IServerHardwareDetecto
     /// <summary>
     /// 获取网卡地址集合。
     /// </summary>
-    /// <returns>排序后的 MAC 地址列表。</returns>
+    /// <returns>网卡地址集合。</returns>
     private static string GetNetworkMacAddresses()
     {
         return string.Join(",",
@@ -142,113 +98,6 @@ public sealed class CrossPlatformServerHardwareDetector : IServerHardwareDetecto
                 .Select(item => item.GetPhysicalAddress().ToString())
                 .Where(item => !string.IsNullOrWhiteSpace(item))
                 .OrderBy(item => item, StringComparer.OrdinalIgnoreCase));
-    }
-
-    /// <summary>
-    /// 规范化硬件快照。
-    /// </summary>
-    /// <param name="snapshot">硬件快照。</param>
-    /// <returns>规范化后的快照。</returns>
-    private static ServerHardwareSnapshot NormalizeSnapshot(ServerHardwareSnapshot snapshot)
-    {
-        return new ServerHardwareSnapshot
-        {
-            Fingerprint = NormalizeIdentityValue(snapshot.Fingerprint),
-            CpuInfo = NormalizeTextValue(snapshot.CpuInfo),
-            MotherboardSerial = NormalizeIdentityValue(snapshot.MotherboardSerial),
-            StorageDeviceSerial = NormalizeIdentityValue(snapshot.StorageDeviceSerial),
-            NicMacAddress = NormalizeMacAddresses(snapshot.NicMacAddress),
-            OsVersionInfo = NormalizeTextValue(snapshot.OsVersionInfo),
-            SystemUuid = NormalizeIdentityValue(snapshot.SystemUuid),
-            FirmwareVersion = NormalizeTextValue(snapshot.FirmwareVersion),
-            CapturedAt = snapshot.CapturedAt
-        };
-    }
-
-    /// <summary>
-    /// 构建完整性验证结果。
-    /// </summary>
-    /// <param name="changedComponents">所有变化组件。</param>
-    /// <param name="criticalChanges">关键变化组件。</param>
-    /// <param name="mediumChanges">中风险变化组件。</param>
-    /// <param name="lowChanges">低风险变化组件。</param>
-    /// <returns>完整性验证结果。</returns>
-    private static ServerHardwareIntegrityResult BuildIntegrityResult(
-        List<string> changedComponents,
-        List<string> criticalChanges,
-        List<string> mediumChanges,
-        List<string> lowChanges)
-    {
-        if (criticalChanges.Count >= 2)
-        {
-            return new ServerHardwareIntegrityResult
-            {
-                Status = HardwareStatusEnum.Critical,
-                RiskLevel = HardwareRiskLevel.Critical,
-                AnomalyReason = $"检测到多个关键硬件组件发生变化: {string.Join(", ", criticalChanges)}",
-                ChangedComponents = changedComponents,
-                VerifiedAt = DateTime.UtcNow
-            };
-        }
-
-        if (criticalChanges.Count == 1)
-        {
-            return new ServerHardwareIntegrityResult
-            {
-                Status = HardwareStatusEnum.Compromised,
-                RiskLevel = HardwareRiskLevel.High,
-                AnomalyReason = $"检测到关键硬件组件发生变化: {criticalChanges[0]}",
-                ChangedComponents = changedComponents,
-                VerifiedAt = DateTime.UtcNow
-            };
-        }
-
-        if (mediumChanges.Count > 0)
-        {
-            return new ServerHardwareIntegrityResult
-            {
-                Status = HardwareStatusEnum.Intact,
-                RiskLevel = HardwareRiskLevel.Medium,
-                AnomalyReason = $"检测到环境级变化: {string.Join(", ", mediumChanges)}",
-                ChangedComponents = changedComponents,
-                VerifiedAt = DateTime.UtcNow
-            };
-        }
-
-        if (lowChanges.Count > 0)
-        {
-            return new ServerHardwareIntegrityResult
-            {
-                Status = HardwareStatusEnum.Intact,
-                RiskLevel = HardwareRiskLevel.Low,
-                AnomalyReason = $"检测到低风险变化: {string.Join(", ", lowChanges)}",
-                ChangedComponents = changedComponents,
-                VerifiedAt = DateTime.UtcNow
-            };
-        }
-
-        return new ServerHardwareIntegrityResult
-        {
-            Status = HardwareStatusEnum.Intact,
-            RiskLevel = HardwareRiskLevel.Safe,
-            ChangedComponents = changedComponents,
-            VerifiedAt = DateTime.UtcNow
-        };
-    }
-
-    /// <summary>
-    /// 跟踪指定组件是否发生变化。
-    /// </summary>
-    /// <param name="componentName">组件名称。</param>
-    /// <param name="baselineValue">基线值。</param>
-    /// <param name="currentValue">当前值。</param>
-    /// <param name="targetCollection">变化集合。</param>
-    private static void TrackChange(string componentName, string? baselineValue, string? currentValue, ICollection<string> targetCollection)
-    {
-        if (!string.Equals(baselineValue, currentValue, StringComparison.OrdinalIgnoreCase))
-        {
-            targetCollection.Add(componentName);
-        }
     }
 
     /// <summary>
@@ -264,10 +113,31 @@ public sealed class CrossPlatformServerHardwareDetector : IServerHardwareDetecto
     }
 
     /// <summary>
-    /// 规范化普通文本值。
+    /// 规范化快照。
+    /// </summary>
+    /// <param name="snapshot">原始快照。</param>
+    /// <returns>规范化结果。</returns>
+    private static ServerHardwareSnapshot NormalizeSnapshot(ServerHardwareSnapshot snapshot)
+    {
+        return new ServerHardwareSnapshot
+        {
+            Fingerprint = NormalizeIdentityValue(snapshot.Fingerprint),
+            CpuInfo = NormalizeTextValue(snapshot.CpuInfo),
+            MotherboardSerial = NormalizeIdentityValue(snapshot.MotherboardSerial),
+            StorageDeviceSerial = NormalizeIdentityValue(snapshot.StorageDeviceSerial),
+            NicMacAddress = NormalizeMacAddresses(snapshot.NicMacAddress),
+            OsVersionInfo = NormalizeTextValue(snapshot.OsVersionInfo),
+            SystemUuid = NormalizeIdentityValue(snapshot.SystemUuid),
+            FirmwareVersion = NormalizeTextValue(snapshot.FirmwareVersion),
+            CapturedAt = snapshot.CapturedAt == default ? DateTime.UtcNow : snapshot.CapturedAt
+        };
+    }
+
+    /// <summary>
+    /// 规范化普通文本。
     /// </summary>
     /// <param name="value">原始值。</param>
-    /// <returns>规范化后的值。</returns>
+    /// <returns>规范化结果。</returns>
     private static string NormalizeTextValue(string? value)
     {
         return string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
@@ -277,17 +147,17 @@ public sealed class CrossPlatformServerHardwareDetector : IServerHardwareDetecto
     /// 规范化标识值。
     /// </summary>
     /// <param name="value">原始值。</param>
-    /// <returns>规范化后的值。</returns>
+    /// <returns>规范化结果。</returns>
     private static string NormalizeIdentityValue(string? value)
     {
         return string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim().ToUpperInvariant();
     }
 
     /// <summary>
-    /// 规范化 MAC 地址集合。
+    /// 规范化网卡地址集合。
     /// </summary>
     /// <param name="value">原始值。</param>
-    /// <returns>规范化后的 MAC 地址集合。</returns>
+    /// <returns>规范化结果。</returns>
     private static string NormalizeMacAddresses(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -297,16 +167,7 @@ public sealed class CrossPlatformServerHardwareDetector : IServerHardwareDetecto
 
         return string.Join(",",
             value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Select(item => item.ToUpperInvariant())
+                .Select(item => item.Replace(":", "-").Trim().ToUpperInvariant())
                 .OrderBy(item => item, StringComparer.Ordinal));
-    }
-
-    /// <summary>
-    /// 判断是否应自动初始化硬件基线。
-    /// </summary>
-    /// <returns>是否自动初始化。</returns>
-    private bool ShouldAutoInitializeBaseline()
-    {
-        return _options.AutoInitializeBaseline;
     }
 }
