@@ -1,6 +1,6 @@
-using FluentAssertions;
-using Insight.Infrastructure.Options;
-using Insight.Infrastructure.Services;
+﻿using FluentAssertions;
+using Insight.Infrastructure.Modules.AuditOutbox.Options;
+using Insight.Infrastructure.Modules.SystemManagement.Services;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
@@ -257,3 +257,5 @@ public class RedisDistributedLockTests
             It.IsAny<CommandFlags>()), Times.Once);
     }
 }
+
+

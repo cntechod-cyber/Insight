@@ -1,4 +1,4 @@
-using Insight.Infrastructure.Services;
+﻿using Insight.Infrastructure.Modules.SystemManagement.Services;
 using Moq;
 using NUnit.Framework;
 using StackExchange.Redis;
@@ -51,3 +51,5 @@ public class RedisDistributedLockHandleTests
             It.IsAny<RedisValue[]>()), Times.Once);
     }
 }
+
+

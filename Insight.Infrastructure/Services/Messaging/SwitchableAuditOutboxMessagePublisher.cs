@@ -1,11 +1,11 @@
-using Insight.Application.Interfaces;
-using Insight.Application.Models.Outbox;
-using Insight.Infrastructure.Interfaces;
-using Insight.Infrastructure.Options;
+﻿using Insight.Application.Core.Interfaces;
+using Insight.Application.Modules.FeatureFlags.Models.Outbox;
+using Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
+using Insight.Infrastructure.Modules.AuditOutbox.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Insight.Infrastructure.Services.Messaging;
+namespace Insight.Infrastructure.Modules.SystemManagement.Services.Messaging;
 
 /// <summary>
 /// 可切换审计 Outbox 消息发布器。
@@ -77,3 +77,7 @@ public sealed class SwitchableAuditOutboxMessagePublisher : IAuditOutboxMessageP
         return string.Equals(_options.Provider, "RabbitMQ", StringComparison.OrdinalIgnoreCase);
     }
 }
+
+
+
+

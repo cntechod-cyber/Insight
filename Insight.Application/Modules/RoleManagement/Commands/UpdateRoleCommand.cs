@@ -1,5 +1,5 @@
-using Insight.Application.Commands;
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Core.Messaging.Commands;
+using Insight.Application.Core.Interfaces;
 
 namespace Insight.Application.Modules.RoleManagement.Commands;
 
@@ -43,3 +43,5 @@ public sealed class UpdateRoleCommand : BaseCommand, IAuthenticatedRequest, IAut
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "roles.update" };
 }
+
+

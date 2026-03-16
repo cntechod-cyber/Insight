@@ -1,9 +1,9 @@
-using Insight.Application.Interfaces;
-using Insight.Application.Models.Outbox;
+﻿using Insight.Application.Core.Interfaces;
+using Insight.Application.Modules.FeatureFlags.Models.Outbox;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace Insight.Infrastructure.Services.BackgroundJobs;
+namespace Insight.Infrastructure.Modules.SystemManagement.Services.BackgroundJobs;
 
 /// <summary>
 /// 审计 Outbox 消息分发后台工作服务。
@@ -48,3 +48,7 @@ public sealed class AuditOutboxMessageDispatchWorker : BackgroundService
         }
     }
 }
+
+
+
+

@@ -1,7 +1,7 @@
 ﻿using FluentAssertions;
 using Insight.Application.Modules.RoleManagement.Commands;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Microsoft.Data.Sqlite;
@@ -31,7 +31,7 @@ public class EnableRoleCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var handler = new EnableRoleCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new EnableRoleCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new EnableRoleCommand
         {
@@ -59,3 +59,5 @@ public class EnableRoleCommandHandlerTests
         return result;
     }
 }
+
+

@@ -1,6 +1,6 @@
-namespace Insight.Application.Validation.Interfaces;
+﻿namespace Insight.Application.Core.Validation.Interfaces;
 
-using Insight.Application.Validation.Models;
+using Insight.Application.Core.Validation.Models;
 
 /// <summary>
 /// 验证结果接口，包含验证是否成功和相关错误信息。
@@ -29,3 +29,5 @@ public interface IValidationResult
     /// <returns>错误消息列表</returns>
     IReadOnlyList<string> GetErrorMessages();
 }
+
+

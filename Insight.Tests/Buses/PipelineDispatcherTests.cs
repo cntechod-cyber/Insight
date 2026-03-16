@@ -1,6 +1,6 @@
-using FluentAssertions;
-using Insight.Application.Interfaces;
-using Insight.Application.Services;
+﻿using FluentAssertions;
+using Insight.Application.Core.Interfaces;
+using Insight.Application.Core.Services;
 using Insight.Tests.Behaviors;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
@@ -90,3 +90,5 @@ public class PipelineDispatcherTests
         action.Should().Throw<ArgumentNullException>();
     }
 }
+
+

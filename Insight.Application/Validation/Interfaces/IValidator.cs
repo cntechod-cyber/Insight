@@ -1,4 +1,4 @@
-namespace Insight.Application.Validation.Interfaces;
+﻿namespace Insight.Application.Core.Validation.Interfaces;
 
 /// <summary>
 /// 验证器接口，定义对象验证的标准方法。
@@ -14,3 +14,5 @@ public interface IValidator<in T>
     /// <returns>验证结果</returns>
     Task<IValidationResult> ValidateAsync(T obj, CancellationToken cancellationToken = default);
 }
+
+

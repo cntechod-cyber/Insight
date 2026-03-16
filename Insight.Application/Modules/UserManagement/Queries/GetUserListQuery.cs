@@ -1,5 +1,5 @@
-﻿using Insight.Application.Interfaces;
-using Insight.Application.Queries;
+﻿using Insight.Application.Core.Interfaces;
+using Insight.Application.Core.Messaging.Queries;
 
 namespace Insight.Application.Modules.UserManagement.Queries;
 
@@ -38,3 +38,5 @@ public sealed class GetUserListQuery : BaseQuery, IAuthenticatedRequest, IAuthor
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "users.read" };
 }
+
+

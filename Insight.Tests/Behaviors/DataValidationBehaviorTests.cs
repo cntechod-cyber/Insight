@@ -1,10 +1,10 @@
-// @file data-validation-behavior-tests.cs
+﻿// @file data-validation-behavior-tests.cs
 // @description 数据验证行为单元测试。
 
 using FluentAssertions;
-using Insight.Application.Behaviors;
-using Insight.Application.Interfaces;
-using Insight.Application.Validation.Interfaces;
+using Insight.Application.Core.Behaviors;
+using Insight.Application.Core.Interfaces;
+using Insight.Application.Core.Validation.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -56,8 +56,10 @@ public class DataValidationBehaviorTests
 
         var action = async () => await behavior.Handle(new TestRequest(), next, CancellationToken.None);
 
-        var exception = await action.Should().ThrowAsync<Insight.Application.Exceptions.ValidationException>();
+        var exception = await action.Should().ThrowAsync<Insight.Application.Core.Exceptions.ValidationException>();
         exception.Which.Errors.Should().Contain("name invalid");
         called.Should().BeFalse();
     }
 }
+
+

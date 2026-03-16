@@ -1,4 +1,4 @@
-namespace Insight.Web.Services.Options;
+﻿namespace Insight.Web.Core.Observability;
 
 /// <summary>
 /// OpenTelemetry 配置选项。
@@ -60,3 +60,5 @@ public sealed class OpenTelemetryOptions
     /// </summary>
     public double TraceSamplingRatio { get; set; } = 1.0d;
 }
+
+

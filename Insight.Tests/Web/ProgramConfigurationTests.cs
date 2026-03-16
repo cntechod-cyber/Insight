@@ -1,5 +1,5 @@
-using FluentAssertions;
-using Insight.Web.Services.Options;
+﻿using FluentAssertions;
+using Insight.Web.Core.Observability;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -182,3 +182,5 @@ public class ProgramConfigurationTests
         return Path.Combine(Path.GetTempPath(), $"insight-tests-{Guid.NewGuid():N}.db");
     }
 }
+
+

@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using NUnit.Framework;
 
@@ -47,6 +47,7 @@ public class ConfigurationLayeringTests
 
     private static string GetWebProjectPath()
     {
-        return Path.GetFullPath(Path.Combine(TestContext.CurrentContext.TestDirectory, "..", "..", "..", "..", "Insight.Web"));
+        return Path.GetFullPath(Path.Combine(TestContext.CurrentContext.TestDirectory, ".", ".", ".", ".", "Insight.Web"));
     }
 }
+

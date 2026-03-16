@@ -1,8 +1,8 @@
-// @file validation-exception-tests.cs
+﻿// @file validation-exception-tests.cs
 // @description 验证异常单元测试。
 
 using FluentAssertions;
-using Insight.Application.Exceptions;
+using Insight.Application.Core.Exceptions;
 using NUnit.Framework;
 
 namespace Insight.Tests.Exceptions;
@@ -26,3 +26,5 @@ public class ValidationExceptionTests
         exception.Errors.Should().BeEquivalentTo(errors);
     }
 }
+
+

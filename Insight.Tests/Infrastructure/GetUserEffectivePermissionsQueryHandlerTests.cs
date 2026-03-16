@@ -1,7 +1,7 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Modules.PermissionManagement.Queries;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
@@ -177,3 +177,5 @@ public class GetUserEffectivePermissionsQueryHandlerTests
         return context;
     }
 }
+
+

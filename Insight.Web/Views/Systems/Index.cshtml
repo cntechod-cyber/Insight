@@ -179,7 +179,7 @@
             async function loadProtectionModeAsync() {
                 if (!ensureAuth(protectionModeOutput)) return;
 
-                protectionModeOutput.textContent = "加载中...";
+                protectionModeOutput.textContent = "加载中.";
                 try {
                     const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/protection-mode", {
                         headers: { "Accept": "application/json" }
@@ -194,7 +194,7 @@
             async function loadProtectionHistoryAsync() {
                 if (!ensureAuth(protectionHistoryOutput)) return;
 
-                protectionHistoryOutput.textContent = "加载中...";
+                protectionHistoryOutput.textContent = "加载中.";
                 try {
                     const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/protection-history?limit=20", {
                         headers: { "Accept": "application/json" }
@@ -215,7 +215,7 @@
                     return;
                 }
 
-                protectionModeActionOutput.textContent = "提交中...";
+                protectionModeActionOutput.textContent = "提交中.";
                 const payload = {
                     reason: reason,
                     changedBy: protectionModeChangedByInput.value.trim() || null
@@ -252,7 +252,7 @@
                     return;
                 }
 
-                recoverOutput.textContent = "提交中...";
+                recoverOutput.textContent = "提交中.";
                 try {
                     const fetcher = window.InsightAuth?.fetchWithAuth ?? window.fetch.bind(window);
                     const response = await fetcher("/api/v1/system/recover", {

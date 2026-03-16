@@ -1,8 +1,8 @@
-// @file error-view-model-tests.cs
+﻿// @file error-view-model-tests.cs
 // @description 错误视图模型单元测试。
 
 using FluentAssertions;
-using Insight.Web.Models;
+using Insight.Web.Modules.Auth.Requests;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;
@@ -35,3 +35,5 @@ public class ErrorViewModelTests
         model.ShowRequestId.Should().BeFalse();
     }
 }
+
+

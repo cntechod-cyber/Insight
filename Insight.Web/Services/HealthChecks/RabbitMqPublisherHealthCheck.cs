@@ -1,5 +1,5 @@
-using Insight.Infrastructure.Interfaces;
-using Insight.Infrastructure.Options;
+﻿using Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
+using Insight.Infrastructure.Modules.AuditOutbox.Options;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 
@@ -69,3 +69,5 @@ public sealed class RabbitMqPublisherHealthCheck : IHealthCheck
         }
     }
 }
+
+

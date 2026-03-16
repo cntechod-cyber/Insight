@@ -1,7 +1,7 @@
-using FluentAssertions;
-using Insight.Application.Interfaces;
-using Insight.Infrastructure.Options;
-using Insight.Infrastructure.Services;
+﻿using FluentAssertions;
+using Insight.Application.Core.Interfaces;
+using Insight.Infrastructure.Modules.AuditOutbox.Options;
+using Insight.Infrastructure.Modules.SystemManagement.Services;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
@@ -64,3 +64,5 @@ public class SwitchableDistributedLockTests
         redisLock.Verify(x => x.AcquireAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }
+
+

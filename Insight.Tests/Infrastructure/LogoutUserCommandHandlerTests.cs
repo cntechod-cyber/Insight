@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore;
 using FluentAssertions;
 using NUnit.Framework;
 using Insight.Application.Modules.Auth.Commands;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Insight.Shared.Cryptography;
 using Insight.Shared.Results.Interfaces;
@@ -39,7 +39,7 @@ public class LogoutUserCommandHandlerTests
         context.UserSessions.Add(session);
         await context.SaveChangesAsync();
 
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new LogoutUserCommandHandler(context, unitOfWork);
         var command = new LogoutUserCommand { Token = token };
 
@@ -61,7 +61,7 @@ public class LogoutUserCommandHandlerTests
         using var connection = contextInfo.Connection;
         await using var context = contextInfo.Context;
 
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new LogoutUserCommandHandler(context, unitOfWork);
         var command = new LogoutUserCommand { Token = "" };
 
@@ -80,7 +80,7 @@ public class LogoutUserCommandHandlerTests
         using var connection = contextInfo.Connection;
         await using var context = contextInfo.Context;
 
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new LogoutUserCommandHandler(context, unitOfWork);
         var command = new LogoutUserCommand { Token = "nonexistent-token" };
 
@@ -114,7 +114,7 @@ public class LogoutUserCommandHandlerTests
         context.UserSessions.Add(session);
         await context.SaveChangesAsync();
 
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new LogoutUserCommandHandler(context, unitOfWork);
         var command = new LogoutUserCommand { Token = token };
 
@@ -148,7 +148,7 @@ public class LogoutUserCommandHandlerTests
         context.UserSessions.Add(session);
         await context.SaveChangesAsync();
 
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new LogoutUserCommandHandler(context, unitOfWork);
         var command = new LogoutUserCommand { Token = token };
 
@@ -182,7 +182,7 @@ public class LogoutUserCommandHandlerTests
         context.UserSessions.Add(session);
         await context.SaveChangesAsync();
 
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new LogoutUserCommandHandler(context, unitOfWork);
         var command = new LogoutUserCommand { Token = token };
 
@@ -206,3 +206,5 @@ public class LogoutUserCommandHandlerTests
         return (connection, context);
     }
 }
+
+

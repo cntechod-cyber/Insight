@@ -1,4 +1,4 @@
-using Insight.Application.Commands;
+﻿using Insight.Application.Core.Messaging.Commands;
 
 namespace Insight.Application.Modules.Auth.Commands;
 
@@ -22,3 +22,5 @@ public sealed class SsoLoginCommand : BaseCommand
     /// </summary>
     public string? ClientIp { get; init; }
 }
+
+

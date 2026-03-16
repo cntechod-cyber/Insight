@@ -1,10 +1,10 @@
-// @file service-collection-extensions-tests.cs
+﻿// @file service-collection-extensions-tests.cs
 // @description 应用服务注册扩展测试。
 
 using FluentAssertions;
-using Insight.Application.Extensions;
-using Insight.Application.Interfaces;
-using Insight.Application.Validation.Interfaces;
+using Insight.Application.Core.DependencyInjection;
+using Insight.Application.Core.Interfaces;
+using Insight.Application.Core.Validation.Interfaces;
 using Insight.Shared.Events.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
@@ -39,3 +39,5 @@ public class ServiceCollectionExtensionsTests
         provider.GetService<IValidator<TestRegisterCommand>>().Should().NotBeNull();
     }
 }
+
+

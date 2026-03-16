@@ -1,6 +1,6 @@
-using FluentAssertions;
-using Insight.Web.Services.Options;
-using Insight.Web.Services.Security;
+﻿using FluentAssertions;
+using Insight.Web.Core.Observability;
+using Insight.Web.Core.Security;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -172,3 +172,5 @@ public class StartupSecurityConfigurationValidatorTests
             Times.AtLeastOnce);
     }
 }
+
+

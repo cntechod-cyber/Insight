@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -7,13 +7,13 @@ using Microsoft.AspNetCore.Mvc;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
-using Insight.Application.Interfaces;
+using Insight.Application.Core.Interfaces;
 using Insight.Application.Modules.DepartmentManagement.Commands;
 using Insight.Application.Modules.DepartmentManagement.Models;
 using Insight.Application.Modules.DepartmentManagement.Queries;
 using Insight.Shared.Results.Models;
-using Insight.Web.Controllers.Api;
-using Insight.Web.Models;
+using Insight.Web.Modules.AuditManagement.Controllers.Api;
+using Insight.Web.Modules.Auth.Requests;
 
 namespace Insight.Tests.Controllers;
 
@@ -136,3 +136,5 @@ public class DepartmentControllerTests
         };
     }
 }
+
+

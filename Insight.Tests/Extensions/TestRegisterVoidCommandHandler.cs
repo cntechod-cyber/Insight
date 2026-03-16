@@ -1,7 +1,7 @@
-// @file test-register-void-command-handler.cs
+﻿// @file test-register-void-command-handler.cs
 // @description 应用服务注册测试无返回值命令处理器。
 
-using Insight.Application.Interfaces;
+using Insight.Application.Core.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
 
@@ -23,3 +23,5 @@ public class TestRegisterVoidCommandHandler : ICommandHandlerVoid<TestRegisterVo
         return Task.FromResult<IResult>(new SuccessResult());
     }
 }
+
+

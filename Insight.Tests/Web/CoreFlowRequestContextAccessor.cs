@@ -1,4 +1,4 @@
-﻿using Insight.Application.Interfaces;
+﻿using Insight.Application.Core.Interfaces;
 
 namespace Insight.Tests.Web;
 
@@ -23,3 +23,5 @@ public sealed class CoreFlowRequestContextAccessor : IRequestContextAccessor
 
     public string TraceId { get; }
 }
+
+

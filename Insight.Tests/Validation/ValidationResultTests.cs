@@ -1,5 +1,5 @@
-using FluentAssertions;
-using Insight.Application.Validation.Models;
+﻿using FluentAssertions;
+using Insight.Application.Core.Validation.Models;
 using Insight.Tests.Shared;
 using NUnit.Framework;
 
@@ -128,3 +128,5 @@ public class ValidationResultTests : TestBase
         result.Errors.Should().BeAssignableTo<IReadOnlyList<ValidationError>>();
     }
 }
+
+

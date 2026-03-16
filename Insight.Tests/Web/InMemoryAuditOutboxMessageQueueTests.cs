@@ -1,6 +1,6 @@
-using FluentAssertions;
-using Insight.Application.Models.Outbox;
-using Insight.Infrastructure.Services.Messaging;
+﻿using FluentAssertions;
+using Insight.Application.Modules.FeatureFlags.Models.Outbox;
+using Insight.Infrastructure.Modules.SystemManagement.Services.Messaging;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;
@@ -24,3 +24,5 @@ public class InMemoryAuditOutboxMessageQueueTests
         enumerator.Current.Should().BeEquivalentTo(expected);
     }
 }
+
+

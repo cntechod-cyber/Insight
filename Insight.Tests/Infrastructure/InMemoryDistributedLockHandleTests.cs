@@ -1,5 +1,5 @@
-using FluentAssertions;
-using Insight.Infrastructure.Services;
+﻿using FluentAssertions;
+using Insight.Infrastructure.Modules.SystemManagement.Services;
 using NUnit.Framework;
 
 namespace Insight.Tests.Infrastructure;
@@ -29,3 +29,5 @@ public class InMemoryDistributedLockHandleTests
         semaphore.CurrentCount.Should().Be(0);
     }
 }
+
+

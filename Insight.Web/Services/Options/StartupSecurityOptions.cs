@@ -1,4 +1,4 @@
-namespace Insight.Web.Services.Options;
+﻿namespace Insight.Web.Core.Observability;
 
 /// <summary>
 /// 启动安全配置项。
@@ -31,3 +31,5 @@ public sealed class StartupSecurityOptions
         "insight-dev-api-key"
     };
 }
+
+

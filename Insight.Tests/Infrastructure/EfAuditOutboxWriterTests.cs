@@ -1,6 +1,6 @@
-using FluentAssertions;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services;
+﻿using FluentAssertions;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.SystemManagement.Services;
 using Insight.Models.Enums;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -56,3 +56,5 @@ public class EfAuditOutboxWriterTests
         await action.Should().ThrowAsync<ArgumentException>();
     }
 }
+
+

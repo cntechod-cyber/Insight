@@ -1,7 +1,7 @@
 ﻿using FluentAssertions;
 using Insight.Application.Modules.UserManagement.Commands;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Microsoft.Data.Sqlite;
@@ -34,7 +34,7 @@ public class DisableUserCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var handler = new DisableUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new DisableUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new DisableUserCommand
         {
@@ -56,7 +56,7 @@ public class DisableUserCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
-        var handler = new DisableUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new DisableUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await handler.HandleAsync(new DisableUserCommand
         {
@@ -77,7 +77,7 @@ public class DisableUserCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
-        var handler = new DisableUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new DisableUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await handler.HandleAsync(new DisableUserCommand
         {
@@ -109,7 +109,7 @@ public class DisableUserCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var handler = new DisableUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new DisableUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new DisableUserCommand
         {
@@ -138,3 +138,5 @@ public class DisableUserCommandHandlerTests
         return result;
     }
 }
+
+

@@ -1,9 +1,9 @@
-using Insight.Infrastructure.Data;
+﻿using Insight.Infrastructure.Core.Data;
 using Insight.Models.Enums;
 using Insight.Shared.Cryptography;
 using Insight.Shared.Time.Implementations;
 using Insight.Shared.Time.Interfaces;
-using Insight.Web.Services.Options;
+using Insight.Web.Core.Observability;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -165,3 +165,5 @@ public sealed class HeaderAuthenticationHandler : AuthenticationHandler<HeaderAu
             .ToArray();
     }
 }
+
+

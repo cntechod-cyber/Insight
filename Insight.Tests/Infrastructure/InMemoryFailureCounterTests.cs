@@ -1,5 +1,5 @@
-using FluentAssertions;
-using Insight.Infrastructure.Services;
+﻿using FluentAssertions;
+using Insight.Infrastructure.Modules.SystemManagement.Services;
 using NUnit.Framework;
 
 namespace Insight.Tests.Infrastructure;
@@ -47,3 +47,5 @@ public class InMemoryFailureCounterTests
         reset.Should().ThrowAsync<ArgumentException>();
     }
 }
+
+

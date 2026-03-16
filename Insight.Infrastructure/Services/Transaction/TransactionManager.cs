@@ -1,8 +1,8 @@
-using Insight.Infrastructure.Data;
+﻿using Insight.Infrastructure.Core.Data;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore.Storage;
 
-namespace Insight.Infrastructure.Services.Transaction
+namespace Insight.Infrastructure.Modules.SystemManagement.Services.Transaction
 {
     /// <summary>
     /// 事务管理器实现，基于 Entity Framework Core。
@@ -113,3 +113,5 @@ namespace Insight.Infrastructure.Services.Transaction
 
     }
 }
+
+

@@ -1,5 +1,5 @@
-using Insight.Application.Commands;
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Core.Messaging.Commands;
+using Insight.Application.Core.Interfaces;
 
 namespace Insight.Application.Modules.DepartmentManagement.Commands;
 
@@ -38,3 +38,5 @@ public sealed class CreateDepartmentCommand : BaseCommand, IAuthenticatedRequest
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "departments.write" };
 }
+
+

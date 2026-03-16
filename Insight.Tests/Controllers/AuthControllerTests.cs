@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -11,13 +11,13 @@ using Microsoft.AspNetCore.Mvc;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
-using Insight.Application.Interfaces;
+using Insight.Application.Core.Interfaces;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Events;
 using Insight.Application.Modules.Auth.Models;
 using Insight.Shared.Results.Models;
-using Insight.Web.Controllers.Api;
-using Insight.Web.Models;
+using Insight.Web.Modules.AuditManagement.Controllers.Api;
+using Insight.Web.Modules.Auth.Requests;
 using Insight.Web.Services.Notifications.Interfaces;
 
 namespace Insight.Tests.Controllers;
@@ -177,3 +177,5 @@ public class AuthControllerTests
         await Task.CompletedTask;
     }
 }
+
+

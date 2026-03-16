@@ -1,5 +1,5 @@
-using Insight.Application.Commands;
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Core.Messaging.Commands;
+using Insight.Application.Core.Interfaces;
 
 namespace Insight.Application.Modules.PermissionManagement.Commands;
 
@@ -32,3 +32,5 @@ public sealed class RefreshUserPermissionsCommand :
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "permissions.refresh" };
 }
+
+

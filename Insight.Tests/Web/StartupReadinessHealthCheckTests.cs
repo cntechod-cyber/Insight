@@ -1,10 +1,10 @@
-using FluentAssertions;
-using Insight.Application.Interfaces;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Security;
+﻿using FluentAssertions;
+using Insight.Application.Core.Interfaces;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.SystemManagement.Services;
 using Insight.Shared.Cache.Interfaces;
 using Insight.Web.Services.HealthChecks;
-using Insight.Web.Services.Options;
+using Insight.Web.Core.Observability;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -353,3 +353,5 @@ public class StartupReadinessHealthCheckTests
         return services.BuildServiceProvider();
     }
 }
+
+

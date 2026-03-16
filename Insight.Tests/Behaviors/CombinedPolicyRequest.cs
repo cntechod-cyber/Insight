@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Core.Interfaces;
 
 namespace Insight.Tests.Behaviors;
 
@@ -17,3 +17,5 @@ public sealed class CombinedPolicyRequest : IAuthorizedRequest, IRequiredPermiss
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "users.read" };
 }
+
+

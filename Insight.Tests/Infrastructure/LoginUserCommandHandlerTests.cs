@@ -1,9 +1,9 @@
-using FluentAssertions;
-using Insight.Application.Interfaces;
+﻿using FluentAssertions;
+using Insight.Application.Core.Interfaces;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Options;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Insight.Shared.Cryptography;
@@ -327,7 +327,7 @@ public class LoginUserCommandHandlerTests
         var sessionStore = new Mock<IUserPermissionSessionVersionStore>();
         sessionStore.Setup(item => item.GetOrCreateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("ver-001");
-        var unitOfWork = new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         AuthSecurityOptions options = customOptions ?? new AuthSecurityOptions
         {
             RequireCaptchaAfterFailures = 3,
@@ -398,3 +398,5 @@ public class LoginUserCommandHandlerTests
         await context.SaveChangesAsync();
     }
 }
+
+

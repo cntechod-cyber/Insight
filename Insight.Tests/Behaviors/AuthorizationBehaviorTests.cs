@@ -1,9 +1,9 @@
-// @file authorization-behavior-tests.cs
+﻿// @file authorization-behavior-tests.cs
 // @description 授权行为单元测试。
 
 using FluentAssertions;
-using Insight.Application.Behaviors;
-using Insight.Application.Interfaces;
+using Insight.Application.Core.Behaviors;
+using Insight.Application.Core.Interfaces;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
@@ -53,7 +53,7 @@ public class AuthorizationBehaviorTests
         RequestHandlerDelegate<string> next = () => Task.FromResult("ok");
         var action = async () => await behavior.Handle(request.Object, next, CancellationToken.None);
 
-        await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+        await action.Should().ThrowAsync<Insight.Application.Core.Exceptions.ApplicationException>();
     }
 
     /// <summary>
@@ -133,7 +133,7 @@ public class AuthorizationBehaviorTests
         RequestHandlerDelegate<string> next = () => Task.FromResult("ok");
         var action = async () => await behavior.Handle(request.Object, next, CancellationToken.None);
 
-        await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+        await action.Should().ThrowAsync<Insight.Application.Core.Exceptions.ApplicationException>();
     }
 
     /// <summary>
@@ -179,7 +179,9 @@ public class AuthorizationBehaviorTests
 
         var action = async () => await behavior.Handle(request.Object, next, CancellationToken.None);
 
-        await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+        await action.Should().ThrowAsync<Insight.Application.Core.Exceptions.ApplicationException>();
     }
 
 }
+
+

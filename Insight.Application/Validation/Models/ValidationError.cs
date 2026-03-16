@@ -1,4 +1,4 @@
-namespace Insight.Application.Validation.Models;
+﻿namespace Insight.Application.Core.Validation.Models;
 
 /// <summary>
 /// 验证错误，包含错误属性名称和错误消息。
@@ -26,3 +26,5 @@ public class ValidationError
     /// </summary>
     public string Message { get; }
 }
+
+

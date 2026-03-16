@@ -1,5 +1,5 @@
-﻿using Insight.Application.Commands;
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Core.Messaging.Commands;
+using Insight.Application.Core.Interfaces;
 
 namespace Insight.Application.Modules.UserManagement.Commands;
 
@@ -63,3 +63,5 @@ public sealed class CreateUserCommand : BaseCommand, IAuthenticatedRequest, IAut
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "users.create" };
 }
+
+

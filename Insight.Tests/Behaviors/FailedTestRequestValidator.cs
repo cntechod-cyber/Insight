@@ -1,5 +1,5 @@
-using Insight.Application.Validation.Interfaces;
-using Insight.Application.Validation.Models;
+﻿using Insight.Application.Core.Validation.Interfaces;
+using Insight.Application.Core.Validation.Models;
 
 namespace Insight.Tests.Behaviors;
 
@@ -21,3 +21,5 @@ internal sealed class FailedTestRequestValidator : IValidator<TestRequest>
         return Task.FromResult<IValidationResult>(result);
     }
 }
+
+

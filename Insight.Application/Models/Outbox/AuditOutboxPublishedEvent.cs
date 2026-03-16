@@ -1,4 +1,4 @@
-namespace Insight.Application.Models.Outbox;
+﻿namespace Insight.Application.Modules.FeatureFlags.Models.Outbox;
 
 /// <summary>
 /// 审计 Outbox 发布事件。
@@ -8,3 +8,5 @@ namespace Insight.Application.Models.Outbox;
 /// <param name="payload">事件负载。</param>
 /// <param name="processedAtUtc">处理完成时间（UTC）。</param>
 public sealed record AuditOutboxPublishedEvent(int OutboxId, string EventType, string Payload, DateTime ProcessedAtUtc);
+
+

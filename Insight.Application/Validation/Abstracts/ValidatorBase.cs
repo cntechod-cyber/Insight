@@ -1,7 +1,7 @@
-using Insight.Application.Validation.Interfaces;
-using Insight.Application.Validation.Models;
+﻿using Insight.Application.Core.Validation.Interfaces;
+using Insight.Application.Core.Validation.Models;
 
-namespace Insight.Application.Validation.Abstracts;
+namespace Insight.Application.Core.Validation.Abstracts;
 
 /// <summary>
 /// 验证器基类，提供验证规则的组合和执行。
@@ -53,3 +53,5 @@ public abstract class ValidatorBase<T> : IValidator<T>
         return finalResult;
     }
 }
+
+

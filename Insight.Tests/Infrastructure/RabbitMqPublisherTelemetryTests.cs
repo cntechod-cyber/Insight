@@ -1,5 +1,5 @@
-using FluentAssertions;
-using Insight.Infrastructure.Services.Messaging;
+﻿using FluentAssertions;
+using Insight.Infrastructure.Modules.SystemManagement.Services.Messaging;
 using NUnit.Framework;
 using System.Diagnostics.Metrics;
 
@@ -41,3 +41,5 @@ public class RabbitMqPublisherTelemetryTests
         measurements["insight.rabbitmq.deadletter.failure"].Should().Be(1);
     }
 }
+
+

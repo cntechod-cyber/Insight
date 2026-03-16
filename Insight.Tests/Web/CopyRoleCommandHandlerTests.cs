@@ -1,8 +1,8 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Application.Modules.RoleManagement.Commands;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Microsoft.Data.Sqlite;
@@ -26,7 +26,7 @@ public class CopyRoleCommandHandlerTests
         await context.Database.EnsureCreatedAsync();
         var handler = new CopyRoleCommandHandler(
             context,
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new CopyRoleCommand
         {
@@ -66,7 +66,7 @@ public class CopyRoleCommandHandlerTests
         await context.SaveChangesAsync();
         var handler = new CopyRoleCommandHandler(
             context,
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new CopyRoleCommand
         {
@@ -98,7 +98,7 @@ public class CopyRoleCommandHandlerTests
         await context.SaveChangesAsync();
         var handler = new CopyRoleCommandHandler(
             context,
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new CopyRoleCommand
         {
@@ -160,7 +160,7 @@ public class CopyRoleCommandHandlerTests
         await context.SaveChangesAsync();
         var handler = new CopyRoleCommandHandler(
             context,
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new CopyRoleCommand
         {
@@ -202,3 +202,5 @@ public class CopyRoleCommandHandlerTests
         return result;
     }
 }
+
+

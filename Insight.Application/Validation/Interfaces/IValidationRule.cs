@@ -1,4 +1,4 @@
-namespace Insight.Application.Validation.Interfaces;
+﻿namespace Insight.Application.Core.Validation.Interfaces;
 
 /// <summary>
 /// 验证规则接口，定义单个验证规则的结构。
@@ -19,3 +19,5 @@ public interface IValidationRule<in T>
     /// <returns>验证结果</returns>
     Task<IValidationResult> ValidateAsync(T obj, CancellationToken cancellationToken = default);
 }
+
+

@@ -1,6 +1,6 @@
-using FluentAssertions;
-using Insight.Infrastructure.Options;
-using Insight.Infrastructure.Services;
+﻿using FluentAssertions;
+using Insight.Infrastructure.Modules.AuditOutbox.Options;
+using Insight.Infrastructure.Modules.SystemManagement.Services;
 using Moq;
 using NUnit.Framework;
 using StackExchange.Redis;
@@ -130,3 +130,5 @@ public class RedisCacheServiceTests
     }
 
 }
+
+

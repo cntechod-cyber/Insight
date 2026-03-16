@@ -1,9 +1,9 @@
-using FluentAssertions;
-using Insight.Application.Interfaces;
-using Insight.Application.Models;
-using Insight.Application.Queries;
+﻿using FluentAssertions;
+using Insight.Application.Core.Interfaces;
+using Insight.Application.Modules.FeatureFlags.Models;
+using Insight.Application.Core.Messaging.Queries;
 using Insight.Shared.Results.Models;
-using Insight.Web.Controllers.Api;
+using Insight.Web.Modules.AuditManagement.Controllers.Api;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -62,3 +62,5 @@ public class FeatureFlagControllerTests
         response.TraceId.Should().Be("trace-flag-ok");
     }
 }
+
+

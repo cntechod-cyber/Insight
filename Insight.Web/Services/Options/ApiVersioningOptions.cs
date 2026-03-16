@@ -1,4 +1,4 @@
-namespace Insight.Web.Services.Options;
+﻿namespace Insight.Web.Core.Observability;
 
 /// <summary>
 /// API 版本治理配置项。
@@ -40,3 +40,5 @@ public sealed class ApiVersioningOptions
     /// </summary>
     public string SunsetUtc { get; set; } = string.Empty;
 }
+
+

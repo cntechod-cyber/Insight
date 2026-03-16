@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Core.Interfaces;
 
 namespace Insight.Tests.Behaviors;
 
@@ -30,3 +30,5 @@ internal sealed class TestDistributedLockHandle : IDistributedLockHandle
         return ValueTask.CompletedTask;
     }
 }
+
+

@@ -1,8 +1,8 @@
-using System;
+﻿using System;
 using FluentAssertions;
 using NUnit.Framework;
 using Insight.Application.Modules.Auth.Options;
-using Insight.Infrastructure.Services.Security;
+using Insight.Infrastructure.Modules.SystemManagement.Services;
 
 namespace Insight.Tests.Infrastructure;
 
@@ -84,3 +84,5 @@ public class PasswordPolicyTests
         result.Should().BeTrue();
     }
 }
+
+

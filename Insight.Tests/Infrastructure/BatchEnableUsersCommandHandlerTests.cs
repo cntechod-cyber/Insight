@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -8,8 +8,8 @@ using Microsoft.EntityFrameworkCore;
 using FluentAssertions;
 using NUnit.Framework;
 using Insight.Application.Modules.UserManagement.Commands;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Insight.Shared.Results.Interfaces;
@@ -48,7 +48,7 @@ public class BatchEnableUsersCommandHandlerTests
         context.UserAccounts.AddRange(user1, user2);
         await context.SaveChangesAsync();
 
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new BatchEnableUsersCommandHandler(context, unitOfWork);
         var command = new BatchEnableUsersCommand
         {
@@ -73,7 +73,7 @@ public class BatchEnableUsersCommandHandlerTests
         using var connection = contextInfo.Connection;
         await using var context = contextInfo.Context;
 
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new BatchEnableUsersCommandHandler(context, unitOfWork);
         var command = new BatchEnableUsersCommand
         {
@@ -108,7 +108,7 @@ public class BatchEnableUsersCommandHandlerTests
         context.UserAccounts.Add(user1);
         await context.SaveChangesAsync();
 
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new BatchEnableUsersCommandHandler(context, unitOfWork);
         var command = new BatchEnableUsersCommand
         {
@@ -144,7 +144,7 @@ public class BatchEnableUsersCommandHandlerTests
         context.UserAccounts.Add(user1);
         await context.SaveChangesAsync();
 
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new BatchEnableUsersCommandHandler(context, unitOfWork);
         var command = new BatchEnableUsersCommand
         {
@@ -180,7 +180,7 @@ public class BatchEnableUsersCommandHandlerTests
         context.UserAccounts.Add(user1);
         await context.SaveChangesAsync();
 
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new BatchEnableUsersCommandHandler(context, unitOfWork);
         var command = new BatchEnableUsersCommand
         {
@@ -207,3 +207,5 @@ public class BatchEnableUsersCommandHandlerTests
         return (connection, context);
     }
 }
+
+

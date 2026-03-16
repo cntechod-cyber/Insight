@@ -1,7 +1,7 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Shared.Results.Models;
-using Insight.Web.Controllers.Pages;
-using Insight.Web.Extensions;
+using Insight.Web.Modules.AuditManagement.Controllers.Pages;
+using Insight.Web.Core.Extensions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NUnit.Framework;
@@ -98,3 +98,5 @@ public class ApiResponseActionExtensionsTests
         return controller;
     }
 }
+
+

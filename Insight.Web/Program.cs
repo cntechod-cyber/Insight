@@ -1,21 +1,21 @@
-﻿using Insight.Application.Behaviors;
-using Insight.Application.Extensions;
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Core.Behaviors;
+using Insight.Application.Core.DependencyInjection;
+using Insight.Application.Core.Interfaces;
 using Insight.Application.Modules.Auth.Options;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Extensions;
-using Insight.Infrastructure.Options;
-using Insight.Infrastructure.Services.Security;
-using Insight.Web.Extensions;
-using Insight.Web.Services.Alerting;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Core.DependencyInjection;
+using Insight.Infrastructure.Modules.AuditOutbox.Options;
+using Insight.Infrastructure.Modules.SystemManagement.Services;
+using Insight.Web.Core.Extensions;
+using Insight.Web.Core.Observability;
 using Insight.Web.Services.Authentication;
 using Insight.Web.Services.Context;
 using Insight.Web.Services.Filters;
 using Insight.Web.Services.HealthChecks;
 using Insight.Web.Services.Notifications;
 using Insight.Web.Services.Notifications.Interfaces;
-using Insight.Web.Services.Options;
-using Insight.Web.Services.Security;
+using Insight.Web.Core.Observability;
+using Insight.Web.Core.Security;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -184,7 +184,7 @@ builder.Services
     .AddScheme<HeaderAuthenticationOptions, HeaderAuthenticationHandler>(HeaderAuthenticationOptions.SchemeName, _ => { });
 builder.Services.AddAuthorization();
 // 娣诲姞搴旂敤鏈嶅姟
-builder.Services.AddApplicationServices(typeof(ICommandBus).Assembly, typeof(AppDbContext).Assembly, typeof(Insight.Web.Controllers.Api.AuthController).Assembly);
+builder.Services.AddApplicationServices(typeof(ICommandBus).Assembly, typeof(AppDbContext).Assembly, typeof(Insight.Web.Modules.Auth.Controllers.Api.AuthController).Assembly);
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddHostedService<OperationalAlertingWorker>();
 // 娣诲姞绠￠亾琛屼负鏈嶅姟
@@ -321,3 +321,6 @@ app.MapControllerRoute(
     .WithStaticAssets();
 // 杩愯搴旂敤
 app.Run();
+
+
+

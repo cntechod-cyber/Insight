@@ -1,6 +1,6 @@
-using FluentAssertions;
-using Insight.Infrastructure.Interfaces;
-using Insight.Infrastructure.Options;
+﻿using FluentAssertions;
+using Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
+using Insight.Infrastructure.Modules.AuditOutbox.Options;
 using Insight.Web.Services.HealthChecks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -95,3 +95,5 @@ public class RabbitMqPublisherHealthCheckTests
         result.Description.Should().Be("rabbitmq connectivity probe failed");
     }
 }
+
+

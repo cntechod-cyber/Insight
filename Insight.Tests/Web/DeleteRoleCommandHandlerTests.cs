@@ -1,7 +1,7 @@
 ﻿using FluentAssertions;
 using Insight.Application.Modules.RoleManagement.Commands;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -29,7 +29,7 @@ public class DeleteRoleCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var handler = new DeleteRoleCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new DeleteRoleCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new DeleteRoleCommand
         {
@@ -66,7 +66,7 @@ public class DeleteRoleCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var handler = new DeleteRoleCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new DeleteRoleCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new DeleteRoleCommand
         {
@@ -94,3 +94,5 @@ public class DeleteRoleCommandHandlerTests
         return result;
     }
 }
+
+

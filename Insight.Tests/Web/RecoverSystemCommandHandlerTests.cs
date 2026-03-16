@@ -1,13 +1,13 @@
-using FluentAssertions;
-using Insight.Application.Behaviors;
-using Insight.Application.Commands;
-using Insight.Application.Interfaces;
-using Insight.Application.Models;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services;
-using Insight.Infrastructure.Services.Handlers;
-using Insight.Infrastructure.Services.Security;
-using Insight.Infrastructure.Services.Transaction;
+﻿using FluentAssertions;
+using Insight.Application.Core.Behaviors;
+using Insight.Application.Core.Messaging.Commands;
+using Insight.Application.Core.Interfaces;
+using Insight.Application.Modules.FeatureFlags.Models;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.SystemManagement.Services;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
+using Insight.Infrastructure.Modules.SystemManagement.Services;
+using Insight.Infrastructure.Modules.SystemManagement.Services.Transaction;
 using Insight.Models.Entities;
 using Insight.Shared.Results.Interfaces;
 using Microsoft.Data.Sqlite;
@@ -40,7 +40,7 @@ public class RecoverSystemCommandHandlerTests
             new AdminKeyService(context),
             new InMemoryFailureCounter(),
             new InMemoryDistributedLock(),
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             detector.Object);
         var command = new RecoverSystemCommand
         {
@@ -74,7 +74,7 @@ public class RecoverSystemCommandHandlerTests
             new AdminKeyService(context),
             new InMemoryFailureCounter(),
             new InMemoryDistributedLock(),
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             detector.Object);
         var command = new RecoverSystemCommand
         {
@@ -106,7 +106,7 @@ public class RecoverSystemCommandHandlerTests
             new AdminKeyService(context),
             new InMemoryFailureCounter(),
             new InMemoryDistributedLock(),
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             detector.Object);
         var command = new RecoverSystemCommand
         {
@@ -139,7 +139,7 @@ public class RecoverSystemCommandHandlerTests
             new AdminKeyService(context),
             new InMemoryFailureCounter(),
             new InMemoryDistributedLock(),
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             detector.Object);
         var command = new RecoverSystemCommand
         {
@@ -172,7 +172,7 @@ public class RecoverSystemCommandHandlerTests
             new AdminKeyService(context),
             new InMemoryFailureCounter(),
             new InMemoryDistributedLock(),
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             detector.Object);
 
         var first = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
@@ -216,7 +216,7 @@ public class RecoverSystemCommandHandlerTests
             new AdminKeyService(context),
             failureCounter,
             new InMemoryDistributedLock(),
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             detector.Object);
 
         for (int index = 0; index < 4; index++)
@@ -261,7 +261,7 @@ public class RecoverSystemCommandHandlerTests
             new AdminKeyService(context),
             new InMemoryFailureCounter(),
             new InMemoryDistributedLock(),
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             detector.Object);
 
         var failed = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
@@ -295,7 +295,7 @@ public class RecoverSystemCommandHandlerTests
             new AdminKeyService(context),
             new InMemoryFailureCounter(),
             new AlwaysNotAcquiredDistributedLock(),
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             detector.Object);
 
         var failed = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
@@ -325,7 +325,7 @@ public class RecoverSystemCommandHandlerTests
             new AdminKeyService(context),
             new InMemoryFailureCounter(),
             new InMemoryDistributedLock(),
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             detector.Object);
 
         var result = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
@@ -356,7 +356,7 @@ public class RecoverSystemCommandHandlerTests
             new AdminKeyService(context),
             new InMemoryFailureCounter(),
             new InMemoryDistributedLock(),
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             detector.Object);
 
         var result = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
@@ -398,7 +398,7 @@ public class RecoverSystemCommandHandlerTests
             new AdminKeyService(context),
             new InMemoryFailureCounter(),
             new InMemoryDistributedLock(),
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             detector.Object);
 
         var result = await ExecuteWithTransactionAsync(context, handler, new RecoverSystemCommand
@@ -431,7 +431,7 @@ public class RecoverSystemCommandHandlerTests
             new AdminKeyService(context),
             new InMemoryFailureCounter(),
             new InMemoryDistributedLock(),
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             detector.Object);
 
         var result = await handler.HandleAsync(new RecoverSystemCommand
@@ -470,7 +470,7 @@ public class RecoverSystemCommandHandlerTests
             new AdminKeyService(context),
             new InMemoryFailureCounter(),
             new InMemoryDistributedLock(),
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             detector.Object);
 
         var result = await handler.HandleAsync(new RecoverSystemCommand
@@ -517,7 +517,7 @@ public class RecoverSystemCommandHandlerTests
             new AdminKeyService(context),
             new InMemoryFailureCounter(),
             distributedLock.Object,
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             detector.Object);
 
         var result = await handler.HandleAsync(new RecoverSystemCommand
@@ -584,3 +584,5 @@ public class RecoverSystemCommandHandlerTests
     }
 
 }
+
+

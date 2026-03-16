@@ -1,9 +1,9 @@
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Options;
+﻿using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.AuditOutbox.Options;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
-using Insight.Web.Services.Alerting;
-using Insight.Web.Services.Options;
+using Insight.Web.Core.Observability;
+using Insight.Web.Core.Observability;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -192,3 +192,5 @@ public class OperationalAlertingWorkerTests
         return context;
     }
 }
+
+

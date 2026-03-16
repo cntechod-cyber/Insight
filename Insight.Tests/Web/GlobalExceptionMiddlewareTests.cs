@@ -1,7 +1,7 @@
-using FluentAssertions;
-using Insight.Application.Exceptions;
+﻿using FluentAssertions;
+using Insight.Application.Core.Exceptions;
 using Insight.Shared.Results.Models;
-using Insight.Web.Middleware;
+using Insight.Web.Core.Middleware;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -34,7 +34,7 @@ public class GlobalExceptionMiddlewareTests
     [Test]
     public async Task Should_ReturnApplicationFailureResponse_When_ApplicationExceptionThrown()
     {
-        RequestDelegate next = _ => throw new Insight.Application.Exceptions.ApplicationException("not found", "NOT_FOUND");
+        RequestDelegate next = _ => throw new Insight.Application.Core.Exceptions.ApplicationException("not found", "NOT_FOUND");
         var logger = new Mock<ILogger<GlobalExceptionMiddleware>>();
         var middleware = new GlobalExceptionMiddleware(next, logger.Object);
         var context = CreateHttpContext("trace-app");
@@ -85,3 +85,5 @@ public class GlobalExceptionMiddlewareTests
         return apiResponse!;
     }
 }
+
+

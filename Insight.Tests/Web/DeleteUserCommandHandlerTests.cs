@@ -1,7 +1,7 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Modules.UserManagement.Commands;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -32,7 +32,7 @@ public class DeleteUserCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var handler = new DeleteUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new DeleteUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new DeleteUserCommand
         {
@@ -53,7 +53,7 @@ public class DeleteUserCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
-        var handler = new DeleteUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new DeleteUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await handler.HandleAsync(new DeleteUserCommand
         {
@@ -74,7 +74,7 @@ public class DeleteUserCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
-        var handler = new DeleteUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new DeleteUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await handler.HandleAsync(new DeleteUserCommand
         {
@@ -105,7 +105,7 @@ public class DeleteUserCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var handler = new DeleteUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new DeleteUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new DeleteUserCommand
         {
@@ -140,3 +140,5 @@ public class DeleteUserCommandHandlerTests
         return result;
     }
 }
+
+

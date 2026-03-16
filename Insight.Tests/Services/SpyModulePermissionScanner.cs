@@ -1,5 +1,5 @@
-using Insight.Application.Interfaces;
-using Insight.Application.Models;
+﻿using Insight.Application.Core.Interfaces;
+using Insight.Application.Modules.FeatureFlags.Models;
 using System.Reflection;
 
 namespace Insight.Tests.Services;
@@ -16,3 +16,5 @@ public sealed class SpyModulePermissionScanner : IModulePermissionScanner
         return Result;
     }
 }
+
+

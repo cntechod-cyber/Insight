@@ -1,5 +1,5 @@
-using FluentAssertions;
-using Insight.Web.Extensions;
+﻿using FluentAssertions;
+using Insight.Web.Core.Extensions;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;
@@ -28,3 +28,5 @@ public class ApiResponseFactoryTests
         response.Errors.Should().BeEquivalentTo(new[] { "x1" });
     }
 }
+
+

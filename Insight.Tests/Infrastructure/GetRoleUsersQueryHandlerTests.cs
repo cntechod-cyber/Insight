@@ -1,7 +1,7 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Modules.RoleManagement.Queries;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Insight.Tests.Web;
@@ -132,3 +132,5 @@ public class GetRoleUsersQueryHandlerTests
         return context;
     }
 }
+
+

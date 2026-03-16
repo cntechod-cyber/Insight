@@ -1,6 +1,6 @@
-using Insight.Application.Validation.Interfaces;
+﻿using Insight.Application.Core.Validation.Interfaces;
 
-namespace Insight.Application.Validation.Models;
+namespace Insight.Application.Core.Validation.Models;
 
 /// <summary>
 /// 验证结果实现，用于存储验证过程中产生的错误。
@@ -42,3 +42,5 @@ public class ValidationResult : IValidationResult
         return _errors.Select(e => e.Message).ToList();
     }
 }
+
+

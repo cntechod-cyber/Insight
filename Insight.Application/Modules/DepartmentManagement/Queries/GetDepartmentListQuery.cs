@@ -1,5 +1,5 @@
-using Insight.Application.Interfaces;
-using Insight.Application.Queries;
+﻿using Insight.Application.Core.Interfaces;
+using Insight.Application.Core.Messaging.Queries;
 
 namespace Insight.Application.Modules.DepartmentManagement.Queries;
 
@@ -28,3 +28,5 @@ public sealed class GetDepartmentListQuery : BaseQuery, IAuthenticatedRequest, I
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "departments.read" };
 }
+
+

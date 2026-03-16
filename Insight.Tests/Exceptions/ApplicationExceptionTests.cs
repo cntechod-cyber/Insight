@@ -1,9 +1,9 @@
-// @file application-exception-tests.cs
+﻿// @file application-exception-tests.cs
 // @description 应用异常相关单元测试。
 
 using FluentAssertions;
 using NUnit.Framework;
-using ApplicationException = Insight.Application.Exceptions.ApplicationException;
+using ApplicationException = Insight.Application.Core.Exceptions.ApplicationException;
 
 namespace Insight.Tests.Exceptions;
 
@@ -47,3 +47,5 @@ public class ApplicationExceptionTests
         exception.InnerException.Should().Be(inner);
     }
 }
+
+

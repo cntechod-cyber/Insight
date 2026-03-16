@@ -1,14 +1,14 @@
-using FluentAssertions;
-using Insight.Application.Behaviors;
-using Insight.Application.Commands;
-using Insight.Application.Extensions;
-using Insight.Application.Interfaces;
-using Insight.Application.Models;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Repositories;
-using Insight.Infrastructure.Services;
-using Insight.Infrastructure.Services.Security;
-using Insight.Infrastructure.Services.Transaction;
+﻿using FluentAssertions;
+using Insight.Application.Core.Behaviors;
+using Insight.Application.Core.Messaging.Commands;
+using Insight.Application.Core.DependencyInjection;
+using Insight.Application.Core.Interfaces;
+using Insight.Application.Modules.FeatureFlags.Models;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Core.Repositories;
+using Insight.Infrastructure.Modules.SystemManagement.Services;
+using Insight.Infrastructure.Modules.SystemManagement.Services;
+using Insight.Infrastructure.Modules.SystemManagement.Services.Transaction;
 using Insight.Models.Entities;
 using Insight.Shared.Cache.Implementations;
 using Insight.Shared.Cache.Interfaces;
@@ -40,7 +40,7 @@ public class CoreFlowIntegrationTests
         services.AddApplicationServices(typeof(ICommandBus).Assembly, typeof(AppDbContext).Assembly);
         services.AddDbContext<AppDbContext>(options => options.UseSqlite(connection));
         services.AddScoped<DbContext>(serviceProvider => serviceProvider.GetRequiredService<AppDbContext>());
-        services.AddScoped<IUnitOfWork, global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork>();
+        services.AddScoped<IUnitOfWork, global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork>();
         services.AddScoped(typeof(IRepository<,>), typeof(Repository<,>));
         services.AddScoped<ITransactionManager, TransactionManager>();
         services.AddScoped<IAdminKeyService, AdminKeyService>();
@@ -124,3 +124,5 @@ public class CoreFlowIntegrationTests
         await context.SaveChangesAsync();
     }
 }
+
+

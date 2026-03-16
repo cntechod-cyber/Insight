@@ -1,8 +1,8 @@
-// @file error-response-tests.cs
+﻿// @file error-response-tests.cs
 // @description 错误响应模型单元测试。
 
 using FluentAssertions;
-using Insight.Web.Models;
+using Insight.Web.Modules.Auth.Requests;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;
@@ -39,3 +39,5 @@ public class ErrorResponseTests
         response.Code.Should().BeNull();
     }
 }
+
+

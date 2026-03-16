@@ -1,5 +1,5 @@
-using Insight.Application.Interfaces;
-using Insight.Application.Queries;
+﻿using Insight.Application.Core.Interfaces;
+using Insight.Application.Core.Messaging.Queries;
 
 namespace Insight.Application.Modules.PermissionManagement.Queries;
 
@@ -27,3 +27,5 @@ public sealed class GetPermissionTreeQuery :
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "permissions.read" };
 }
+
+

@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Tests.Repositories;
 using Insight.Tests.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -20,7 +20,7 @@ public class UnitOfWorkTests : TestBase
     /// <summary>
     /// 工作单元实例。
     /// </summary>
-    private global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork _unitOfWork = null!;
+    private global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork _unitOfWork = null!;
 
     [SetUp]
     public void Setup()
@@ -30,7 +30,7 @@ public class UnitOfWorkTests : TestBase
             .Options;
 
         _dbContext = new TestDbContext(options);
-        _unitOfWork = new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(_dbContext);
+        _unitOfWork = new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(_dbContext);
     }
 
     [TearDown]
@@ -229,3 +229,5 @@ public class UnitOfWorkTests : TestBase
         count.Should().Be(0);
     }
 }
+
+

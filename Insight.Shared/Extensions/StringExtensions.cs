@@ -1,4 +1,4 @@
-namespace Insight.Shared.Extensions;
+﻿namespace Insight.Shared.Extensions;
 
 /// <summary>
 /// 字符串扩展方法类，提供字符串操作的便捷方法。
@@ -134,3 +134,4 @@ public static class StringExtensions
         return string.Format(format, args);
     }
 }
+

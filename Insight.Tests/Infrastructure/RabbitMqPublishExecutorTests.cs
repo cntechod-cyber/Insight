@@ -1,6 +1,6 @@
-using FluentAssertions;
-using Insight.Infrastructure.Models;
-using Insight.Infrastructure.Services.Messaging;
+﻿using FluentAssertions;
+using Insight.Infrastructure.Modules.AuditOutbox.Models;
+using Insight.Infrastructure.Modules.SystemManagement.Services.Messaging;
 using Moq;
 using NUnit.Framework;
 using RabbitMQ.Client;
@@ -286,3 +286,5 @@ public class RabbitMqPublishExecutorTests
         fieldInfo.SetValue(executor, value);
     }
 }
+
+

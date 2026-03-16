@@ -1,7 +1,7 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Modules.UserManagement.Commands;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Microsoft.Data.Sqlite;
@@ -34,7 +34,7 @@ public class UpdateUserCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
         {
@@ -81,7 +81,7 @@ public class UpdateUserCommandHandlerTests
                 CreatedBy = "test"
             });
         await context.SaveChangesAsync();
-        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
         {
@@ -103,7 +103,7 @@ public class UpdateUserCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
-        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
         {
@@ -135,7 +135,7 @@ public class UpdateUserCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
         {
@@ -191,7 +191,7 @@ public class UpdateUserCommandHandlerTests
         var accessor = new CoreFlowRequestContextAccessor("u-admin", new[] { "dept-admin" }, "trace-2", true);
         var handler = new UpdateUserCommandHandler(
             context,
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             accessor);
 
         var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
@@ -214,7 +214,7 @@ public class UpdateUserCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
-        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
         {
@@ -236,7 +236,7 @@ public class UpdateUserCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
-        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
         {
@@ -268,7 +268,7 @@ public class UpdateUserCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
         {
@@ -300,7 +300,7 @@ public class UpdateUserCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
         {
@@ -332,7 +332,7 @@ public class UpdateUserCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
         {
@@ -364,7 +364,7 @@ public class UpdateUserCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
         {
@@ -405,7 +405,7 @@ public class UpdateUserCommandHandlerTests
         });
         await context.SaveChangesAsync();
         int departmentId = context.Departments.Single().Id;
-        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new UpdateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
         {
@@ -456,7 +456,7 @@ public class UpdateUserCommandHandlerTests
         var accessor = new CoreFlowRequestContextAccessor(" ", new[] { "dept-admin" }, "trace-empty-user", true);
         var handler = new UpdateUserCommandHandler(
             context,
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             accessor);
 
         var result = await ExecuteWithTransactionAsync(context, handler, new UpdateUserCommand
@@ -513,3 +513,5 @@ public class UpdateUserCommandHandlerTests
         await context.SaveChangesAsync();
     }
 }
+
+

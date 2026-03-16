@@ -1,8 +1,8 @@
-// @file not-found-exception-tests.cs
+﻿// @file not-found-exception-tests.cs
 // @description 未找到异常单元测试。
 
 using FluentAssertions;
-using Insight.Application.Exceptions;
+using Insight.Application.Core.Exceptions;
 using NUnit.Framework;
 
 namespace Insight.Tests.Exceptions;
@@ -26,3 +26,5 @@ public class NotFoundExceptionTests
         exception.Message.Should().Contain("123");
     }
 }
+
+

@@ -1,5 +1,5 @@
-using Insight.Infrastructure.Options;
-using Insight.Infrastructure.Services.BackgroundJobs;
+﻿using Insight.Infrastructure.Modules.AuditOutbox.Options;
+using Insight.Infrastructure.Modules.SystemManagement.Services.BackgroundJobs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -48,3 +48,5 @@ internal sealed class TestableAuditOutboxWorker : AuditOutboxWorker
         return base.DelayAsync(cancellationToken);
     }
 }
+
+

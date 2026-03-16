@@ -1,6 +1,6 @@
-using FluentAssertions;
-using Insight.Application.Models.Outbox;
-using Insight.Infrastructure.Services.EventHandlers;
+﻿using FluentAssertions;
+using Insight.Application.Modules.FeatureFlags.Models.Outbox;
+using Insight.Infrastructure.Modules.SystemManagement.Services.EventHandlers;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
@@ -37,3 +37,5 @@ public class AuditOutboxPublishedEventHandlerTests
             Times.Once);
     }
 }
+
+

@@ -1,5 +1,5 @@
-using FluentAssertions;
-using Insight.Web.Controllers.Api;
+﻿using FluentAssertions;
+using Insight.Web.Modules.AuditManagement.Controllers.Api;
 using Microsoft.AspNetCore.Mvc;
 using NUnit.Framework;
 
@@ -40,3 +40,5 @@ public class ApiVersionRouteTests
         apiExplorer.GroupName.Should().Be("v1");
     }
 }
+
+

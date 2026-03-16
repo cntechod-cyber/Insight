@@ -1,7 +1,7 @@
-using Insight.Application.Validation.Interfaces;
-using Insight.Application.Validation.Models;
+﻿using Insight.Application.Core.Validation.Interfaces;
+using Insight.Application.Core.Validation.Models;
 
-namespace Insight.Application.Validation.Abstracts;
+namespace Insight.Application.Core.Validation.Abstracts;
 
 /// <summary>
 /// 验证规则基类，提供验证规则的默认实现。
@@ -36,3 +36,5 @@ public abstract class BaseValidationRule<T> : IValidationRule<T>
     /// <returns>表示异步操作的任务</returns>
     protected abstract Task ExecuteAsync(T obj, IValidationResult result, CancellationToken cancellationToken);
 }
+
+

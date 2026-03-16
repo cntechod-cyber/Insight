@@ -1,5 +1,5 @@
-using FluentAssertions;
-using Insight.Application.Services;
+﻿using FluentAssertions;
+using Insight.Application.Core.Services;
 using NUnit.Framework;
 
 namespace Insight.Tests.Services;
@@ -16,3 +16,5 @@ public class ModulePermissionCatalogTests
         catalog.Definitions.Should().BeEmpty();
     }
 }
+
+

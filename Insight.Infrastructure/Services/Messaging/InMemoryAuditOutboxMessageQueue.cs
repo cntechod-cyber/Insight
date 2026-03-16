@@ -1,9 +1,9 @@
-using Insight.Application.Interfaces;
-using Insight.Application.Models.Outbox;
+﻿using Insight.Application.Core.Interfaces;
+using Insight.Application.Modules.FeatureFlags.Models.Outbox;
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 
-namespace Insight.Infrastructure.Services.Messaging;
+namespace Insight.Infrastructure.Modules.SystemManagement.Services.Messaging;
 
 /// <summary>
 /// 基于内存通道的审计 Outbox 消息队列实现。
@@ -51,3 +51,7 @@ public sealed class InMemoryAuditOutboxMessageQueue : IAuditOutboxMessagePublish
         }
     }
 }
+
+
+
+

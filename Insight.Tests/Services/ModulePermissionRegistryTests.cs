@@ -1,6 +1,6 @@
-using FluentAssertions;
-using Insight.Application.Models;
-using Insight.Application.Services;
+﻿using FluentAssertions;
+using Insight.Application.Modules.FeatureFlags.Models;
+using Insight.Application.Core.Services;
 using NUnit.Framework;
 
 namespace Insight.Tests.Services;
@@ -25,3 +25,5 @@ public class ModulePermissionRegistryTests
         scanner.LastAssemblies!.All(assembly => !assembly.IsDynamic).Should().BeTrue();
     }
 }
+
+

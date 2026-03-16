@@ -1,5 +1,5 @@
-using FluentAssertions;
-using Insight.Application.Services;
+﻿using FluentAssertions;
+using Insight.Application.Core.Services;
 using NUnit.Framework;
 
 namespace Insight.Tests.Services;
@@ -52,3 +52,5 @@ public class ModulePermissionScannerTests
         result.Should().Contain(item => string.Equals(item.Name, "perm.read", StringComparison.OrdinalIgnoreCase));
     }
 }
+
+

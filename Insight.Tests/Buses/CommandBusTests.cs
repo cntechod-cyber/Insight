@@ -1,9 +1,9 @@
-// @file command-bus-tests.cs
+﻿// @file command-bus-tests.cs
 // @description 命令总线单元测试。
 
 using FluentAssertions;
-using Insight.Application.Interfaces;
-using Insight.Application.Services;
+using Insight.Application.Core.Interfaces;
+using Insight.Application.Core.Services;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -130,3 +130,5 @@ public class CommandBusTests
         result.Value.Should().Be("ok");
     }
 }
+
+

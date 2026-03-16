@@ -1,4 +1,4 @@
-using Insight.Application.Commands;
+﻿using Insight.Application.Core.Messaging.Commands;
 
 namespace Insight.Application.Modules.Auth.Commands;
 
@@ -12,3 +12,5 @@ public sealed class RequestPasswordResetCommand : BaseCommand
     /// </summary>
     public string UserId { get; init; } = string.Empty;
 }
+
+

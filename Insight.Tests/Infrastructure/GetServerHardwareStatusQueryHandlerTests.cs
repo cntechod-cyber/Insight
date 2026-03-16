@@ -1,8 +1,8 @@
-using FluentAssertions;
-using Insight.Application.Models;
-using Insight.Application.Interfaces;
-using Insight.Application.Queries;
-using Insight.Infrastructure.Services.Handlers;
+﻿using FluentAssertions;
+using Insight.Application.Modules.FeatureFlags.Models;
+using Insight.Application.Core.Interfaces;
+using Insight.Application.Core.Messaging.Queries;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
@@ -47,3 +47,4 @@ public class GetServerHardwareStatusQueryHandlerTests
         result.Value.HardwareFingerprint.Should().Be("ABC123");
     }
 }
+

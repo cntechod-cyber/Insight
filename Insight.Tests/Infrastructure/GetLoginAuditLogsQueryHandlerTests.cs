@@ -1,7 +1,7 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Modules.AuditManagement.Queries;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -65,3 +65,5 @@ public class GetLoginAuditLogsQueryHandlerTests
         result.Value!.Items.Should().ContainSingle(item => item.EventType == "LoginUserCommand.Succeeded");
     }
 }
+
+

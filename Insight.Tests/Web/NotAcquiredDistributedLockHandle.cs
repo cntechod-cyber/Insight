@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Core.Interfaces;
 
 namespace Insight.Tests.Web;
 
@@ -21,3 +21,5 @@ internal sealed class NotAcquiredDistributedLockHandle : IDistributedLockHandle
         return ValueTask.CompletedTask;
     }
 }
+
+

@@ -1,5 +1,5 @@
-using FluentAssertions;
-using Insight.Web.Services.Options;
+﻿using FluentAssertions;
+using Insight.Web.Core.Observability;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;
@@ -21,3 +21,5 @@ public class HeaderAuthenticationOptionsTests
         options.ApiKey.Should().BeEmpty();
     }
 }
+
+

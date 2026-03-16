@@ -1,7 +1,7 @@
-// @file test-register-query-handler.cs
+﻿// @file test-register-query-handler.cs
 // @description 应用服务注册测试查询处理器。
 
-using Insight.Application.Interfaces;
+using Insight.Application.Core.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
 
@@ -23,3 +23,5 @@ public class TestRegisterQueryHandler : IQueryHandler<TestRegisterQuery, string>
         return Task.FromResult<IResult<string>>(Result<string>.Success("value"));
     }
 }
+
+

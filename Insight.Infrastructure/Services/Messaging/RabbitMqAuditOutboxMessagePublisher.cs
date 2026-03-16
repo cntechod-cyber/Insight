@@ -1,12 +1,12 @@
-using Insight.Application.Models.Outbox;
-using Insight.Infrastructure.Interfaces;
-using Insight.Infrastructure.Models;
-using Insight.Infrastructure.Options;
+﻿using Insight.Application.Modules.FeatureFlags.Models.Outbox;
+using Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
+using Insight.Infrastructure.Modules.AuditOutbox.Models;
+using Insight.Infrastructure.Modules.AuditOutbox.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Text.Json;
 
-namespace Insight.Infrastructure.Services.Messaging;
+namespace Insight.Infrastructure.Modules.SystemManagement.Services.Messaging;
 
 /// <summary>
 /// RabbitMQ 审计 Outbox 消息发布器实现。
@@ -217,3 +217,7 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
             body);
     }
 }
+
+
+
+

@@ -1,6 +1,6 @@
-using FluentAssertions;
-using Insight.Application.Commands;
-using Insight.Application.Validation;
+﻿using FluentAssertions;
+using Insight.Application.Core.Messaging.Commands;
+using Insight.Application.Core.Validation;
 using NUnit.Framework;
 
 namespace Insight.Tests.Validation;
@@ -29,3 +29,5 @@ public class CommandValidatorsTests
         result.GetErrorMessages().Should().Contain("幂等键不能为空。");
     }
 }
+
+

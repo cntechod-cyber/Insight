@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = "权限管理";
 }
 
@@ -53,7 +53,7 @@
             </thead>
             <tbody id="permissionsTableBody">
                 <tr>
-                    <td colspan="4" class="text-center text-muted py-4">加载中...</td>
+                    <td colspan="4" class="text-center text-muted py-4">加载中.</td>
                 </tr>
             </tbody>
         </table>
@@ -188,7 +188,7 @@
                         "Accept": "application/json",
                         "Content-Type": "application/json"
                     },
-                    ...options
+                    .options
                 });
                 const payload = await response.json();
                 if (!response.ok || !payload.success) {
@@ -200,7 +200,7 @@
             function applyFilters() {
                 const keyword = keywordInput.value.trim().toLowerCase();
                 if (!keyword) {
-                    state.filteredCatalog = [...state.catalog];
+                    state.filteredCatalog = [.state.catalog];
                 } else {
                     state.filteredCatalog = state.catalog.filter(item => {
                         const source = `${item.name} ${item.description} ${item.module}`.toLowerCase();
@@ -465,3 +465,4 @@
         })();
     </script>
 }
+

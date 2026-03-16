@@ -3,8 +3,8 @@
 
 using FluentAssertions;
 using Insight.Shared.Results.Models;
-using Insight.Web.Middleware;
-using Insight.Web.Services.Options;
+using Insight.Web.Core.Middleware;
+using Insight.Web.Core.Observability;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -203,3 +203,4 @@ public class ApiVersioningMiddlewareTests
         return response!;
     }
 }
+

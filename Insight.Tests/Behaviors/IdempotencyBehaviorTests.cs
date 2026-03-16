@@ -1,9 +1,9 @@
-// @file idempotency-behavior-tests.cs
+﻿// @file idempotency-behavior-tests.cs
 // @description 幂等性行为单元测试。
 
 using FluentAssertions;
-using Insight.Application.Behaviors;
-using Insight.Application.Interfaces;
+using Insight.Application.Core.Behaviors;
+using Insight.Application.Core.Interfaces;
 using Insight.Shared.Cache.Interfaces;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -79,7 +79,7 @@ public class IdempotencyBehaviorTests
 
         var action = async () => await behavior.Handle(request.Object, next, CancellationToken.None);
 
-        var exception = await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+        var exception = await action.Should().ThrowAsync<Insight.Application.Core.Exceptions.ApplicationException>();
         exception.Which.ErrorCode.Should().Be("IDEMPOTENCY_KEY_REQUIRED");
     }
 
@@ -98,7 +98,7 @@ public class IdempotencyBehaviorTests
 
         var action = async () => await behavior.Handle(request.Object, next, CancellationToken.None);
 
-        var exception = await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+        var exception = await action.Should().ThrowAsync<Insight.Application.Core.Exceptions.ApplicationException>();
         exception.Which.ErrorCode.Should().Be("IDEMPOTENCY_IN_PROGRESS");
     }
 
@@ -194,8 +194,10 @@ public class IdempotencyBehaviorTests
 
         var action = async () => await behavior.Handle(request.Object, () => Task.FromResult("fresh"), CancellationToken.None);
 
-        var exception = await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+        var exception = await action.Should().ThrowAsync<Insight.Application.Core.Exceptions.ApplicationException>();
         exception.Which.ErrorCode.Should().Be("IDEMPOTENCY_IN_PROGRESS");
     }
 
 }
+
+

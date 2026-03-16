@@ -1,5 +1,5 @@
-using FluentAssertions;
-using Insight.Web.Extensions;
+﻿using FluentAssertions;
+using Insight.Web.Core.Extensions;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;
@@ -29,3 +29,5 @@ public class ErrorStatusCodeMapperTests
         ErrorStatusCodeMapper.Map("UNKNOWN").Should().Be(400);
     }
 }
+
+

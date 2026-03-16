@@ -1,8 +1,8 @@
-using Insight.Shared.Repositories.Interfaces;
+﻿using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
-namespace Insight.Infrastructure.Services.UnitOfWork;
+namespace Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork;
 
 /// <summary>
 /// 工作单元实现，管理数据库上下文和事务。
@@ -72,7 +72,7 @@ public class UnitOfWork : IUnitOfWork
 
         if (!_repositories.ContainsKey(entityType))
         {
-            var repositoryType = typeof(Insight.Infrastructure.Repositories.Repository<,>).MakeGenericType(entityType, typeof(TKey));
+            var repositoryType = typeof(Insight.Infrastructure.Core.Repositories.Repository<,>).MakeGenericType(entityType, typeof(TKey));
             var repository = Activator.CreateInstance(repositoryType, _context)
                 ?? throw new InvalidOperationException($"无法创建仓储类型 {repositoryType.Name}");
 
@@ -82,3 +82,5 @@ public class UnitOfWork : IUnitOfWork
         return (IRepository<TEntity, TKey>)_repositories[entityType];
     }
 }
+
+

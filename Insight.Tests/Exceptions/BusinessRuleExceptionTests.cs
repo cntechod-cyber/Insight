@@ -1,8 +1,8 @@
-// @file business-rule-exception-tests.cs
+﻿// @file business-rule-exception-tests.cs
 // @description 业务规则异常单元测试。
 
 using FluentAssertions;
-using Insight.Application.Exceptions;
+using Insight.Application.Core.Exceptions;
 using NUnit.Framework;
 
 namespace Insight.Tests.Exceptions;
@@ -25,3 +25,5 @@ public class BusinessRuleExceptionTests
         exception.Message.Should().Be("rule");
     }
 }
+
+

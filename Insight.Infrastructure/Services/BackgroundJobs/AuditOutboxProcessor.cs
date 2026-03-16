@@ -1,7 +1,7 @@
-using Insight.Application.Interfaces;
-using Insight.Application.Models.Outbox;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Options;
+﻿using Insight.Application.Core.Interfaces;
+using Insight.Application.Modules.FeatureFlags.Models.Outbox;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.AuditOutbox.Options;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Insight.Shared.Cryptography;
@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Insight.Infrastructure.Services.BackgroundJobs;
+namespace Insight.Infrastructure.Modules.SystemManagement.Services.BackgroundJobs;
 
 /// <summary>
 /// 审计 Outbox 处理器。
@@ -188,3 +188,7 @@ public class AuditOutboxProcessor
         };
     }
 }
+
+
+
+

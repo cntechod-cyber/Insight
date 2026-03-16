@@ -1,9 +1,9 @@
-// @file query-bus-tests.cs
+﻿// @file query-bus-tests.cs
 // @description 查询总线单元测试。
 
 using FluentAssertions;
-using Insight.Application.Interfaces;
-using Insight.Application.Services;
+using Insight.Application.Core.Interfaces;
+using Insight.Application.Core.Services;
 using Insight.Shared.Results.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -56,7 +56,7 @@ public class QueryBusTests
         var bus = provider.GetRequiredService<IQueryBus>();
         var action = async () => await bus.SendAsync<TestQuery, string>(new TestQuery(), CancellationToken.None);
 
-        await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+        await action.Should().ThrowAsync<Insight.Application.Core.Exceptions.ApplicationException>();
     }
 
     /// <summary>
@@ -131,3 +131,5 @@ public class QueryBusTests
         action.Should().Throw<ArgumentNullException>();
     }
 }
+
+

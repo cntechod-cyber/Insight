@@ -1,6 +1,6 @@
-using FluentAssertions;
-using Insight.Application.Interfaces;
-using Insight.Infrastructure.Extensions;
+﻿using FluentAssertions;
+using Insight.Application.Core.Interfaces;
+using Insight.Infrastructure.Core.DependencyInjection;
 using Insight.Shared.Cache.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -52,3 +52,5 @@ public class InfrastructureServiceCollectionExtensionsTests
         provider.GetService<IAuditOutboxMessagePublisher>().Should().NotBeNull();
     }
 }
+
+

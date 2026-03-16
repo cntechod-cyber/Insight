@@ -1,7 +1,7 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Modules.PermissionManagement.Commands;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Moq;
@@ -28,13 +28,13 @@ public class GrantRolePermissionCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
-        var sessionStore = new Mock<Insight.Application.Interfaces.IUserPermissionSessionVersionStore>();
+        var sessionStore = new Mock<Insight.Application.Core.Interfaces.IUserPermissionSessionVersionStore>();
         sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("ver-001");
         var handler = new GrantRolePermissionCommandHandler(
             context,
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
-            new global::Insight.Application.Services.ModulePermissionRegistry(new global::Insight.Application.Services.ModulePermissionScanner()),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Application.Core.Services.ModulePermissionRegistry(new global::Insight.Application.Core.Services.ModulePermissionScanner()),
             sessionStore.Object);
         var command = new GrantRolePermissionCommand
         {
@@ -64,13 +64,13 @@ public class GrantRolePermissionCommandHandlerTests
             .Options;
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
-        var sessionStore = new Mock<Insight.Application.Interfaces.IUserPermissionSessionVersionStore>();
+        var sessionStore = new Mock<Insight.Application.Core.Interfaces.IUserPermissionSessionVersionStore>();
         sessionStore.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("ver-001");
         var handler = new GrantRolePermissionCommandHandler(
             context,
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
-            new global::Insight.Application.Services.ModulePermissionRegistry(new global::Insight.Application.Services.ModulePermissionScanner()),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Application.Core.Services.ModulePermissionRegistry(new global::Insight.Application.Core.Services.ModulePermissionScanner()),
             sessionStore.Object);
 
         var result = await ExecuteWithTransactionAsync(context, handler, new GrantRolePermissionCommand
@@ -100,3 +100,5 @@ public class GrantRolePermissionCommandHandlerTests
         return result;
     }
 }
+
+

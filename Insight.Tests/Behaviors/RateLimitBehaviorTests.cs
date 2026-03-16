@@ -2,9 +2,9 @@
 // @description 限流行为单元测试。
 
 using FluentAssertions;
-using Insight.Application.Behaviors;
-using Insight.Application.Interfaces;
-using Insight.Application.Models;
+using Insight.Application.Core.Behaviors;
+using Insight.Application.Core.Interfaces;
+using Insight.Application.Modules.FeatureFlags.Models;
 using Insight.Shared.Cache.Interfaces;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -59,7 +59,7 @@ public class RateLimitBehaviorTests
         RequestHandlerDelegate<string> next = () => Task.FromResult("ok");
         var action = async () => await behavior.Handle(request.Object, next, CancellationToken.None);
 
-        await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+        await action.Should().ThrowAsync<Insight.Application.Core.Exceptions.ApplicationException>();
     }
 
     [Test]
@@ -76,7 +76,7 @@ public class RateLimitBehaviorTests
 
         var action = async () => await behavior.Handle(request.Object, next, CancellationToken.None);
 
-        var exception = await action.Should().ThrowAsync<Insight.Application.Exceptions.ApplicationException>();
+        var exception = await action.Should().ThrowAsync<Insight.Application.Core.Exceptions.ApplicationException>();
         exception.Which.ErrorCode.Should().Be("RATE_LIMIT_CONFIG_INVALID");
     }
 
@@ -196,3 +196,5 @@ public class RateLimitBehaviorTests
             Times.Once);
     }
 }
+
+

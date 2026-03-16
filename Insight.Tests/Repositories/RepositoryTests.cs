@@ -1,5 +1,5 @@
-using FluentAssertions;
-using Insight.Infrastructure.Repositories;
+﻿using FluentAssertions;
+using Insight.Infrastructure.Core.Repositories;
 using Insight.Shared.Pagination.Models;
 using Insight.Tests.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -307,3 +307,5 @@ public class RepositoryTests : TestBase
         items.Should().HaveCount(2);
     }
 }
+
+

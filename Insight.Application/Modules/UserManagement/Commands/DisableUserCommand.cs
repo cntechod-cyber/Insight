@@ -1,5 +1,5 @@
-using Insight.Application.Commands;
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Core.Messaging.Commands;
+using Insight.Application.Core.Interfaces;
 
 namespace Insight.Application.Modules.UserManagement.Commands;
 
@@ -28,3 +28,5 @@ public sealed class DisableUserCommand : BaseCommand, IAuthenticatedRequest, IAu
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "users.disable" };
 }
+
+

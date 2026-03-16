@@ -1,7 +1,7 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Modules.UserManagement.Commands;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Microsoft.Data.Sqlite;
@@ -24,7 +24,7 @@ public class CreateUserCommandHandlerTests
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
         await SeedRolesAsync(context);
-        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
         var command = new CreateUserCommand
         {
             UserId = "u-001",
@@ -63,7 +63,7 @@ public class CreateUserCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new CreateUserCommand
         {
@@ -98,7 +98,7 @@ public class CreateUserCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new CreateUserCommand
         {
@@ -123,7 +123,7 @@ public class CreateUserCommandHandlerTests
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
         await SeedRolesAsync(context);
-        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result1 = await handler.HandleAsync(new CreateUserCommand
         {
@@ -163,7 +163,7 @@ public class CreateUserCommandHandlerTests
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
         await SeedRolesAsync(context);
-        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new CreateUserCommand
         {
@@ -189,7 +189,7 @@ public class CreateUserCommandHandlerTests
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
         await SeedRolesAsync(context);
-        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new CreateUserCommand
         {
@@ -236,7 +236,7 @@ public class CreateUserCommandHandlerTests
         var accessor = new CoreFlowRequestContextAccessor("u-admin", new[] { "dept-admin" }, "trace-1", true);
         var handler = new CreateUserCommandHandler(
             context,
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             accessor);
 
         var result = await ExecuteWithTransactionAsync(context, handler, new CreateUserCommand
@@ -263,7 +263,7 @@ public class CreateUserCommandHandlerTests
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
         await SeedRolesAsync(context);
-        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new CreateUserCommand
         {
@@ -289,7 +289,7 @@ public class CreateUserCommandHandlerTests
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
         await SeedRolesAsync(context);
-        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new CreateUserCommand
         {
@@ -337,7 +337,7 @@ public class CreateUserCommandHandlerTests
         var accessor = new CoreFlowRequestContextAccessor("u-self", new[] { "self-admin" }, "trace-self", true);
         var handler = new CreateUserCommandHandler(
             context,
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             accessor);
 
         var result = await ExecuteWithTransactionAsync(context, handler, new CreateUserCommand
@@ -363,7 +363,7 @@ public class CreateUserCommandHandlerTests
         await using var context = new AppDbContext(options);
         await context.Database.EnsureCreatedAsync();
         await SeedRolesAsync(context);
-        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         var result = await ExecuteWithTransactionAsync(context, handler, new CreateUserCommand
         {
@@ -434,3 +434,5 @@ public class CreateUserCommandHandlerTests
         await context.SaveChangesAsync();
     }
 }
+
+

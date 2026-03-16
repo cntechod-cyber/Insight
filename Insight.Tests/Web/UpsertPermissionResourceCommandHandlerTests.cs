@@ -1,10 +1,10 @@
 ﻿using FluentAssertions;
-using Insight.Application.Interfaces;
-using Insight.Application.Models;
+using Insight.Application.Core.Interfaces;
+using Insight.Application.Modules.FeatureFlags.Models;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Enums;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -106,7 +106,7 @@ public class UpsertPermissionResourceCommandHandlerTests
 
     private static UpsertPermissionResourceCommandHandler CreateHandler(AppDbContext context, IEnumerable<string> permissions)
     {
-        var unitOfWork = new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var registry = new Mock<IModulePermissionRegistry>();
         registry.Setup(x => x.GetAll()).Returns(
             permissions.Select(item => new PermissionDefinition(item, "desc", "module")).ToArray());
@@ -130,3 +130,5 @@ public class UpsertPermissionResourceCommandHandlerTests
         return result;
     }
 }
+
+

@@ -1,9 +1,9 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Modules.Auth.Options;
 using Insight.Application.Modules.UserManagement.Commands;
 using Insight.Application.Modules.UserManagement.Models;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -21,7 +21,7 @@ public class ImportUsersCommandHandlerTests
         var contextInfo = await CreateDbContextAsync();
         using var connection = contextInfo.Connection;
         await using var context = contextInfo.Context;
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new ImportUsersCommandHandler(context, unitOfWork);
 
         var result = await handler.HandleAsync(new ImportUsersCommand
@@ -39,7 +39,7 @@ public class ImportUsersCommandHandlerTests
         var contextInfo = await CreateDbContextAsync();
         using var connection = contextInfo.Connection;
         await using var context = contextInfo.Context;
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new ImportUsersCommandHandler(context, unitOfWork);
 
         var result = await handler.HandleAsync(new ImportUsersCommand
@@ -61,7 +61,7 @@ public class ImportUsersCommandHandlerTests
         var contextInfo = await CreateDbContextAsync();
         using var connection = contextInfo.Connection;
         await using var context = contextInfo.Context;
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new ImportUsersCommandHandler(context, unitOfWork);
 
         var result = await handler.HandleAsync(new ImportUsersCommand
@@ -92,7 +92,7 @@ public class ImportUsersCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new ImportUsersCommandHandler(context, unitOfWork);
 
         var result = await handler.HandleAsync(new ImportUsersCommand
@@ -119,7 +119,7 @@ public class ImportUsersCommandHandlerTests
             CreatedBy = "test"
         });
         await context.SaveChangesAsync();
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new ImportUsersCommandHandler(context, unitOfWork);
 
         var result = await handler.HandleAsync(new ImportUsersCommand
@@ -137,7 +137,7 @@ public class ImportUsersCommandHandlerTests
         var contextInfo = await CreateDbContextAsync();
         using var connection = contextInfo.Connection;
         await using var context = contextInfo.Context;
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new ImportUsersCommandHandler(context, unitOfWork);
 
         var result = await handler.HandleAsync(new ImportUsersCommand
@@ -155,7 +155,7 @@ public class ImportUsersCommandHandlerTests
         var contextInfo = await CreateDbContextAsync();
         using var connection = contextInfo.Connection;
         await using var context = contextInfo.Context;
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var options = Options.Create(new AuthSecurityOptions
         {
             MinimumPasswordLength = 8,
@@ -190,7 +190,7 @@ public class ImportUsersCommandHandlerTests
         await context.SaveChangesAsync();
 
         int departmentId = context.Departments.Single().Id;
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var options = Options.Create(new AuthSecurityOptions
         {
             MinimumPasswordLength = 8,
@@ -255,3 +255,5 @@ public class ImportUsersCommandHandlerTests
         return (connection, context);
     }
 }
+
+

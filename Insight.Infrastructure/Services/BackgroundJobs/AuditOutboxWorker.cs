@@ -1,10 +1,10 @@
-using Insight.Infrastructure.Options;
+﻿using Insight.Infrastructure.Modules.AuditOutbox.Options;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Insight.Infrastructure.Services.BackgroundJobs;
+namespace Insight.Infrastructure.Modules.SystemManagement.Services.BackgroundJobs;
 
 /// <summary>
 /// 审计 Outbox 后台工作服务。
@@ -105,3 +105,5 @@ public class AuditOutboxWorker : BackgroundService
         return Task.Delay(TimeSpan.FromSeconds(pollSeconds), cancellationToken);
     }
 }
+
+

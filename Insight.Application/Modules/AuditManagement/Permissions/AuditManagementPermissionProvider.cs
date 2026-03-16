@@ -1,5 +1,5 @@
-using Insight.Application.Interfaces;
-using Insight.Application.Models;
+﻿using Insight.Application.Core.Interfaces;
+using Insight.Application.Modules.FeatureFlags.Models;
 
 namespace Insight.Application.Modules.AuditManagement.Permissions;
 
@@ -20,3 +20,5 @@ public sealed class AuditManagementPermissionProvider : IModulePermissionProvide
         ];
     }
 }
+
+

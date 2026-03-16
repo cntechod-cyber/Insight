@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Core.Interfaces;
 
 namespace Insight.Web.Services.Context;
 
@@ -38,3 +38,5 @@ public sealed class HttpClientIpAccessor : IClientIpAccessor
         }
     }
 }
+
+

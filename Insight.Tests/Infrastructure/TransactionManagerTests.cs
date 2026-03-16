@@ -1,9 +1,9 @@
-// @file transaction-manager-tests.cs
+﻿// @file transaction-manager-tests.cs
 // @description 事务管理器单元测试。
 
 using FluentAssertions;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Transaction;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.SystemManagement.Services.Transaction;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
@@ -137,3 +137,5 @@ public class TransactionManagerTests
         await action.Should().ThrowAsync<InvalidOperationException>();
     }
 }
+
+

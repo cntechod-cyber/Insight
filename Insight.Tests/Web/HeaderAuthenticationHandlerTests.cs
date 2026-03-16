@@ -1,7 +1,7 @@
-using FluentAssertions;
-using Insight.Infrastructure.Data;
+﻿using FluentAssertions;
+using Insight.Infrastructure.Core.Data;
 using Insight.Web.Services.Authentication;
-using Insight.Web.Services.Options;
+using Insight.Web.Core.Observability;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
@@ -138,3 +138,5 @@ public class HeaderAuthenticationHandlerTests
         return handler;
     }
 }
+
+

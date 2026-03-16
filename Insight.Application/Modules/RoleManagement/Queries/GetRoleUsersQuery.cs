@@ -1,5 +1,5 @@
-using Insight.Application.Interfaces;
-using Insight.Application.Queries;
+﻿using Insight.Application.Core.Interfaces;
+using Insight.Application.Core.Messaging.Queries;
 
 namespace Insight.Application.Modules.RoleManagement.Queries;
 
@@ -38,3 +38,5 @@ public sealed class GetRoleUsersQuery : BaseQuery, IAuthenticatedRequest, IAutho
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "roles.read" };
 }
+
+

@@ -1,8 +1,8 @@
-using FluentAssertions;
-using Insight.Application.Interfaces;
+﻿using FluentAssertions;
+using Insight.Application.Core.Interfaces;
 using Insight.Application.Modules.PermissionManagement.Commands;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using Moq;
@@ -20,7 +20,7 @@ public class RefreshUserPermissionsCommandHandlerTests
         var store = new Mock<IUserPermissionSessionVersionStore>();
         var handler = new RefreshUserPermissionsCommandHandler(
             context,
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             store.Object);
 
         var result = await handler.HandleAsync(new RefreshUserPermissionsCommand
@@ -39,7 +39,7 @@ public class RefreshUserPermissionsCommandHandlerTests
         var store = new Mock<IUserPermissionSessionVersionStore>();
         var handler = new RefreshUserPermissionsCommandHandler(
             context,
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             store.Object);
 
         var result = await handler.HandleAsync(new RefreshUserPermissionsCommand
@@ -106,7 +106,7 @@ public class RefreshUserPermissionsCommandHandlerTests
             .ReturnsAsync("ver-001");
         var handler = new RefreshUserPermissionsCommandHandler(
             context,
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             store.Object);
 
         var result = await handler.HandleAsync(new RefreshUserPermissionsCommand
@@ -132,3 +132,5 @@ public class RefreshUserPermissionsCommandHandlerTests
         return context;
     }
 }
+
+

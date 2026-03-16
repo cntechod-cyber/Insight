@@ -1,9 +1,9 @@
-using FluentAssertions;
-using Insight.Application.Interfaces;
-using Insight.Application.Models.Outbox;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Options;
-using Insight.Infrastructure.Services.BackgroundJobs;
+﻿using FluentAssertions;
+using Insight.Application.Core.Interfaces;
+using Insight.Application.Modules.FeatureFlags.Models.Outbox;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.AuditOutbox.Options;
+using Insight.Infrastructure.Modules.SystemManagement.Services.BackgroundJobs;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Insight.Shared.Events.Interfaces;
@@ -509,3 +509,5 @@ public class AuditOutboxProcessorTests
         action.Should().Throw<ArgumentNullException>();
     }
 }
+
+

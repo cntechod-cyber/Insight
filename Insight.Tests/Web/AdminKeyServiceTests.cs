@@ -1,6 +1,6 @@
-using FluentAssertions;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Security;
+﻿using FluentAssertions;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.SystemManagement.Services;
 using Insight.Models.Entities;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -154,3 +154,5 @@ public class AdminKeyServiceTests
         await context.SaveChangesAsync();
     }
 }
+
+

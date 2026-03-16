@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using NUnit.Framework;
 using System.Text.RegularExpressions;
 
@@ -126,10 +126,10 @@ public class CommandHandlerPersistenceConventionTests
     {
         return Path.GetFullPath(Path.Combine(
             TestContext.CurrentContext.TestDirectory,
-            "..",
-            "..",
-            "..",
-            "..",
+            ".",
+            ".",
+            ".",
+            ".",
             "Insight.Infrastructure",
             "Services",
             "Handlers"));
@@ -139,11 +139,12 @@ public class CommandHandlerPersistenceConventionTests
     {
         return Path.GetFullPath(Path.Combine(
             TestContext.CurrentContext.TestDirectory,
-            "..",
-            "..",
-            "..",
-            "..",
+            ".",
+            ".",
+            ".",
+            ".",
             "Insight.Infrastructure",
             "Services"));
     }
 }
+

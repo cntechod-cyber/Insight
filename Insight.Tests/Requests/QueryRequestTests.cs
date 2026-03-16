@@ -1,7 +1,7 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Modules.PermissionManagement.Queries;
 using Insight.Application.Modules.UserManagement.Queries;
-using Insight.Application.Queries;
+using Insight.Application.Core.Messaging.Queries;
 using NUnit.Framework;
 
 namespace Insight.Tests.Requests;
@@ -85,3 +85,5 @@ public class QueryRequestTests
         query.RequestId.Should().NotBeNullOrWhiteSpace();
     }
 }
+
+

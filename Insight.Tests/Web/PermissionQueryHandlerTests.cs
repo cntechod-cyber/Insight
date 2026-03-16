@@ -1,9 +1,9 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Application.Modules.PermissionManagement.Models;
 using Insight.Application.Modules.PermissionManagement.Queries;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
@@ -52,8 +52,8 @@ public class PermissionQueryHandlerTests
     public async Task Should_ReturnPermissionCatalog_When_ScannerProvidesDefinitions()
     {
         var handler = new GetPermissionCatalogQueryHandler(
-            new global::Insight.Application.Services.ModulePermissionRegistry(
-                new global::Insight.Application.Services.ModulePermissionScanner()));
+            new global::Insight.Application.Core.Services.ModulePermissionRegistry(
+                new global::Insight.Application.Core.Services.ModulePermissionScanner()));
 
         var result = await handler.HandleAsync(new GetPermissionCatalogQuery(), CancellationToken.None);
 
@@ -75,8 +75,8 @@ public class PermissionQueryHandlerTests
         await using var context = new AppDbContext(options);
         var handler = new GetPermissionTreeQueryHandler(
             context,
-            new global::Insight.Application.Services.ModulePermissionRegistry(
-                new global::Insight.Application.Services.ModulePermissionScanner()));
+            new global::Insight.Application.Core.Services.ModulePermissionRegistry(
+                new global::Insight.Application.Core.Services.ModulePermissionScanner()));
 
         var result = await handler.HandleAsync(new GetPermissionTreeQuery(), CancellationToken.None);
 
@@ -124,8 +124,8 @@ public class PermissionQueryHandlerTests
         await context.SaveChangesAsync();
         var handler = new GetPermissionTreeQueryHandler(
             context,
-            new global::Insight.Application.Services.ModulePermissionRegistry(
-                new global::Insight.Application.Services.ModulePermissionScanner()));
+            new global::Insight.Application.Core.Services.ModulePermissionRegistry(
+                new global::Insight.Application.Core.Services.ModulePermissionScanner()));
 
         var result = await handler.HandleAsync(new GetPermissionTreeQuery(), CancellationToken.None);
 
@@ -192,8 +192,8 @@ public class PermissionQueryHandlerTests
         await context.SaveChangesAsync();
         var handler = new GetRolePermissionTreeQueryHandler(
             context,
-            new global::Insight.Application.Services.ModulePermissionRegistry(
-                new global::Insight.Application.Services.ModulePermissionScanner()));
+            new global::Insight.Application.Core.Services.ModulePermissionRegistry(
+                new global::Insight.Application.Core.Services.ModulePermissionScanner()));
 
         var result = await handler.HandleAsync(
             new GetRolePermissionTreeQuery { RoleName = "operator" },
@@ -208,3 +208,5 @@ public class PermissionQueryHandlerTests
         root.Children.Single(item => item.Id == "permission:users.write").Selected.Should().BeFalse();
     }
 }
+
+

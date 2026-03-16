@@ -1,11 +1,11 @@
-using FluentAssertions;
-using Insight.Application.Interfaces;
+﻿using FluentAssertions;
+using Insight.Application.Core.Interfaces;
 using Insight.Application.Modules.UserManagement.Commands;
 using Insight.Application.Modules.UserManagement.Models;
 using Insight.Application.Modules.UserManagement.Queries;
 using Insight.Shared.Results.Models;
-using Insight.Web.Controllers.Api;
-using Insight.Web.Models;
+using Insight.Web.Modules.AuditManagement.Controllers.Api;
+using Insight.Web.Modules.Auth.Requests;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -778,3 +778,5 @@ public class UserControllerTests
         csv.Should().Contain("\"导出\"\"用户\nA\"");
     }
 }
+
+

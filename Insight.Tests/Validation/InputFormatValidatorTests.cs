@@ -1,5 +1,5 @@
-using FluentAssertions;
-using Insight.Application.Validation;
+﻿using FluentAssertions;
+using Insight.Application.Core.Validation;
 using NUnit.Framework;
 
 namespace Insight.Tests.Validation;
@@ -34,3 +34,5 @@ public class InputFormatValidatorTests
         actual.Should().Be(expected);
     }
 }
+
+

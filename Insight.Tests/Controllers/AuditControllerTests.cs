@@ -1,11 +1,11 @@
-using FluentAssertions;
-using Insight.Application.Interfaces;
+﻿using FluentAssertions;
+using Insight.Application.Core.Interfaces;
 using Insight.Application.Modules.AuditManagement.Models;
 using Insight.Application.Modules.AuditManagement.Queries;
 using Insight.Shared.Pagination.Interfaces;
 using Insight.Shared.Pagination.Models;
 using Insight.Shared.Results.Models;
-using Insight.Web.Controllers.Api;
+using Insight.Web.Modules.AuditManagement.Controllers.Api;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -354,3 +354,5 @@ public class AuditControllerTests
         };
     }
 }
+
+

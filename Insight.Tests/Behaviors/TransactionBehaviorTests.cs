@@ -2,11 +2,11 @@
 // @description 事务行为单元测试。
 
 using FluentAssertions;
-using Insight.Application.Behaviors;
-using Insight.Application.Commands;
-using Insight.Application.Interfaces;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Transaction;
+using Insight.Application.Core.Behaviors;
+using Insight.Application.Core.Messaging.Commands;
+using Insight.Application.Core.Interfaces;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.SystemManagement.Services.Transaction;
 using Insight.Models.Entities;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.Data.Sqlite;
@@ -154,3 +154,4 @@ public class TransactionBehaviorTests
         manager.Verify(m => m.RollbackTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 }
+

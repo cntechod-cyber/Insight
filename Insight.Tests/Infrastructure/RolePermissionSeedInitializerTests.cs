@@ -1,9 +1,9 @@
-using FluentAssertions;
-using Insight.Application.Interfaces;
-using Insight.Application.Models;
-using Insight.Application.Services;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Security;
+﻿using FluentAssertions;
+using Insight.Application.Core.Interfaces;
+using Insight.Application.Modules.FeatureFlags.Models;
+using Insight.Application.Core.Services;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.SystemManagement.Services;
 using Insight.Models.Entities;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -34,7 +34,7 @@ public class RolePermissionSeedInitializerTests
         await context.Database.EnsureCreatedAsync();
         var initializer = new RolePermissionSeedInitializer(
             context,
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             new ModulePermissionRegistry(new ModulePermissionScanner()),
             new Mock<ILogger<RolePermissionSeedInitializer>>().Object,
             new RolePermissionSeedStatusStore());
@@ -66,7 +66,7 @@ public class RolePermissionSeedInitializerTests
         await context.Database.EnsureCreatedAsync();
         var initializer = new RolePermissionSeedInitializer(
             context,
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             new ModulePermissionRegistry(new ModulePermissionScanner()),
             new Mock<ILogger<RolePermissionSeedInitializer>>().Object,
             new RolePermissionSeedStatusStore());
@@ -101,7 +101,7 @@ public class RolePermissionSeedInitializerTests
         IRolePermissionSeedStatusStore statusStore = new RolePermissionSeedStatusStore();
         var initializer = new RolePermissionSeedInitializer(
             context,
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             new ModulePermissionRegistry(new ModulePermissionScanner()),
             new Mock<ILogger<RolePermissionSeedInitializer>>().Object,
             statusStore);
@@ -129,7 +129,7 @@ public class RolePermissionSeedInitializerTests
         IRolePermissionSeedStatusStore statusStore = new RolePermissionSeedStatusStore();
         var initializer = new RolePermissionSeedInitializer(
             context,
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             registry.Object,
             new Mock<ILogger<RolePermissionSeedInitializer>>().Object,
             statusStore);
@@ -175,7 +175,7 @@ public class RolePermissionSeedInitializerTests
         IRolePermissionSeedStatusStore statusStore = new RolePermissionSeedStatusStore();
         var initializer = new RolePermissionSeedInitializer(
             context,
-            new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context),
+            new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context),
             registry.Object,
             new Mock<ILogger<RolePermissionSeedInitializer>>().Object,
             statusStore);
@@ -188,3 +188,5 @@ public class RolePermissionSeedInitializerTests
         context.RoleDefinitions.Should().Contain(item => item.RoleName == "admin");
     }
 }
+
+

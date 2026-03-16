@@ -1,4 +1,4 @@
-using Insight.Application.Validation.Abstracts;
+﻿using Insight.Application.Core.Validation.Abstracts;
 
 namespace Insight.Tests.Validation;
 
@@ -9,3 +9,5 @@ internal class TestValidator : ValidatorBase<string>
         AddRule(new TestRule(shouldSucceed));
     }
 }
+
+

@@ -1,8 +1,8 @@
-using Insight.Infrastructure.Interfaces;
-using Insight.Infrastructure.Models;
+﻿using Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
+using Insight.Infrastructure.Modules.AuditOutbox.Models;
 using RabbitMQ.Client;
 
-namespace Insight.Infrastructure.Services.Messaging;
+namespace Insight.Infrastructure.Modules.SystemManagement.Services.Messaging;
 
 /// <summary>
 /// RabbitMQ 发布执行器实现。
@@ -216,3 +216,5 @@ public sealed class RabbitMqPublishExecutor : IRabbitMqPublishExecutor, IDisposa
         }
     }
 }
+
+

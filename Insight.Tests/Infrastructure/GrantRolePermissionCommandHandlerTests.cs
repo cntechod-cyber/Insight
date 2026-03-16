@@ -1,9 +1,9 @@
-using FluentAssertions;
-using Insight.Application.Interfaces;
-using Insight.Application.Models;
+﻿using FluentAssertions;
+using Insight.Application.Core.Interfaces;
+using Insight.Application.Modules.FeatureFlags.Models;
 using Insight.Application.Modules.PermissionManagement.Commands;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using Moq;
@@ -99,7 +99,7 @@ public class GrantRolePermissionCommandHandlerTests
 
     private static GrantRolePermissionCommandHandler CreateHandler(AppDbContext context, string permissionName)
     {
-        var unitOfWork = new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var registry = new Mock<IModulePermissionRegistry>();
         registry.Setup(x => x.GetAll()).Returns(new[] { new PermissionDefinition(permissionName, "desc", "module") });
         var sessionStore = new Mock<IUserPermissionSessionVersionStore>();
@@ -118,3 +118,5 @@ public class GrantRolePermissionCommandHandlerTests
         return context;
     }
 }
+
+

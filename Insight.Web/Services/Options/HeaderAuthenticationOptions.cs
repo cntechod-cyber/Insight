@@ -1,6 +1,6 @@
-using Microsoft.AspNetCore.Authentication;
+﻿using Microsoft.AspNetCore.Authentication;
 
-namespace Insight.Web.Services.Options;
+namespace Insight.Web.Core.Observability;
 
 /// <summary>
 /// 请求头认证配置项。
@@ -47,3 +47,5 @@ public sealed class HeaderAuthenticationOptions : AuthenticationSchemeOptions
     /// </summary>
     public string ApiKey { get; set; } = string.Empty;
 }
+
+

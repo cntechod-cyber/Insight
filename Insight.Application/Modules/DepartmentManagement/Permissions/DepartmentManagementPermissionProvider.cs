@@ -1,5 +1,5 @@
-using Insight.Application.Interfaces;
-using Insight.Application.Models;
+﻿using Insight.Application.Core.Interfaces;
+using Insight.Application.Modules.FeatureFlags.Models;
 
 namespace Insight.Application.Modules.DepartmentManagement.Permissions;
 
@@ -21,3 +21,5 @@ public sealed class DepartmentManagementPermissionProvider : IModulePermissionPr
         ];
     }
 }
+
+

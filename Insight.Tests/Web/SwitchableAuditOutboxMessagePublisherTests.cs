@@ -1,8 +1,8 @@
-using FluentAssertions;
-using Insight.Application.Models.Outbox;
-using Insight.Infrastructure.Interfaces;
-using Insight.Infrastructure.Options;
-using Insight.Infrastructure.Services.Messaging;
+﻿using FluentAssertions;
+using Insight.Application.Modules.FeatureFlags.Models.Outbox;
+using Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
+using Insight.Infrastructure.Modules.AuditOutbox.Options;
+using Insight.Infrastructure.Modules.SystemManagement.Services.Messaging;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -67,3 +67,5 @@ public class SwitchableAuditOutboxMessagePublisherTests
         enumerator.Current.Should().BeEquivalentTo(message);
     }
 }
+
+

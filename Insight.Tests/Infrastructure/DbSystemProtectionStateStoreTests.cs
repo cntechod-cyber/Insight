@@ -1,7 +1,7 @@
-using FluentAssertions;
-using Insight.Application.Models;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Security;
+﻿using FluentAssertions;
+using Insight.Application.Modules.FeatureFlags.Models;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.SystemManagement.Services;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Microsoft.Data.Sqlite;
@@ -85,3 +85,4 @@ public class DbSystemProtectionStateStoreTests
         return provider;
     }
 }
+

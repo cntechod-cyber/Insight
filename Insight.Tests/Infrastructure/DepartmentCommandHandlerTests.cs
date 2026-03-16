@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -10,8 +10,8 @@ using NUnit.Framework;
 using Insight.Application.Modules.DepartmentManagement.Commands;
 using Insight.Application.Modules.DepartmentManagement.Models;
 using Insight.Application.Modules.DepartmentManagement.Queries;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Insight.Shared.Results.Interfaces;
 
@@ -26,7 +26,7 @@ public class DepartmentCommandHandlerTests
         var contextInfo = await CreateDbContextAsync();
         using var connection = contextInfo.Connection;
         await using var context = contextInfo.Context;
-        var handler = new CreateDepartmentCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new CreateDepartmentCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         IResult<DepartmentSummary> result = await ExecuteWithTransactionAsync(context, handler, new CreateDepartmentCommand
         {
@@ -53,7 +53,7 @@ public class DepartmentCommandHandlerTests
             CreatedBy = "seed"
         });
         await context.SaveChangesAsync();
-        var handler = new CreateDepartmentCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new CreateDepartmentCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         IResult<DepartmentSummary> result = await ExecuteWithTransactionAsync(context, handler, new CreateDepartmentCommand
         {
@@ -71,7 +71,7 @@ public class DepartmentCommandHandlerTests
         var contextInfo = await CreateDbContextAsync();
         using var connection = contextInfo.Connection;
         await using var context = contextInfo.Context;
-        var handler = new CreateDepartmentCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new CreateDepartmentCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         IResult<DepartmentSummary> result = await ExecuteWithTransactionAsync(context, handler, new CreateDepartmentCommand
         {
@@ -90,7 +90,7 @@ public class DepartmentCommandHandlerTests
         var contextInfo = await CreateDbContextAsync();
         using var connection = contextInfo.Connection;
         await using var context = contextInfo.Context;
-        var handler = new UpdateDepartmentCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new UpdateDepartmentCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         IResult<DepartmentSummary> result = await handler.HandleAsync(new UpdateDepartmentCommand
         {
@@ -108,7 +108,7 @@ public class DepartmentCommandHandlerTests
         var contextInfo = await CreateDbContextAsync();
         using var connection = contextInfo.Connection;
         await using var context = contextInfo.Context;
-        var handler = new UpdateDepartmentCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new UpdateDepartmentCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         IResult<DepartmentSummary> result = await handler.HandleAsync(new UpdateDepartmentCommand
         {
@@ -125,7 +125,7 @@ public class DepartmentCommandHandlerTests
         var contextInfo = await CreateDbContextAsync();
         using var connection = contextInfo.Connection;
         await using var context = contextInfo.Context;
-        var handler = new UpdateDepartmentCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new UpdateDepartmentCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         IResult<DepartmentSummary> result = await handler.HandleAsync(new UpdateDepartmentCommand
         {
@@ -160,7 +160,7 @@ public class DepartmentCommandHandlerTests
             CreatedBy = "seed"
         });
         await context.SaveChangesAsync();
-        var handler = new UpdateDepartmentCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new UpdateDepartmentCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         Department existing = context.Departments.Single(item => item.DepartmentCode == "D-202");
         IResult<DepartmentSummary> result = await handler.HandleAsync(new UpdateDepartmentCommand
@@ -189,7 +189,7 @@ public class DepartmentCommandHandlerTests
         };
         context.Departments.Add(entity);
         await context.SaveChangesAsync();
-        var handler = new UpdateDepartmentCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new UpdateDepartmentCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         IResult<DepartmentSummary> result = await handler.HandleAsync(new UpdateDepartmentCommand
         {
@@ -225,7 +225,7 @@ public class DepartmentCommandHandlerTests
         };
         context.Departments.AddRange(parent, child);
         await context.SaveChangesAsync();
-        var handler = new UpdateDepartmentCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new UpdateDepartmentCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         IResult<DepartmentSummary> result = await handler.HandleAsync(new UpdateDepartmentCommand
         {
@@ -261,7 +261,7 @@ public class DepartmentCommandHandlerTests
         };
         context.Departments.AddRange(parent, child);
         await context.SaveChangesAsync();
-        var handler = new UpdateDepartmentCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new UpdateDepartmentCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         IResult<DepartmentSummary> result = await handler.HandleAsync(new UpdateDepartmentCommand
         {
@@ -295,7 +295,7 @@ public class DepartmentCommandHandlerTests
         };
         context.Departments.Add(entity);
         await context.SaveChangesAsync();
-        var handler = new EnableDepartmentCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new EnableDepartmentCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         IResult<bool> result = await handler.HandleAsync(new EnableDepartmentCommand { Id = entity.Id });
 
@@ -309,7 +309,7 @@ public class DepartmentCommandHandlerTests
         var contextInfo = await CreateDbContextAsync();
         using var connection = contextInfo.Connection;
         await using var context = contextInfo.Context;
-        var handler = new EnableDepartmentCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new EnableDepartmentCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         IResult<bool> result = await handler.HandleAsync(new EnableDepartmentCommand { Id = 999 });
 
@@ -333,7 +333,7 @@ public class DepartmentCommandHandlerTests
         };
         context.Departments.Add(entity);
         await context.SaveChangesAsync();
-        var handler = new DisableDepartmentCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new DisableDepartmentCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         IResult<bool> result = await handler.HandleAsync(new DisableDepartmentCommand { Id = entity.Id });
 
@@ -347,7 +347,7 @@ public class DepartmentCommandHandlerTests
         var contextInfo = await CreateDbContextAsync();
         using var connection = contextInfo.Connection;
         await using var context = contextInfo.Context;
-        var handler = new DisableDepartmentCommandHandler(context, new global::Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context));
+        var handler = new DisableDepartmentCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
 
         IResult<bool> result = await handler.HandleAsync(new DisableDepartmentCommand { Id = 0 });
 
@@ -421,3 +421,5 @@ public class DepartmentCommandHandlerTests
         return (connection, context);
     }
 }
+
+

@@ -1,5 +1,5 @@
-using FluentAssertions;
-using Insight.Application.Services;
+﻿using FluentAssertions;
+using Insight.Application.Core.Services;
 using NUnit.Framework;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -191,3 +191,5 @@ public class SensitiveDataMaskerTests
     }
 
 }
+
+

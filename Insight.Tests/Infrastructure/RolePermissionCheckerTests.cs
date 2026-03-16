@@ -1,6 +1,6 @@
-using FluentAssertions;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Security;
+﻿using FluentAssertions;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.SystemManagement.Services;
 using Insight.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
@@ -96,3 +96,5 @@ public class RolePermissionCheckerTests
         return context;
     }
 }
+
+

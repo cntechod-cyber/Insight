@@ -1,6 +1,6 @@
-using Insight.Application.Validation.Abstracts;
-using Insight.Application.Validation.Interfaces;
-using Insight.Application.Validation.Models;
+﻿using Insight.Application.Core.Validation.Abstracts;
+using Insight.Application.Core.Validation.Interfaces;
+using Insight.Application.Core.Validation.Models;
 
 namespace Insight.Tests.Validation;
 
@@ -28,3 +28,5 @@ internal class TestValidationRule : BaseValidationRule<string>
         return Task.CompletedTask;
     }
 }
+
+

@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Core.Interfaces;
 
 namespace Insight.Web.Services.Context;
 
@@ -119,3 +119,5 @@ public class HttpRequestContextAccessor : IRequestContextAccessor
     /// </summary>
     public string TraceId => _httpContextAccessor.HttpContext?.TraceIdentifier ?? string.Empty;
 }
+
+

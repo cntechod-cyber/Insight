@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -6,10 +6,10 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using FluentAssertions;
 using NUnit.Framework;
-using Insight.Application.Interfaces;
+using Insight.Application.Core.Interfaces;
 using Insight.Application.Modules.Auth.Commands;
-using Insight.Infrastructure.Data;
-using Insight.Infrastructure.Services.Handlers;
+using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Insight.Shared.Results.Interfaces;
 using Moq;
@@ -63,7 +63,7 @@ public class ForceLogoutUserCommandHandlerTests
         sessionVersionStoreMock.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("new-version");
 
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new ForceLogoutUserCommandHandler(context, unitOfWork, sessionVersionStoreMock.Object);
         var command = new ForceLogoutUserCommand { UserId = "user001" };
 
@@ -87,7 +87,7 @@ public class ForceLogoutUserCommandHandlerTests
         await using var context = contextInfo.Context;
 
         var sessionVersionStoreMock = new Mock<IUserPermissionSessionVersionStore>();
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new ForceLogoutUserCommandHandler(context, unitOfWork, sessionVersionStoreMock.Object);
         var command = new ForceLogoutUserCommand { UserId = "" };
 
@@ -107,7 +107,7 @@ public class ForceLogoutUserCommandHandlerTests
         await using var context = contextInfo.Context;
 
         var sessionVersionStoreMock = new Mock<IUserPermissionSessionVersionStore>();
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new ForceLogoutUserCommandHandler(context, unitOfWork, sessionVersionStoreMock.Object);
         var command = new ForceLogoutUserCommand { UserId = "nonexistent" };
 
@@ -163,7 +163,7 @@ public class ForceLogoutUserCommandHandlerTests
         sessionVersionStoreMock.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("new-version");
 
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new ForceLogoutUserCommandHandler(context, unitOfWork, sessionVersionStoreMock.Object);
         var command = new ForceLogoutUserCommand { UserId = "user001" };
 
@@ -200,7 +200,7 @@ public class ForceLogoutUserCommandHandlerTests
         sessionVersionStoreMock.Setup(x => x.RefreshAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("new-version");
 
-        var unitOfWork = new Insight.Infrastructure.Services.UnitOfWork.UnitOfWork(context);
+        var unitOfWork = new Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
         var handler = new ForceLogoutUserCommandHandler(context, unitOfWork, sessionVersionStoreMock.Object);
         var command = new ForceLogoutUserCommand { UserId = "user001" };
 
@@ -224,3 +224,5 @@ public class ForceLogoutUserCommandHandlerTests
         return (connection, context);
     }
 }
+
+

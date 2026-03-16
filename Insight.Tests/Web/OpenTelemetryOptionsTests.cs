@@ -1,5 +1,5 @@
-using FluentAssertions;
-using Insight.Web.Services.Options;
+﻿using FluentAssertions;
+using Insight.Web.Core.Observability;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;
@@ -25,3 +25,5 @@ public class OpenTelemetryOptionsTests
         options.TraceSamplingRatio.Should().Be(1.0d);
     }
 }
+
+

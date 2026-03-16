@@ -1,7 +1,7 @@
 ﻿using FluentAssertions;
 using Insight.Application.Modules.PermissionManagement.Enums;
-using Insight.Web.Extensions;
-using Insight.Web.Models;
+using Insight.Web.Core.Extensions;
+using Insight.Web.Modules.Auth.Requests;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;
@@ -341,4 +341,6 @@ public class RequestMappingExtensionsTests
         command.Description.Should().Be("复制角色");
     }
 }
+
+
 

@@ -1,7 +1,7 @@
-using Insight.Infrastructure.Interfaces;
+﻿using Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
 using System.Diagnostics.Metrics;
 
-namespace Insight.Infrastructure.Services.Messaging;
+namespace Insight.Infrastructure.Modules.SystemManagement.Services.Messaging;
 /// <summary>
 /// RabbitMQ 发布者遥测实现，用于记录发布相关指标。
 /// </summary>
@@ -77,3 +77,5 @@ public sealed class RabbitMqPublisherTelemetry : IRabbitMqPublisherTelemetry
         DeadLetterFailureCounter.Add(1);
     }
 }
+
+

@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Core.Interfaces;
 using Insight.Tests.Behaviors;
 
 namespace Insight.Tests.Buses;
@@ -20,3 +20,5 @@ internal sealed class ShortCircuitBehavior : IPipelineBehavior<TestRequest, stri
         return Task.FromResult(_value);
     }
 }
+
+

@@ -1,8 +1,8 @@
-using Insight.Application.Models.Outbox;
+﻿using Insight.Application.Modules.FeatureFlags.Models.Outbox;
 using Insight.Shared.Events.Interfaces;
 using Microsoft.Extensions.Logging;
 
-namespace Insight.Infrastructure.Services.EventHandlers;
+namespace Insight.Infrastructure.Modules.SystemManagement.Services.EventHandlers;
 
 /// <summary>
 /// 审计 Outbox 发布事件处理器。
@@ -40,3 +40,7 @@ public class AuditOutboxPublishedEventHandler : IEventHandler<AuditOutboxPublish
         return Task.CompletedTask;
     }
 }
+
+
+
+

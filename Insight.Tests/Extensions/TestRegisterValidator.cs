@@ -1,5 +1,5 @@
-using Insight.Application.Validation.Abstracts;
-using Insight.Application.Validation.Interfaces;
+﻿using Insight.Application.Core.Validation.Abstracts;
+using Insight.Application.Core.Validation.Interfaces;
 
 namespace Insight.Tests.Extensions;
 
@@ -15,3 +15,4 @@ public sealed class TestRegisterValidator : ValidatorBase<TestRegisterCommand>, 
     {
     }
 }
+

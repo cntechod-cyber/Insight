@@ -1,5 +1,5 @@
-using FluentAssertions;
-using Insight.Web.Services.Options;
+﻿using FluentAssertions;
+using Insight.Web.Core.Observability;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;
@@ -26,3 +26,5 @@ public class AlertingOptionsTests
         options.Rules.RabbitMqLookbackMinutes.Should().Be(10);
     }
 }
+
+

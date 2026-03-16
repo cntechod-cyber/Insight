@@ -1,6 +1,6 @@
-using FluentAssertions;
-using Insight.Application.Interfaces;
-using Insight.Infrastructure.Services.Security;
+﻿using FluentAssertions;
+using Insight.Application.Core.Interfaces;
+using Insight.Infrastructure.Modules.SystemManagement.Services;
 using NUnit.Framework;
 
 namespace Insight.Tests.Infrastructure;
@@ -42,3 +42,5 @@ public class RolePermissionSeedStatusStoreTests
         snapshot.DurationMs.Should().Be(0);
     }
 }
+
+

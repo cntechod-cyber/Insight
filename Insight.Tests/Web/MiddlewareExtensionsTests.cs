@@ -1,8 +1,8 @@
-// @file middleware-extensions-tests.cs
+﻿// @file middleware-extensions-tests.cs
 // @description 中间件扩展方法单元测试。
 
 using FluentAssertions;
-using Insight.Web.Extensions;
+using Insight.Web.Core.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
@@ -45,3 +45,5 @@ public class MiddlewareExtensionsTests
         result.Should().BeSameAs(builder);
     }
 }
+
+

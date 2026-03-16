@@ -1,4 +1,4 @@
-namespace Insight.Web.Services.Options;
+﻿namespace Insight.Web.Core.Observability;
 
 /// <summary>
 /// 网关层限流配置项。
@@ -30,3 +30,5 @@ public sealed class GatewayRateLimitingOptions
     /// </summary>
     public int QueueLimit { get; set; } = 0;
 }
+
+
