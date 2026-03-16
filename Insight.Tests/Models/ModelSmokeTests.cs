@@ -3,7 +3,6 @@ using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Insight.Models.ValueObjects;
 using NUnit.Framework;
-using License = Insight.Models.Entities.License;
 
 namespace Insight.Tests.Models;
 
@@ -34,14 +33,11 @@ public class ModelSmokeTests
     [Test]
     public void Should_UseExpectedDefaults_ForEntityFields()
     {
-        var license = new License();
         var profile = new HardwareProfile();
         var record = new IdempotencyRecord();
         var outbox = new AuditLogOutbox();
         var security = new SecurityAuditLog();
 
-        license.LicenseKey.Should().BeEmpty();
-        license.Status.Should().Be(LicenseStatus.Pending);
         profile.Fingerprint.Should().BeEmpty();
         profile.MachineName.Should().BeEmpty();
         record.RequestKey.Should().BeEmpty();
@@ -61,9 +57,7 @@ public class ModelSmokeTests
     [Test]
     public void Should_HoldAssignedValues_ForDomainEntities()
     {
-        var expiresAt = DateTime.UtcNow.AddDays(30);
         var lastSeen = DateTime.UtcNow;
-        var activatedAt = DateTime.UtcNow.AddDays(-1);
         var outbox = new AuditLogOutbox
         {
             EventType = "evt",
@@ -73,14 +67,6 @@ public class ModelSmokeTests
             Status = OutboxStatus.DeadLetter,
             RetryCount = 3,
             LastError = "error"
-        };
-        var license = new License
-        {
-            LicenseKey = "k1",
-            ServerHardwareFingerprint = "fp1",
-            ActivatedAt = activatedAt,
-            ExpiresAt = expiresAt,
-            Status = LicenseStatus.Active
         };
         var profile = new HardwareProfile
         {
@@ -110,8 +96,6 @@ public class ModelSmokeTests
 
         outbox.Status.Should().Be(OutboxStatus.DeadLetter);
         outbox.RetryCount.Should().Be(3);
-        license.Status.Should().Be(LicenseStatus.Active);
-        license.ServerHardwareFingerprint.Should().Be("fp1");
         profile.MachineName.Should().Be("host");
         record.StatusCode.Should().Be(200);
         security.OutboxId.Should().Be(9);
@@ -136,10 +120,6 @@ public class ModelSmokeTests
     [Test]
     public void Should_MatchExpectedEnumValues()
     {
-        ((int)LicenseStatus.Pending).Should().Be(0);
-        ((int)LicenseStatus.Active).Should().Be(1);
-        ((int)LicenseStatus.Expired).Should().Be(2);
-        ((int)LicenseStatus.Revoked).Should().Be(3);
         ((int)OutboxStatus.Pending).Should().Be(0);
         ((int)OutboxStatus.Processing).Should().Be(1);
         ((int)OutboxStatus.Completed).Should().Be(2);

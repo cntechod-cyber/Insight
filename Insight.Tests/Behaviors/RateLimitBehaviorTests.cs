@@ -1,4 +1,4 @@
-// @file rate-limit-behavior-tests.cs
+﻿// @file rate-limit-behavior-tests.cs
 // @description 限流行为单元测试。
 
 using FluentAssertions;
@@ -157,7 +157,7 @@ public class RateLimitBehaviorTests
         var clientIpAccessor = new Mock<IClientIpAccessor>();
         clientIpAccessor.SetupGet(x => x.ClientIp).Returns("10.0.0.7");
         var request = new Mock<IRateLimitedRequest>();
-        request.SetupGet(x => x.RateLimitKey).Returns("license-activate");
+        request.SetupGet(x => x.RateLimitKey).Returns("system-recover");
         request.SetupGet(x => x.MaxRequests).Returns(2);
         request.SetupGet(x => x.WindowSeconds).Returns(60);
         var behavior = new RateLimitBehavior<IRateLimitedRequest, string>(logger.Object, cacheService.Object, clientIpAccessor.Object);
@@ -167,7 +167,7 @@ public class RateLimitBehaviorTests
         result.Should().Be("ok");
         cacheService.Verify(
             x => x.GetAsync<RateLimitState>(
-                It.Is<string>(k => k.Contains("license-activate") && k.Contains("ip:10.0.0.7")),
+                It.Is<string>(k => k.Contains("system-recover") && k.Contains("ip:10.0.0.7")),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }

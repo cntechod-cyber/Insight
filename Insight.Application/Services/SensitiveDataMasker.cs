@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
@@ -21,7 +21,6 @@ public static class SensitiveDataMasker
         "ApiKey",
         "AdminKey",
         "RecoveryToken",
-        "LicenseKey",
         "HardwareFingerprint",
         "KeyHash",
         "Salt",
@@ -48,7 +47,7 @@ public static class SensitiveDataMasker
     /// 文本敏感键值匹配表达式。
     /// </summary>
     private static readonly Regex SensitivePattern = new(
-        @"(?i)(?<key>\b(?:key|token|password|secret|fingerprint|hash|signature|adminkey|apikey|licensekey|recoverytoken|hardwarefingerprint|userid)\b\s*[:=]\s*)(?<value>[^\s,;]+)",
+        @"(?i)(?<key>\b(?:key|token|password|secret|fingerprint|hash|signature|adminkey|apikey|recoverytoken|hardwarefingerprint|userid)\b\s*[:=]\s*)(?<value>[^\s,;]+)",
         RegexOptions.Compiled);
 
     /// <summary>

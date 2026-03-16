@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Interfaces;
 using Insight.Infrastructure.Options;
@@ -46,14 +46,10 @@ public static class ServiceCollectionExtensions
         configuration.GetSection("FeatureFlags").Bind(featureFlagSettings);
         services.AddSingleton(featureFlagSettings);
         services.Configure<HardwareIntegrityOptions>(configuration.GetSection(HardwareIntegrityOptions.SectionName));
-        services.Configure<LicenseCertificateOptions>(configuration.GetSection(LicenseCertificateOptions.SectionName));
-        services.Configure<LicenseTokenProtectionOptions>(configuration.GetSection(LicenseTokenProtectionOptions.SectionName));
-        services.Configure<ExternalLicenseAuthorityOptions>(configuration.GetSection(ExternalLicenseAuthorityOptions.SectionName));
 
         // 注册缓存相关服务
         services.AddSingleton<MemoryCacheService>();
         services.AddSingleton<ICacheService, SwitchableCacheService>();
-        services.AddSingleton<ILicenseQueryCache, LicenseQueryCacheService>();
         services.AddSingleton<InMemoryFeatureFlagService>();
         services.AddSingleton<IFeatureFlagService, SwitchableFeatureFlagService>();
 
@@ -86,25 +82,10 @@ public static class ServiceCollectionExtensions
 
         // 注册事务、密钥及分布式锁相关服务
         services.AddScoped<ITransactionManager, TransactionManager>();
-        services.AddScoped<IAdminKeyService, AdminKeyService>();
-        services.AddSingleton<ILicenseCertificateVerifier, RsaLicenseCertificateVerifier>();
-        services.AddHttpClient<IExternalLicenseAuthorityClient, ExternalLicenseAuthorityClient>((serviceProvider, httpClient) =>
-        {
-            ExternalLicenseAuthorityOptions options = serviceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<ExternalLicenseAuthorityOptions>>().Value;
-            if (!string.IsNullOrWhiteSpace(options.BaseUrl))
-            {
-                httpClient.BaseAddress = new Uri(options.BaseUrl);
-            }
+        services.AddScoped<IAdminKeyService, AdminKeyService>();            }
 
             httpClient.Timeout = TimeSpan.FromSeconds(Math.Max(3, options.TimeoutSeconds));
-        });
-        services.AddHttpClient<ILicenseIssuerClient, LicenseIssuerClient>((serviceProvider, httpClient) =>
-        {
-            ExternalLicenseAuthorityOptions options = serviceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<ExternalLicenseAuthorityOptions>>().Value;
-            if (!string.IsNullOrWhiteSpace(options.BaseUrl))
-            {
-                httpClient.BaseAddress = new Uri(options.BaseUrl);
-            }
+        });            }
 
             httpClient.Timeout = TimeSpan.FromSeconds(Math.Max(3, options.TimeoutSeconds));
         });

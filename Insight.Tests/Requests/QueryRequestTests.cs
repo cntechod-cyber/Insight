@@ -20,16 +20,6 @@ public class QueryRequestTests
     }
 
     [Test]
-    public void Should_ExposeLicenseQueryProperties()
-    {
-        var query = new GetLicenseQuery { LicenseKey = "LIC-1" };
-
-        query.LicenseKey.Should().Be("LIC-1");
-        query.RequireAuthentication.Should().BeTrue();
-        query.RequestId.Should().NotBeNullOrWhiteSpace();
-    }
-
-    [Test]
     public void Should_ExposeSystemStatusQueryProperties()
     {
         var query = new GetSystemStatusQuery();

@@ -1,4 +1,4 @@
-using Insight.Models.Entities;
+﻿using Insight.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Insight.Infrastructure.Data
@@ -19,13 +19,9 @@ namespace Insight.Infrastructure.Data
         /// <summary>
         /// 授权集合。
         /// </summary>
-        public DbSet<License> Licenses { get; set; } = null!;
-
         /// <summary>
         /// 许可证配额使用记录集合。
         /// </summary>
-        public DbSet<LicenseUsageQuota> LicenseUsageQuotas { get; set; } = null!;
-
         /// <summary>
         /// 硬件画像集合。
         /// </summary>
@@ -112,29 +108,7 @@ namespace Insight.Infrastructure.Data
         /// </summary>
         /// <param name="modelBuilder">模型构建器</param>
         protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {
-            modelBuilder.Entity<License>(builder =>
-            {
-                builder.HasKey(entity => entity.Id);
-                builder.Property(entity => entity.LicenseKey).IsRequired().HasMaxLength(128);
-                builder.HasIndex(entity => entity.LicenseKey).IsUnique();
-                builder.Property(entity => entity.ServerHardwareFingerprint).HasMaxLength(128);
-                builder.Property(entity => entity.LicensedModules).HasMaxLength(1024);
-                builder.Property(entity => entity.LicensedFeatures).HasMaxLength(2048);
-                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
-                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
-            });
-
-            modelBuilder.Entity<LicenseUsageQuota>(builder =>
-            {
-                builder.HasKey(entity => entity.Id);
-                builder.Property(entity => entity.PermissionKey).IsRequired().HasMaxLength(128);
-                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
-                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
-                builder.HasIndex(entity => new { entity.LicenseId, entity.PermissionKey, entity.PeriodStartUtc, entity.PeriodSeconds }).IsUnique();
-            });
-
-            modelBuilder.Entity<HardwareProfile>(builder =>
+        {            modelBuilder.Entity<HardwareProfile>(builder =>
             {
                 builder.HasKey(entity => entity.Id);
                 builder.Property(entity => entity.Fingerprint).IsRequired().HasMaxLength(128);

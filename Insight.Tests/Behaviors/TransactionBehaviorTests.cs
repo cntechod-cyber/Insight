@@ -1,4 +1,4 @@
-// @file transaction-behavior-tests.cs
+﻿// @file transaction-behavior-tests.cs
 // @description 事务行为单元测试。
 
 using FluentAssertions;
@@ -14,7 +14,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
-using License = Insight.Models.Entities.License;
 
 namespace Insight.Tests.Behaviors;
 
@@ -30,7 +29,7 @@ public class TransactionBehaviorTests
     [Test]
     public async Task Should_CommitTransaction_When_HandlerSucceeds()
     {
-        var logger = new Mock<ILogger<TransactionBehavior<ActivateLicenseCommand, string>>>();
+        var logger = new Mock<ILogger<TransactionBehavior<RecoverSystemCommand, string>>>();
         var manager = new Mock<ITransactionManager>();
         var executor = new TestAsyncExecutor();
 
@@ -40,10 +39,10 @@ public class TransactionBehaviorTests
         manager.Setup(m => m.CommitTransactionAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         manager.Setup(m => m.RollbackTransactionAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var behavior = new TransactionBehavior<ActivateLicenseCommand, string>(logger.Object, manager.Object);
+        var behavior = new TransactionBehavior<RecoverSystemCommand, string>(logger.Object, manager.Object);
         RequestHandlerDelegate<string> next = () => Task.FromResult("ok");
 
-        var result = await behavior.Handle(new ActivateLicenseCommand(), next, CancellationToken.None);
+        var result = await behavior.Handle(new RecoverSystemCommand(), next, CancellationToken.None);
 
         result.Should().Be("ok");
         manager.Verify(m => m.BeginTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);
@@ -58,7 +57,7 @@ public class TransactionBehaviorTests
     [Test]
     public async Task Should_RollbackTransaction_When_HandlerThrows()
     {
-        var logger = new Mock<ILogger<TransactionBehavior<ActivateLicenseCommand, string>>>();
+        var logger = new Mock<ILogger<TransactionBehavior<RecoverSystemCommand, string>>>();
         var manager = new Mock<ITransactionManager>();
         var executor = new TestAsyncExecutor();
 
@@ -68,10 +67,10 @@ public class TransactionBehaviorTests
         manager.Setup(m => m.CommitTransactionAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         manager.Setup(m => m.RollbackTransactionAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var behavior = new TransactionBehavior<ActivateLicenseCommand, string>(logger.Object, manager.Object);
+        var behavior = new TransactionBehavior<RecoverSystemCommand, string>(logger.Object, manager.Object);
         RequestHandlerDelegate<string> next = () => throw new InvalidOperationException("boom");
 
-        var action = async () => await behavior.Handle(new ActivateLicenseCommand(), next, CancellationToken.None);
+        var action = async () => await behavior.Handle(new RecoverSystemCommand(), next, CancellationToken.None);
 
         await action.Should().ThrowAsync<InvalidOperationException>();
         manager.Verify(m => m.BeginTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);
@@ -93,15 +92,16 @@ public class TransactionBehaviorTests
             .Options;
         await using var dbContext = new AppDbContext(options);
         await dbContext.Database.EnsureCreatedAsync();
-        var logger = new Mock<ILogger<TransactionBehavior<ActivateLicenseCommand, string>>>();
+        var logger = new Mock<ILogger<TransactionBehavior<RecoverSystemCommand, string>>>();
         var manager = new TransactionManager(dbContext);
-        var behavior = new TransactionBehavior<ActivateLicenseCommand, string>(logger.Object, manager);
+        var behavior = new TransactionBehavior<RecoverSystemCommand, string>(logger.Object, manager);
 
         RequestHandlerDelegate<string> next = async () =>
         {
-            await dbContext.Licenses.AddAsync(new License
+            await dbContext.AdminKeys.AddAsync(new AdminKey
             {
-                LicenseKey = "rollback-license",
+                KeyHash = "hash",
+                Salt = "salt",
                 ExpiresAt = DateTime.UtcNow.AddDays(30),
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = "test"
@@ -109,11 +109,11 @@ public class TransactionBehaviorTests
             throw new InvalidOperationException("force rollback");
         };
 
-        var action = async () => await behavior.Handle(new ActivateLicenseCommand(), next, CancellationToken.None);
+        var action = async () => await behavior.Handle(new RecoverSystemCommand(), next, CancellationToken.None);
         await action.Should().ThrowAsync<InvalidOperationException>();
 
-        int licenseCount = await dbContext.Licenses.CountAsync();
-        licenseCount.Should().Be(0);
+        int adminKeyCount = await dbContext.AdminKeys.CountAsync();
+        adminKeyCount.Should().Be(0);
     }
 
     [Test]
@@ -137,7 +137,7 @@ public class TransactionBehaviorTests
     [Test]
     public async Task Should_RethrowOriginalException_When_RollbackThrows()
     {
-        var logger = new Mock<ILogger<TransactionBehavior<ActivateLicenseCommand, string>>>();
+        var logger = new Mock<ILogger<TransactionBehavior<RecoverSystemCommand, string>>>();
         var manager = new Mock<ITransactionManager>();
         var executor = new TestAsyncExecutor();
 
@@ -145,10 +145,10 @@ public class TransactionBehaviorTests
         manager.Setup(m => m.BeginTransactionAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         manager.Setup(m => m.RollbackTransactionAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("rollback failed"));
 
-        var behavior = new TransactionBehavior<ActivateLicenseCommand, string>(logger.Object, manager.Object);
+        var behavior = new TransactionBehavior<RecoverSystemCommand, string>(logger.Object, manager.Object);
         RequestHandlerDelegate<string> next = () => throw new ApplicationException("boom");
 
-        var action = async () => await behavior.Handle(new ActivateLicenseCommand(), next, CancellationToken.None);
+        var action = async () => await behavior.Handle(new RecoverSystemCommand(), next, CancellationToken.None);
 
         await action.Should().ThrowAsync<ApplicationException>().WithMessage("boom");
         manager.Verify(m => m.RollbackTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);

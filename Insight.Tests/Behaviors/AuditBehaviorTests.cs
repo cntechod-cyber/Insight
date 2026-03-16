@@ -1,4 +1,4 @@
-// @file audit-behavior-tests.cs
+﻿// @file audit-behavior-tests.cs
 // @description 审计行为单元测试。
 
 using FluentAssertions;
@@ -116,7 +116,6 @@ public class AuditBehaviorTests
         var request = new SensitiveTestRequest
         {
             AdminKey = "admin-secret",
-            LicenseKey = "LIC-001",
             HardwareFingerprint = "hw-001",
             Payload = new SensitiveNestedPayload
             {
@@ -130,7 +129,6 @@ public class AuditBehaviorTests
         using JsonDocument doc = JsonDocument.Parse(payload!);
         JsonElement requestElement = doc.RootElement.GetProperty("Request");
         requestElement.GetProperty("AdminKey").GetString().Should().Be("******");
-        requestElement.GetProperty("LicenseKey").GetString().Should().Be("******");
         requestElement.GetProperty("HardwareFingerprint").GetString().Should().Be("******");
         requestElement.GetProperty("Payload").GetProperty("RecoveryToken").GetString().Should().Be("******");
     }

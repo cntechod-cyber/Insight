@@ -31,18 +31,6 @@ public class MigrationCoverageTests
     }
 
     [Test]
-    public void Should_InvokeLicenseEntitlementsMigration()
-    {
-        InvokeMigration(new LicenseEntitlements20260313());
-    }
-
-    [Test]
-    public void Should_InvokeLicenseQuotaControlsMigration()
-    {
-        InvokeMigration(new LicenseQuotaControls20260313());
-    }
-
-    [Test]
     public void Should_InvokeModelSnapshotBuildModel()
     {
         Type? snapshotType = typeof(AppDbContext).Assembly.GetType("Insight.Infrastructure.Migrations.AppDbContextModelSnapshot", true);

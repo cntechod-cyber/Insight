@@ -1,10 +1,10 @@
 using FluentAssertions;
 using Insight.Application.Commands;
+using Insight.Application.Interfaces;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Application.Modules.RoleManagement.Commands;
 using Insight.Application.Modules.UserManagement.Commands;
-using Insight.Application.Interfaces;
 using NUnit.Framework;
 
 namespace Insight.Tests.Requests;
@@ -12,29 +12,6 @@ namespace Insight.Tests.Requests;
 [TestFixture]
 public class CommandRequestTests
 {
-    [Test]
-    public void Should_ExposeActivateLicenseCommandProperties()
-    {
-        var command = new ActivateLicenseCommand
-        {
-            LicenseKey = "LIC-1",
-            IdempotencyKey = "IDP-1",
-            CertificatePayload = "{\"licenseKey\":\"LIC-1\"}",
-            CertificateSignature = "U0lHTg=="
-        };
-
-        command.LicenseKey.Should().Be("LIC-1");
-        command.IdempotencyKey.Should().Be("IDP-1");
-        command.CertificatePayload.Should().Be("{\"licenseKey\":\"LIC-1\"}");
-        command.CertificateSignature.Should().Be("U0lHTg==");
-        command.RequireAuthentication.Should().BeTrue();
-        command.RequiredRoles.Should().Contain(new[] { "admin", "operator" });
-        command.RateLimitKey.Should().Be("license-activate");
-        command.MaxRequests.Should().Be(20);
-        command.WindowSeconds.Should().Be(60);
-        command.ExpirationSeconds.Should().Be(300);
-    }
-
     [Test]
     public void Should_ExposeRecoverSystemCommandProperties()
     {
@@ -54,6 +31,8 @@ public class CommandRequestTests
         command.MaxRequests.Should().Be(10);
         command.WindowSeconds.Should().Be(60);
         command.ExpirationSeconds.Should().Be(300);
+        (command is IRateLimitedRequest).Should().BeTrue();
+        (command is IIdempotentRequest).Should().BeTrue();
     }
 
     [Test]
@@ -70,31 +49,6 @@ public class CommandRequestTests
         command.RequireAuthentication.Should().BeTrue();
         command.RequiredRoles.Should().BeEmpty();
         command.RequiredPermissions.Should().ContainSingle(item => item == "permissions.grant");
-    }
-
-    [Test]
-    public void Should_ExposeChangeLicenseStatusCommandProperties()
-    {
-        var command = new ChangeLicenseStatusCommand
-        {
-            LicenseKey = "LIC-200",
-            Operation = Insight.Models.Enums.LicenseStatusChangeOperation.Suspend,
-            RenewDays = 15,
-            Reason = "manual",
-            ChangedBy = "admin",
-            IdempotencyKey = "idp-license-status-1"
-        };
-
-        command.LicenseKey.Should().Be("LIC-200");
-        command.RequireAuthentication.Should().BeTrue();
-        command.RequiredRoles.Should().Contain(new[] { "Admin", "LicenseManager" });
-        command.RateLimitKey.Should().Be("change-license-status:LIC-200");
-        command.MaxRequests.Should().Be(20);
-        command.WindowSeconds.Should().Be(60);
-        command.ExpirationSeconds.Should().Be(300);
-        command.IdempotencyKey.Should().Be("idp-license-status-1");
-        (command is IRateLimitedRequest).Should().BeTrue();
-        (command is IIdempotentRequest).Should().BeTrue();
     }
 
     [Test]

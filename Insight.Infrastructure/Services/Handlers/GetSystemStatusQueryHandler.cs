@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Queries;
 using Insight.Infrastructure.Data;
@@ -25,6 +25,7 @@ public sealed class GetSystemStatusQueryHandler : IQueryHandler<GetSystemStatusQ
     /// 初始化系统状态查询处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
+    /// <param name="timeProvider">时间提供器（可选）。</param>
     public GetSystemStatusQueryHandler(AppDbContext dbContext, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
@@ -39,13 +40,11 @@ public sealed class GetSystemStatusQueryHandler : IQueryHandler<GetSystemStatusQ
     /// <returns>系统状态查询结果。</returns>
     public async Task<IResult<SystemStatusSummary>> HandleAsync(GetSystemStatusQuery query, CancellationToken cancellationToken = default)
     {
-        int licenseCount = await _dbContext.Licenses.AsNoTracking().CountAsync(cancellationToken);
         int hardwareProfileCount = await _dbContext.HardwareProfiles.AsNoTracking().CountAsync(cancellationToken);
         int adminKeyCount = await _dbContext.AdminKeys.AsNoTracking().CountAsync(cancellationToken);
         int recoveryTokenCount = await _dbContext.RecoveryTokens.AsNoTracking().CountAsync(cancellationToken);
 
         SystemStatusSummary summary = new(
-            licenseCount,
             hardwareProfileCount,
             adminKeyCount,
             recoveryTokenCount,
