@@ -9,22 +9,6 @@ namespace Insight.Tests.Controllers;
 public class ApiVersionRouteTests
 {
     [Test]
-    public void Should_DefineVersionedAndLegacyRoutes_When_LicenseControllerConfigured()
-    {
-        var routes = typeof(LicenseController).GetCustomAttributes(typeof(RouteAttribute), inherit: true)
-            .Cast<RouteAttribute>()
-            .Select(x => x.Template)
-            .ToArray();
-        var apiExplorer = typeof(LicenseController).GetCustomAttributes(typeof(ApiExplorerSettingsAttribute), inherit: true)
-            .Cast<ApiExplorerSettingsAttribute>()
-            .Single();
-
-        routes.Should().Contain("api/v1/licenses");
-        routes.Should().Contain("api/licenses");
-        apiExplorer.GroupName.Should().Be("v1");
-    }
-
-    [Test]
     public void Should_DefineVersionedAndLegacyRoutes_When_SystemControllerConfigured()
     {
         var routes = typeof(SystemController).GetCustomAttributes(typeof(RouteAttribute), inherit: true)

@@ -1,3 +1,4 @@
+﻿using System;
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Queries;
@@ -17,12 +18,17 @@ public class GetFeatureFlagQueryHandler : IQueryHandler<GetFeatureFlagQuery, Fea
     /// 功能开关服务。
     /// </summary>
     private readonly IFeatureFlagService _featureFlagService;
+
+    /// <summary>
+    /// 时间提供器，用于输出特性时间戳。
+    /// </summary>
     private readonly ITimeProvider _timeProvider;
 
     /// <summary>
     /// 初始化功能开关查询处理器实例。
     /// </summary>
     /// <param name="featureFlagService">功能开关服务。</param>
+    /// <param name="timeProvider">时间提供器。</param>
     public GetFeatureFlagQueryHandler(IFeatureFlagService featureFlagService, ITimeProvider? timeProvider = null)
     {
         _featureFlagService = featureFlagService ?? throw new ArgumentNullException(nameof(featureFlagService));

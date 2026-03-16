@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = "系统保护";
 }
 
@@ -7,205 +7,37 @@
         <div class="eyebrow">系统保护域</div>
         <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mt-3">
             <div class="col-lg-8 ps-0">
-                <h1 class="display-6 fw-semibold mb-3">硬件、完整性、看门狗统一收敛到这里</h1>
-                <p class="mb-0">本页只处理系统自身安全：服务器硬件可信状态、运行期文件完整性、看门狗巡检、保护模式切换与恢复。业务许可证能力已经从这里剥离。</p>
+                <h1 class="display-6 fw-semibold mb-3">系统恢复与保护模式的统一视图</h1>
+                <p class="mb-0">本页聚焦系统自保护能力：保护模式切换、恢复流程与状态追踪。</p>
             </div>
             <div class="page-hero-actions align-content-start">
-                <a class="btn btn-light" href="/pages/licenses">前往业务许可证</a>
                 <a class="btn btn-outline-light" href="/swagger/index.html" target="_blank" rel="noopener">打开 API 文档</a>
             </div>
         </div>
         <div class="page-hero-meta mt-4">
-            <span class="eyebrow">硬件完整性</span>
-            <span class="eyebrow">文件完整性</span>
-            <span class="eyebrow">看门狗巡检</span>
-            <span class="eyebrow">外部授权状态</span>
-            <span class="eyebrow">保护模式恢复</span>
+            <span class="eyebrow">保护模式</span>
+            <span class="eyebrow">系统恢复</span>
+            <span class="eyebrow">历史追踪</span>
         </div>
     </section>
 
     <section class="section-block">
         <div class="section-heading">
             <div>
-                <h2 class="h4 mb-1">保护职责边界</h2>
-                <div class="text-muted">所有与“系统是否安全可信”相关的检查都留在系统保护域。</div>
+                <h2 class="h4 mb-1">保护模式快照</h2>
+                <div class="text-muted">查看当前是否处于正常、降级或恢复模式。</div>
             </div>
         </div>
-        <div class="info-strip">
-            <div class="info-chip">
-                <strong>完整性保护</strong>
-                <span>校验运行文件是否篡改，决定是否降级或紧急锁定。</span>
-            </div>
-            <div class="info-chip">
-                <strong>硬件可信</strong>
-                <span>采集硬件快照，对比硬件基线，确保部署环境未被替换。</span>
-            </div>
-            <div class="info-chip">
-                <strong>看门狗</strong>
-                <span>由 HostedService 后台周期执行，当前负责硬件与巡检可用性判定。</span>
-            </div>
-            <div class="info-chip">
-                <strong>外部授权</strong>
-                <span>当前版本尚未接入外部环境授权心跳，页面会显式显示未配置状态。</span>
-            </div>
-            <div class="info-chip">
-                <strong>恢复闭环</strong>
-                <span>通过管理员密钥、恢复令牌与幂等键执行恢复，不再依赖原始 JSON 手工拼装。</span>
-            </div>
-        </div>
-    </section>
-
-    <section class="section-block">
-        <div class="section-heading">
-            <div>
-                <h2 class="h4 mb-1">保护态势总览</h2>
-                <div class="text-muted">先看系统状态，再看硬件和文件完整性。</div>
-            </div>
-        </div>
-        <div class="row g-3">
-            <div class="col-lg-3">
-                <div class="card insight-panel h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <div>
-                                <h3 class="h5 mb-1">系统状态</h3>
-                                <p class="text-muted mb-0">汇总当前保护链路与运行概况。</p>
-                            </div>
-                            <button id="loadStatus" class="btn btn-primary" type="button">查询状态</button>
-                        </div>
-                        <pre id="statusResult" class="mono-result mb-0"></pre>
+        <div class="card insight-panel">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h3 class="h5 mb-1">当前模式</h3>
+                        <p class="text-muted mb-0">获取最新保护模式与原因。</p>
                     </div>
+                    <button id="loadProtectionMode" class="btn btn-outline-primary" type="button">查询模式</button>
                 </div>
-            </div>
-            <div class="col-lg-3">
-                <div class="card insight-panel h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <div>
-                                <h3 class="h5 mb-1">保护模式</h3>
-                                <p class="text-muted mb-0">查看当前是否处于正常、降级、锁定、恢复或回滚模式。</p>
-                            </div>
-                            <button id="loadProtectionMode" class="btn btn-outline-primary" type="button">查询模式</button>
-                        </div>
-                        <pre id="protectionModeResult" class="mono-result mb-0"></pre>
-                    </div>
-                </div>
-            </div>
-            <div class="col-lg-3">
-                <div class="card insight-panel h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <div>
-                                <h3 class="h5 mb-1">看门狗状态</h3>
-                                <p class="text-muted mb-0">查看最近心跳、触发原因、当前巡检结论与外部授权状态。</p>
-                            </div>
-                            <button id="loadWatchdogStatus" class="btn btn-outline-primary" type="button">查询看门狗</button>
-                        </div>
-                        <pre id="watchdogStatusResult" class="mono-result mb-0"></pre>
-                    </div>
-                </div>
-            </div>
-            <div class="col-lg-3">
-                <div class="card insight-panel h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <div>
-                                <h3 class="h5 mb-1">文件完整性巡检</h3>
-                                <p class="text-muted mb-0">手动触发一次运行期文件校验，检查基线与部署文件是否一致。</p>
-                            </div>
-                            <button id="loadFileIntegrityStatus" class="btn btn-outline-secondary" type="button">立即巡检</button>
-                        </div>
-                        <pre id="fileIntegrityStatusResult" class="mono-result mb-0"></pre>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section class="section-block">
-        <div class="section-heading">
-            <div>
-                <h2 class="h4 mb-1">硬件可信基线</h2>
-                <div class="text-muted">硬件指纹、状态与基线维护全部归到系统保护页。</div>
-            </div>
-        </div>
-        <div class="row g-3">
-            <div class="col-lg-4">
-                <div class="card insight-panel h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <div>
-                                <h3 class="h5 mb-1">服务器硬件状态</h3>
-                                <p class="text-muted mb-0">返回完整性状态、风险等级与采集到的硬件画像。</p>
-                            </div>
-                            <button id="loadServerStatus" class="btn btn-primary" type="button">查询硬件</button>
-                        </div>
-                        <pre id="serverStatusResult" class="mono-result mb-0"></pre>
-                    </div>
-                </div>
-            </div>
-            <div class="col-lg-4">
-                <div class="card insight-panel h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <div>
-                                <h3 class="h5 mb-1">硬件指纹</h3>
-                                <p class="text-muted mb-0">用于绑定可信部署环境与恢复流程，不再放在许可证管理页。</p>
-                            </div>
-                            <button id="loadHardwareFingerprint" class="btn btn-outline-primary" type="button">获取指纹</button>
-                        </div>
-                        <pre id="hardwareFingerprintResult" class="mono-result compact mb-0"></pre>
-                    </div>
-                </div>
-            </div>
-            <div class="col-lg-4">
-                <div class="card insight-panel h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <div>
-                                <h3 class="h5 mb-1">硬件基线</h3>
-                                <p class="text-muted mb-0">查看当前可信基线，判断后续比对依据是否正确。</p>
-                            </div>
-                            <button id="loadHardwareBaseline" class="btn btn-outline-secondary" type="button">查询基线</button>
-                        </div>
-                        <pre id="hardwareBaselineResult" class="mono-result mb-0"></pre>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="row g-3">
-            <div class="col-12">
-                <div class="card insight-panel">
-                    <div class="card-body">
-                        <div class="section-heading mb-3">
-                            <div>
-                                <h3 class="h5 mb-1">重建硬件基线</h3>
-                                <div class="text-muted">只在确认硬件合法变更后执行，避免把异常状态写成新的可信基线。</div>
-                            </div>
-                        </div>
-                        <div class="note-card mb-3">
-                            看门狗后台会按当前配置周期巡检硬件状态。这里修改的是比对基线与保护策略，不是业务许可证授权信息。
-                        </div>
-                        <div class="row g-3">
-                            <div class="col-md-4">
-                                <label class="form-label">重建原因</label>
-                                <input id="rebuildBaselineReason" class="form-control" type="text" value="manual baseline rebuild" />
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">操作人</label>
-                                <input id="rebuildBaselineChangedBy" class="form-control" type="text" placeholder="可选，默认 system" />
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">幂等键</label>
-                                <input id="rebuildBaselineIdempotencyKey" class="form-control" type="text" readonly />
-                            </div>
-                            <div class="col-12">
-                                <button id="rebuildHardwareBaseline" class="btn btn-danger" type="button">重建基线</button>
-                            </div>
-                        </div>
-                        <pre id="rebuildHardwareBaselineResult" class="mono-result compact mt-3 mb-0"></pre>
-                    </div>
-                </div>
+                <pre id="protectionModeResult" class="mono-result mb-0"></pre>
             </div>
         </div>
     </section>
@@ -218,7 +50,7 @@
                         <div class="section-heading mb-3">
                             <div>
                                 <h2 class="h5 mb-1">系统恢复</h2>
-                                <div class="text-muted">恢复命令需要管理员密钥、恢复令牌和幂等键，页面会自动生成幂等键。该入口不再依赖先登录，可用于看门狗锁定后的紧急恢复。</div>
+                                <div class="text-muted">需要管理员密钥、恢复令牌与幂等键。</div>
                             </div>
                         </div>
                         <div class="row g-3">
@@ -248,7 +80,7 @@
                         <div class="section-heading mb-3">
                             <div>
                                 <h2 class="h5 mb-1">保护模式切换</h2>
-                                <div class="text-muted">用于人工介入系统保护状态。看门狗与完整性检查也会自动驱动这些模式。</div>
+                                <div class="text-muted">用于人工介入系统保护状态。</div>
                             </div>
                         </div>
                         <div class="row g-3">
@@ -289,89 +121,11 @@
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <div>
                                 <h2 class="h5 mb-1">保护模式历史</h2>
-                                <div class="text-muted">追踪看门狗、完整性检查与人工切换留下的保护记录。</div>
+                                <div class="text-muted">追踪系统保护模式变更记录。</div>
                             </div>
                             <button id="loadProtectionHistory" class="btn btn-outline-secondary" type="button">刷新历史</button>
                         </div>
                         <pre id="protectionHistoryResult" class="mono-result mb-0"></pre>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="row g-3 mt-1">
-            <div class="col-lg-6">
-                <div class="card insight-panel h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <div>
-                                <h2 class="h5 mb-1">硬件保护设置</h2>
-                                <div class="text-muted">启停硬件校验、文件完整性校验与看门狗巡检。</div>
-                            </div>
-                            <button id="loadHardwareProtectionSettings" class="btn btn-outline-secondary" type="button">加载设置</button>
-                        </div>
-                        <div class="row g-3">
-                            <div class="col-md-6 form-check">
-                                <input id="settingsHardwareGuardEnabled" class="form-check-input" type="checkbox" />
-                                <label class="form-check-label" for="settingsHardwareGuardEnabled">启用硬件保护行为</label>
-                            </div>
-                            <div class="col-md-6 form-check">
-                                <input id="settingsHardwareValidationEnabled" class="form-check-input" type="checkbox" />
-                                <label class="form-check-label" for="settingsHardwareValidationEnabled">启用服务器硬件校验</label>
-                            </div>
-                            <div class="col-md-6 form-check">
-                                <input id="settingsRuntimeFileIntegrityCheckEnabled" class="form-check-input" type="checkbox" />
-                                <label class="form-check-label" for="settingsRuntimeFileIntegrityCheckEnabled">启用运行期文件完整性校验</label>
-                            </div>
-                            <div class="col-md-6 form-check">
-                                <input id="settingsFailClosedOnCheckError" class="form-check-input" type="checkbox" />
-                                <label class="form-check-label" for="settingsFailClosedOnCheckError">校验失败时按失败关闭</label>
-                            </div>
-                            <div class="col-md-6 form-check">
-                                <input id="settingsAutoInitializeHardwareBaseline" class="form-check-input" type="checkbox" />
-                                <label class="form-check-label" for="settingsAutoInitializeHardwareBaseline">缺失硬件基线时自动初始化</label>
-                            </div>
-                            <div class="col-md-6 form-check">
-                                <input id="settingsFileIntegrityEnabled" class="form-check-input" type="checkbox" />
-                                <label class="form-check-label" for="settingsFileIntegrityEnabled">启用文件完整性检查</label>
-                            </div>
-                            <div class="col-md-6 form-check">
-                                <input id="settingsFailStartupOnIntegrityViolation" class="form-check-input" type="checkbox" />
-                                <label class="form-check-label" for="settingsFailStartupOnIntegrityViolation">启动时完整性异常阻断</label>
-                            </div>
-                            <div class="col-md-6 form-check">
-                                <input id="settingsHardwareWatchdogEnabled" class="form-check-input" type="checkbox" />
-                                <label class="form-check-label" for="settingsHardwareWatchdogEnabled">启用硬件看门狗</label>
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label">硬件基线文件路径</label>
-                                <input id="settingsHardwareBaselineFilePath" class="form-control" type="text" />
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label">文件完整性基线路径</label>
-                                <input id="settingsFileIntegrityBaselineFilePath" class="form-control" type="text" />
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">完整性最大问题数</label>
-                                <input id="settingsFileIntegrityMaxReportedIssues" class="form-control" type="number" min="1" />
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">看门狗间隔（秒）</label>
-                                <input id="settingsHardwareWatchdogIntervalSeconds" class="form-control" type="number" min="5" />
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">看门狗丢失阈值</label>
-                                <input id="settingsHardwareWatchdogMissedHeartbeatThreshold" class="form-control" type="number" min="1" />
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label">操作人</label>
-                                <input id="settingsChangedBy" class="form-control" type="text" placeholder="可选，默认 system" />
-                            </div>
-                            <div class="col-12">
-                                <button id="saveHardwareProtectionSettings" class="btn btn-danger" type="button">保存设置</button>
-                            </div>
-                        </div>
-                        <pre id="hardwareProtectionSettingsResult" class="mono-result mt-3 mb-0"></pre>
                     </div>
                 </div>
             </div>
@@ -382,21 +136,6 @@
 @section Scripts {
     <script>
         (() => {
-            const loadStatusButton = document.getElementById("loadStatus");
-            const statusOutput = document.getElementById("statusResult");
-            const loadWatchdogStatusButton = document.getElementById("loadWatchdogStatus");
-            const watchdogStatusOutput = document.getElementById("watchdogStatusResult");
-            const loadServerStatusButton = document.getElementById("loadServerStatus");
-            const serverStatusOutput = document.getElementById("serverStatusResult");
-            const loadFingerprintButton = document.getElementById("loadHardwareFingerprint");
-            const fingerprintOutput = document.getElementById("hardwareFingerprintResult");
-            const loadHardwareBaselineButton = document.getElementById("loadHardwareBaseline");
-            const hardwareBaselineOutput = document.getElementById("hardwareBaselineResult");
-            const rebuildBaselineReasonInput = document.getElementById("rebuildBaselineReason");
-            const rebuildBaselineChangedByInput = document.getElementById("rebuildBaselineChangedBy");
-            const rebuildBaselineIdempotencyKeyInput = document.getElementById("rebuildBaselineIdempotencyKey");
-            const rebuildHardwareBaselineButton = document.getElementById("rebuildHardwareBaseline");
-            const rebuildHardwareBaselineOutput = document.getElementById("rebuildHardwareBaselineResult");
             const loadProtectionModeButton = document.getElementById("loadProtectionMode");
             const protectionModeOutput = document.getElementById("protectionModeResult");
             const protectionModeActionSelect = document.getElementById("protectionModeAction");
@@ -406,25 +145,6 @@
             const protectionModeActionOutput = document.getElementById("protectionModeActionResult");
             const loadProtectionHistoryButton = document.getElementById("loadProtectionHistory");
             const protectionHistoryOutput = document.getElementById("protectionHistoryResult");
-            const loadHardwareProtectionSettingsButton = document.getElementById("loadHardwareProtectionSettings");
-            const saveHardwareProtectionSettingsButton = document.getElementById("saveHardwareProtectionSettings");
-            const hardwareProtectionSettingsOutput = document.getElementById("hardwareProtectionSettingsResult");
-            const settingsHardwareGuardEnabledInput = document.getElementById("settingsHardwareGuardEnabled");
-            const settingsHardwareValidationEnabledInput = document.getElementById("settingsHardwareValidationEnabled");
-            const settingsRuntimeFileIntegrityCheckEnabledInput = document.getElementById("settingsRuntimeFileIntegrityCheckEnabled");
-            const settingsFailClosedOnCheckErrorInput = document.getElementById("settingsFailClosedOnCheckError");
-            const settingsAutoInitializeHardwareBaselineInput = document.getElementById("settingsAutoInitializeHardwareBaseline");
-            const settingsFileIntegrityEnabledInput = document.getElementById("settingsFileIntegrityEnabled");
-            const settingsFailStartupOnIntegrityViolationInput = document.getElementById("settingsFailStartupOnIntegrityViolation");
-            const settingsHardwareWatchdogEnabledInput = document.getElementById("settingsHardwareWatchdogEnabled");
-            const settingsHardwareBaselineFilePathInput = document.getElementById("settingsHardwareBaselineFilePath");
-            const settingsFileIntegrityBaselineFilePathInput = document.getElementById("settingsFileIntegrityBaselineFilePath");
-            const settingsFileIntegrityMaxReportedIssuesInput = document.getElementById("settingsFileIntegrityMaxReportedIssues");
-            const settingsHardwareWatchdogIntervalSecondsInput = document.getElementById("settingsHardwareWatchdogIntervalSeconds");
-            const settingsHardwareWatchdogMissedHeartbeatThresholdInput = document.getElementById("settingsHardwareWatchdogMissedHeartbeatThreshold");
-            const settingsChangedByInput = document.getElementById("settingsChangedBy");
-            const loadFileIntegrityStatusButton = document.getElementById("loadFileIntegrityStatus");
-            const fileIntegrityStatusOutput = document.getElementById("fileIntegrityStatusResult");
             const recoverButton = document.getElementById("recoverSystem");
             const recoverOutput = document.getElementById("recoverResult");
             const recoverAdminKeyInput = document.getElementById("recoverAdminKey");
@@ -456,115 +176,18 @@
                 }
             }
 
-            recoverIdempotencyKeyInput.value = generateUuid();
-            rebuildBaselineIdempotencyKeyInput.value = generateUuid();
+            async function loadProtectionModeAsync() {
+                if (!ensureAuth(protectionModeOutput)) return;
 
-            async function loadStatusAsync() {
-                if (!ensureAuth(statusOutput)) return;
-
-                statusOutput.textContent = "加载中...";
+                protectionModeOutput.textContent = "加载中...";
                 try {
-                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/status", {
-                        headers: {
-                            "Accept": "application/json"
-                        }
-                    });
-                    const text = await response.text();
-                    try {
-                        const json = JSON.parse(text);
-                        // 移除硬件画像数量字段后再显示
-                        delete json.hardwareProfileCount;
-                        statusOutput.textContent = JSON.stringify(json, null, 2);
-                    } catch {
-                        statusOutput.textContent = text;
-                    }
-                } catch (error) {
-                    statusOutput.textContent = error instanceof Error ? error.message : String(error);
-                }
-            }
-
-            async function loadWatchdogStatusAsync() {
-                if (!ensureAuth(watchdogStatusOutput)) return;
-
-                watchdogStatusOutput.textContent = "加载中...";
-                try {
-                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/watchdog/status", {
+                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/protection-mode", {
                         headers: { "Accept": "application/json" }
                     });
                     const text = await response.text();
-                    renderJson(text, watchdogStatusOutput);
+                    renderJson(text, protectionModeOutput);
                 } catch (error) {
-                    watchdogStatusOutput.textContent = error instanceof Error ? error.message : String(error);
-                }
-            }
-
-            async function loadServerStatusAsync() {
-                if (!ensureAuth(serverStatusOutput)) return;
-
-                serverStatusOutput.textContent = "加载中...";
-                try {
-                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/hardware/status", {
-                        headers: { "Accept": "application/json" }
-                    });
-                    const text = await response.text();
-                    renderJson(text, serverStatusOutput);
-                } catch (error) {
-                    serverStatusOutput.textContent = error instanceof Error ? error.message : String(error);
-                }
-            }
-
-            async function loadHardwareFingerprintAsync() {
-                if (!ensureAuth(fingerprintOutput)) return;
-
-                fingerprintOutput.textContent = "加载中...";
-                try {
-                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/hardware/fingerprint", {
-                        headers: { "Accept": "application/json" }
-                    });
-                    const text = await response.text();
-                    renderJson(text, fingerprintOutput);
-                } catch (error) {
-                    fingerprintOutput.textContent = error instanceof Error ? error.message : String(error);
-                }
-            }
-
-            async function loadHardwareBaselineAsync() {
-                if (!ensureAuth(hardwareBaselineOutput)) return;
-
-                hardwareBaselineOutput.textContent = "加载中...";
-                try {
-                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/hardware/baseline", {
-                        headers: { "Accept": "application/json" }
-                    });
-                    const text = await response.text();
-                    renderJson(text, hardwareBaselineOutput);
-                } catch (error) {
-                    hardwareBaselineOutput.textContent = error instanceof Error ? error.message : String(error);
-                }
-            }
-
-            async function rebuildHardwareBaselineAsync() {
-                if (!ensureAuth(rebuildHardwareBaselineOutput)) return;
-
-                rebuildHardwareBaselineOutput.textContent = "提交中...";
-                try {
-                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/hardware/baseline/rebuild", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            "Accept": "application/json"
-                        },
-                        body: JSON.stringify({
-                            reason: rebuildBaselineReasonInput.value.trim() || "manual baseline rebuild",
-                            changedBy: rebuildBaselineChangedByInput.value.trim() || null,
-                            idempotencyKey: rebuildBaselineIdempotencyKeyInput.value.trim()
-                        })
-                    });
-                    const text = await response.text();
-                    renderJson(text, rebuildHardwareBaselineOutput);
-                    rebuildBaselineIdempotencyKeyInput.value = generateUuid();
-                } catch (error) {
-                    rebuildHardwareBaselineOutput.textContent = error instanceof Error ? error.message : String(error);
+                    protectionModeOutput.textContent = error instanceof Error ? error.message : String(error);
                 }
             }
 
@@ -574,133 +197,12 @@
                 protectionHistoryOutput.textContent = "加载中...";
                 try {
                     const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/protection-history?limit=20", {
-                        headers: {
-                            "Accept": "application/json"
-                        }
+                        headers: { "Accept": "application/json" }
                     });
                     const text = await response.text();
-                    try {
-                        const json = JSON.parse(text);
-                        protectionHistoryOutput.textContent = JSON.stringify(json, null, 2);
-                    } catch {
-                        protectionHistoryOutput.textContent = text;
-                    }
+                    renderJson(text, protectionHistoryOutput);
                 } catch (error) {
                     protectionHistoryOutput.textContent = error instanceof Error ? error.message : String(error);
-                }
-            }
-
-            function applyHardwareProtectionSettings(payload) {
-                const data = payload?.data ?? payload;
-                settingsHardwareGuardEnabledInput.checked = !!data.hardwareGuardEnabled;
-                settingsHardwareValidationEnabledInput.checked = !!data.hardwareValidationEnabled;
-                settingsRuntimeFileIntegrityCheckEnabledInput.checked = !!data.runtimeFileIntegrityCheckEnabled;
-                settingsFailClosedOnCheckErrorInput.checked = !!data.failClosedOnCheckError;
-                settingsAutoInitializeHardwareBaselineInput.checked = !!data.autoInitializeHardwareBaseline;
-                settingsFileIntegrityEnabledInput.checked = !!data.fileIntegrityEnabled;
-                settingsFailStartupOnIntegrityViolationInput.checked = !!data.failStartupOnIntegrityViolation;
-                settingsHardwareWatchdogEnabledInput.checked = !!data.hardwareWatchdogEnabled;
-                settingsHardwareBaselineFilePathInput.value = data.hardwareBaselineFilePath || "";
-                settingsFileIntegrityBaselineFilePathInput.value = data.fileIntegrityBaselineFilePath || "";
-                settingsFileIntegrityMaxReportedIssuesInput.value = data.fileIntegrityMaxReportedIssues ?? 10;
-                settingsHardwareWatchdogIntervalSecondsInput.value = data.hardwareWatchdogIntervalSeconds ?? 60;
-                settingsHardwareWatchdogMissedHeartbeatThresholdInput.value = data.hardwareWatchdogMissedHeartbeatThreshold ?? 2;
-            }
-
-            async function loadHardwareProtectionSettingsAsync() {
-                if (!ensureAuth(hardwareProtectionSettingsOutput)) return;
-
-                hardwareProtectionSettingsOutput.textContent = "加载中...";
-                try {
-                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/hardware-protection-settings", {
-                        headers: { "Accept": "application/json" }
-                    });
-                    const text = await response.text();
-                    renderJson(text, hardwareProtectionSettingsOutput);
-                    try {
-                        applyHardwareProtectionSettings(JSON.parse(text));
-                    } catch {
-                    }
-                } catch (error) {
-                    hardwareProtectionSettingsOutput.textContent = error instanceof Error ? error.message : String(error);
-                }
-            }
-
-            async function saveHardwareProtectionSettingsAsync() {
-                if (!ensureAuth(hardwareProtectionSettingsOutput)) return;
-
-                hardwareProtectionSettingsOutput.textContent = "提交中...";
-                const payload = {
-                    hardwareGuardEnabled: settingsHardwareGuardEnabledInput.checked,
-                    hardwareValidationEnabled: settingsHardwareValidationEnabledInput.checked,
-                    runtimeFileIntegrityCheckEnabled: settingsRuntimeFileIntegrityCheckEnabledInput.checked,
-                    failClosedOnCheckError: settingsFailClosedOnCheckErrorInput.checked,
-                    hardwareBaselineFilePath: settingsHardwareBaselineFilePathInput.value.trim(),
-                    autoInitializeHardwareBaseline: settingsAutoInitializeHardwareBaselineInput.checked,
-                    fileIntegrityEnabled: settingsFileIntegrityEnabledInput.checked,
-                    failStartupOnIntegrityViolation: settingsFailStartupOnIntegrityViolationInput.checked,
-                    fileIntegrityBaselineFilePath: settingsFileIntegrityBaselineFilePathInput.value.trim(),
-                    fileIntegrityMaxReportedIssues: Number(settingsFileIntegrityMaxReportedIssuesInput.value || 10),
-                    hardwareWatchdogEnabled: settingsHardwareWatchdogEnabledInput.checked,
-                    hardwareWatchdogIntervalSeconds: Number(settingsHardwareWatchdogIntervalSecondsInput.value || 60),
-                    hardwareWatchdogMissedHeartbeatThreshold: Number(settingsHardwareWatchdogMissedHeartbeatThresholdInput.value || 2),
-                    changedBy: settingsChangedByInput.value.trim() || null
-                };
-
-                try {
-                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/hardware-protection-settings", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            "Accept": "application/json"
-                        },
-                        body: JSON.stringify(payload)
-                    });
-                    const text = await response.text();
-                    renderJson(text, hardwareProtectionSettingsOutput);
-                    try {
-                        applyHardwareProtectionSettings(JSON.parse(text));
-                    } catch {
-                    }
-                } catch (error) {
-                    hardwareProtectionSettingsOutput.textContent = error instanceof Error ? error.message : String(error);
-                }
-            }
-
-            async function loadFileIntegrityStatusAsync() {
-                if (!ensureAuth(fileIntegrityStatusOutput)) return;
-
-                fileIntegrityStatusOutput.textContent = "巡检中...";
-                try {
-                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/file-integrity/status", {
-                        headers: { "Accept": "application/json" }
-                    });
-                    const text = await response.text();
-                    renderJson(text, fileIntegrityStatusOutput);
-                } catch (error) {
-                    fileIntegrityStatusOutput.textContent = error instanceof Error ? error.message : String(error);
-                }
-            }
-
-            async function loadProtectionModeAsync() {
-                if (!ensureAuth(protectionModeOutput)) return;
-
-                protectionModeOutput.textContent = "加载中...";
-                try {
-                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/protection-mode", {
-                        headers: {
-                            "Accept": "application/json"
-                        }
-                    });
-                    const text = await response.text();
-                    try {
-                        const json = JSON.parse(text);
-                        protectionModeOutput.textContent = JSON.stringify(json, null, 2);
-                    } catch {
-                        protectionModeOutput.textContent = text;
-                    }
-                } catch (error) {
-                    protectionModeOutput.textContent = error instanceof Error ? error.message : String(error);
                 }
             }
 
@@ -729,12 +231,7 @@
                         body: JSON.stringify(payload)
                     });
                     const text = await response.text();
-                    try {
-                        const json = JSON.parse(text);
-                        protectionModeActionOutput.textContent = JSON.stringify(json, null, 2);
-                    } catch {
-                        protectionModeActionOutput.textContent = text;
-                    }
+                    renderJson(text, protectionModeActionOutput);
                 } catch (error) {
                     protectionModeActionOutput.textContent = error instanceof Error ? error.message : String(error);
                 }
@@ -778,42 +275,6 @@
                 }
             }
 
-            loadStatusButton.addEventListener("click", () => {
-                loadStatusAsync().catch(error => {
-                    statusOutput.textContent = error instanceof Error ? error.message : String(error);
-                });
-            });
-
-            loadWatchdogStatusButton.addEventListener("click", () => {
-                loadWatchdogStatusAsync().catch(error => {
-                    watchdogStatusOutput.textContent = error instanceof Error ? error.message : String(error);
-                });
-            });
-
-            loadServerStatusButton.addEventListener("click", () => {
-                loadServerStatusAsync().catch(error => {
-                    serverStatusOutput.textContent = error instanceof Error ? error.message : String(error);
-                });
-            });
-
-            loadFingerprintButton.addEventListener("click", () => {
-                loadHardwareFingerprintAsync().catch(error => {
-                    fingerprintOutput.textContent = error instanceof Error ? error.message : String(error);
-                });
-            });
-
-            loadHardwareBaselineButton.addEventListener("click", () => {
-                loadHardwareBaselineAsync().catch(error => {
-                    hardwareBaselineOutput.textContent = error instanceof Error ? error.message : String(error);
-                });
-            });
-
-            rebuildHardwareBaselineButton.addEventListener("click", () => {
-                rebuildHardwareBaselineAsync().catch(error => {
-                    rebuildHardwareBaselineOutput.textContent = error instanceof Error ? error.message : String(error);
-                });
-            });
-
             loadProtectionModeButton.addEventListener("click", () => {
                 loadProtectionModeAsync().catch(error => {
                     protectionModeOutput.textContent = error instanceof Error ? error.message : String(error);
@@ -832,33 +293,13 @@
                 });
             });
 
-            loadHardwareProtectionSettingsButton.addEventListener("click", () => {
-                loadHardwareProtectionSettingsAsync().catch(error => {
-                    hardwareProtectionSettingsOutput.textContent = error instanceof Error ? error.message : String(error);
-                });
-            });
-
-            saveHardwareProtectionSettingsButton.addEventListener("click", () => {
-                saveHardwareProtectionSettingsAsync().catch(error => {
-                    hardwareProtectionSettingsOutput.textContent = error instanceof Error ? error.message : String(error);
-                });
-            });
-
-            loadFileIntegrityStatusButton.addEventListener("click", () => {
-                loadFileIntegrityStatusAsync().catch(error => {
-                    fileIntegrityStatusOutput.textContent = error instanceof Error ? error.message : String(error);
-                });
-            });
-
             recoverButton.addEventListener("click", () => {
                 recoverAsync().catch(error => {
                     recoverOutput.textContent = error instanceof Error ? error.message : String(error);
                 });
             });
 
-            loadWatchdogStatusAsync().catch(error => {
-                watchdogStatusOutput.textContent = error instanceof Error ? error.message : String(error);
-            });
+            recoverIdempotencyKeyInput.value = generateUuid();
         })();
     </script>
 }

@@ -33,7 +33,6 @@ public class CommandRequestTests
         command.MaxRequests.Should().Be(20);
         command.WindowSeconds.Should().Be(60);
         command.ExpirationSeconds.Should().Be(300);
-        command.RequireHardwareValidation.Should().BeTrue();
     }
 
     [Test]
@@ -55,7 +54,6 @@ public class CommandRequestTests
         command.MaxRequests.Should().Be(10);
         command.WindowSeconds.Should().Be(60);
         command.ExpirationSeconds.Should().Be(300);
-        command.RequireHardwareValidation.Should().BeFalse();
     }
 
     [Test]
@@ -89,7 +87,6 @@ public class CommandRequestTests
 
         command.LicenseKey.Should().Be("LIC-200");
         command.RequireAuthentication.Should().BeTrue();
-        command.RequireHardwareValidation.Should().BeTrue();
         command.RequiredRoles.Should().Contain(new[] { "Admin", "LicenseManager" });
         command.RateLimitKey.Should().Be("change-license-status:LIC-200");
         command.MaxRequests.Should().Be(20);

@@ -48,7 +48,6 @@ public class InfrastructureServiceCollectionExtensionsTests
 
         provider.GetService<IAdminKeyService>().Should().NotBeNull();
         provider.GetService<IFeatureFlagService>().Should().NotBeNull();
-        provider.GetService<IFileIntegrityChecker>().Should().NotBeNull();
         provider.GetService<ICacheService>().Should().NotBeNull();
         provider.GetService<IAuditOutboxMessagePublisher>().Should().NotBeNull();
     }

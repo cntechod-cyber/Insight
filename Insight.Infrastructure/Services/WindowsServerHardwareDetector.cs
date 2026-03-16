@@ -33,11 +33,6 @@ public class WindowsServerHardwareDetector : IServerHardwareDetector
     private readonly HardwareIntegrityOptions _options;
 
     /// <summary>
-    /// 硬件保护设置存储接口。
-    /// </summary>
-    private readonly IHardwareProtectionSettingsStore? _settingsStore;
-
-    /// <summary>
     /// 初始化 Windows 服务器硬件检测器。
     /// </summary>
     /// <param name="logger">日志记录器</param>
@@ -46,13 +41,11 @@ public class WindowsServerHardwareDetector : IServerHardwareDetector
     public WindowsServerHardwareDetector(
         ILogger<WindowsServerHardwareDetector> logger,
         IServerHardwareBaselineStore? baselineStore = null,
-        IOptions<HardwareIntegrityOptions>? options = null,
-        IHardwareProtectionSettingsStore? settingsStore = null)
+        IOptions<HardwareIntegrityOptions>? options = null)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _baselineStore = baselineStore;
         _options = options?.Value ?? new HardwareIntegrityOptions();
-        _settingsStore = settingsStore;
     }
 
     /// <summary>
@@ -133,7 +126,7 @@ public class WindowsServerHardwareDetector : IServerHardwareDetector
     /// <returns>是否自动初始化。</returns>
     private bool ShouldAutoInitializeBaseline()
     {
-        return _settingsStore?.GetCurrent().AutoInitializeHardwareBaseline ?? _options.AutoInitializeBaseline;
+        return _options.AutoInitializeBaseline;
     }
 
     /// <summary>

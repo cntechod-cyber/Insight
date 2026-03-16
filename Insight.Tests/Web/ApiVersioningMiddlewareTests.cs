@@ -1,4 +1,4 @@
-// @file api-versioning-middleware-tests.cs
+﻿// @file api-versioning-middleware-tests.cs
 // @description API 版本治理中间件单元测试。
 
 using FluentAssertions;
@@ -55,7 +55,7 @@ public class ApiVersioningMiddlewareTests
         };
         ApiVersioningMiddleware middleware = CreateMiddleware(next);
         DefaultHttpContext context = new();
-        context.Request.Path = "/api/licenses";
+        context.Request.Path = "/api/system";
 
         await middleware.InvokeAsync(context);
 
@@ -74,7 +74,7 @@ public class ApiVersioningMiddlewareTests
         RequestDelegate next = _ => Task.CompletedTask;
         ApiVersioningMiddleware middleware = CreateMiddleware(next);
         DefaultHttpContext context = new();
-        context.Request.Path = "/api/licenses";
+        context.Request.Path = "/api/system";
         context.Request.Headers["X-API-Version"] = "2.0";
         MemoryStream stream = new();
         context.Response.Body = stream;
@@ -97,7 +97,7 @@ public class ApiVersioningMiddlewareTests
         RequestDelegate next = _ => Task.CompletedTask;
         ApiVersioningMiddleware middleware = CreateMiddleware(next);
         DefaultHttpContext context = new();
-        context.Request.Path = "/api/v1/licenses";
+        context.Request.Path = "/api/v1/system";
         context.Request.QueryString = new QueryString("?api-version=2.0");
         MemoryStream stream = new();
         context.Response.Body = stream;
@@ -134,7 +134,7 @@ public class ApiVersioningMiddlewareTests
         };
         ApiVersioningMiddleware middleware = CreateMiddleware(next, options);
         DefaultHttpContext context = new();
-        context.Request.Path = "/api/licenses";
+        context.Request.Path = "/api/system";
         context.Request.Headers["X-API-Version"] = "1.0";
 
         await middleware.InvokeAsync(context);
@@ -151,7 +151,7 @@ public class ApiVersioningMiddlewareTests
         RequestDelegate next = _ => Task.CompletedTask;
         ApiVersioningMiddleware middleware = CreateMiddleware(next);
         DefaultHttpContext context = new();
-        context.Request.Path = "/api/licenses";
+        context.Request.Path = "/api/system";
         context.Request.QueryString = new QueryString("?api-version=1.0");
         context.Request.Headers["X-API-Version"] = "2.0";
         MemoryStream stream = new();

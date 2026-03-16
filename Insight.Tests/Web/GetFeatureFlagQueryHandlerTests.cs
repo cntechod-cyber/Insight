@@ -15,12 +15,12 @@ public class GetFeatureFlagQueryHandlerTests
     {
         var featureFlagService = new Mock<IFeatureFlagService>();
         featureFlagService
-            .Setup(x => x.IsEnabledAsync("StrictHardwareGuard", It.IsAny<CancellationToken>()))
+            .Setup(x => x.IsEnabledAsync("GeneralFeature", It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         var handler = new GetFeatureFlagQueryHandler(featureFlagService.Object);
         var query = new GetFeatureFlagQuery
         {
-            FlagName = "StrictHardwareGuard"
+            FlagName = "GeneralFeature"
         };
 
         var result = await handler.HandleAsync(query, CancellationToken.None);

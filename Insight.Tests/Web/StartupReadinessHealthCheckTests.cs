@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Insight.Application.Interfaces;
-using Insight.Application.Models.Integrity;
 using Insight.Infrastructure.Data;
 using Insight.Infrastructure.Services.Security;
 using Insight.Shared.Cache.Interfaces;
@@ -34,7 +33,7 @@ public class StartupReadinessHealthCheckTests
         var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
         {
             ApiKey = "insight-dev-api-key"
-        }), dbContext, null, serviceProvider);
+        }), dbContext, serviceProvider);
 
         var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
 
@@ -57,7 +56,7 @@ public class StartupReadinessHealthCheckTests
         var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
         {
             ApiKey = "insight-dev-api-key"
-        }), dbContext, null, serviceProvider);
+        }), dbContext, serviceProvider);
 
         var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
 
@@ -74,7 +73,7 @@ public class StartupReadinessHealthCheckTests
             .Options;
         await using var dbContext = new AppDbContext(options);
         IServiceProvider serviceProvider = CreateServiceProvider();
-        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions()), dbContext, null, serviceProvider);
+        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions()), dbContext, serviceProvider);
 
         var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
 
@@ -95,40 +94,12 @@ public class StartupReadinessHealthCheckTests
         var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
         {
             ApiKey = "insight-dev-api-key"
-        }), dbContext, null, serviceProvider);
+        }), dbContext, serviceProvider);
 
         var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
 
         result.Status.Should().Be(HealthStatus.Unhealthy);
         result.Description.Should().Contain("database is not reachable");
-    }
-
-    [Test]
-    public async Task Should_ReturnUnhealthy_When_FileIntegrityCheckFailed()
-    {
-        var configuration = CreateConfiguration("DataSource=ready", "insight-dev-api-key");
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase("startup-integrity-failed-db")
-            .Options;
-        await using var dbContext = new AppDbContext(options);
-        var checker = new Mock<IFileIntegrityChecker>();
-        checker
-            .Setup(x => x.CheckAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(FileIntegrityCheckResult.Invalid(new[]
-            {
-                new FileIntegrityIssue("Program.cs", "sha256 mismatch")
-            }));
-        IServiceProvider serviceProvider = CreateServiceProvider();
-        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
-        {
-            ApiKey = "insight-dev-api-key"
-        }), dbContext, checker.Object, serviceProvider);
-
-        var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
-
-        result.Status.Should().Be(HealthStatus.Unhealthy);
-        result.Description.Should().Contain("file integrity baseline check failed");
-        result.Description.Should().Contain("Program.cs");
     }
 
     [Test]
@@ -143,7 +114,7 @@ public class StartupReadinessHealthCheckTests
         var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
         {
             ApiKey = "insight-dev-api-key"
-        }), dbContext, null, serviceProvider);
+        }), dbContext, serviceProvider);
 
         var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
 
@@ -160,7 +131,7 @@ public class StartupReadinessHealthCheckTests
             .Options;
         await using var dbContext = new AppDbContext(options);
         IServiceProvider serviceProvider = CreateServiceProvider(registerCacheService: false);
-        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions()), dbContext, null, serviceProvider);
+        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions()), dbContext, serviceProvider);
 
         var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
 
@@ -196,7 +167,7 @@ public class StartupReadinessHealthCheckTests
         var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
         {
             ApiKey = "insight-dev-api-key"
-        }), dbContext, null, serviceProvider, apiVersioningOptions);
+        }), dbContext, serviceProvider, apiVersioningOptions);
 
         var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
 
@@ -223,7 +194,7 @@ public class StartupReadinessHealthCheckTests
         var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
         {
             ApiKey = "insight-dev-api-key"
-        }), dbContext, null, serviceProvider, apiVersioningOptions);
+        }), dbContext, serviceProvider, apiVersioningOptions);
 
         var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
 
@@ -269,7 +240,7 @@ public class StartupReadinessHealthCheckTests
         var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
         {
             ApiKey = "insight-dev-api-key"
-        }), dbContext, null, serviceProvider, apiVersioningOptions);
+        }), dbContext, serviceProvider, apiVersioningOptions);
 
         var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
 
@@ -306,39 +277,6 @@ public class StartupReadinessHealthCheckTests
     }
 
     [Test]
-    public async Task Should_ReturnUnhealthy_WithOnlyThreeIntegrityIssues_When_MoreThanThreeIssuesDetected()
-    {
-        var configuration = CreateConfiguration("DataSource=ready", "insight-dev-api-key");
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase("startup-integrity-many-issues-db")
-            .Options;
-        await using var dbContext = new AppDbContext(options);
-        var checker = new Mock<IFileIntegrityChecker>();
-        checker
-            .Setup(x => x.CheckAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(FileIntegrityCheckResult.Invalid(new[]
-            {
-                new FileIntegrityIssue("A.cs", "hash mismatch"),
-                new FileIntegrityIssue("B.cs", "hash mismatch"),
-                new FileIntegrityIssue("C.cs", "hash mismatch"),
-                new FileIntegrityIssue("D.cs", "hash mismatch")
-            }));
-        IServiceProvider serviceProvider = CreateServiceProvider();
-        var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
-        {
-            ApiKey = "insight-dev-api-key"
-        }), dbContext, checker.Object, serviceProvider);
-
-        var result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
-
-        result.Status.Should().Be(HealthStatus.Unhealthy);
-        result.Description.Should().Contain("A.cs");
-        result.Description.Should().Contain("B.cs");
-        result.Description.Should().Contain("C.cs");
-        result.Description.Should().NotContain("D.cs");
-    }
-
-    [Test]
     public async Task Should_ReturnTrue_When_DatabaseIsInMemory()
     {
         var configuration = CreateConfiguration("DataSource=ready", "insight-dev-api-key");
@@ -350,7 +288,7 @@ public class StartupReadinessHealthCheckTests
         var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
         {
             ApiKey = "insight-dev-api-key"
-        }), dbContext, null, serviceProvider);
+        }), dbContext, serviceProvider);
         var method = typeof(StartupReadinessHealthCheck).GetMethod("CanConnectDatabaseAsync", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
 
         var task = (Task<bool>)method!.Invoke(check, new object[] { CancellationToken.None })!;
@@ -371,7 +309,7 @@ public class StartupReadinessHealthCheckTests
         var check = new StartupReadinessHealthCheck(configuration, Options.Create(new HeaderAuthenticationOptions
         {
             ApiKey = "insight-dev-api-key"
-        }), dbContext, null, serviceProvider);
+        }), dbContext, serviceProvider);
         var method = typeof(StartupReadinessHealthCheck).GetMethod("CanConnectDatabaseAsync", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
 
         await dbContext.DisposeAsync();

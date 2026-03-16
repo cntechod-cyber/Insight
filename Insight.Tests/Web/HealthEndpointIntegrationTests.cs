@@ -59,7 +59,6 @@ public class HealthEndpointIntegrationTests
                     Dictionary<string, string?> values = new()
                     {
                         ["Authentication:ApiKey"] = "integration-test-api-key",
-                        ["FileIntegrityBaseline:Enabled"] = "false",
                         ["Startup:ApplyMigrationsOnStartup"] = "false",
                         ["Startup:FailOnPendingMigrations"] = "false"
                     };

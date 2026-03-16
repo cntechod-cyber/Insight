@@ -32,27 +32,19 @@ public sealed class CrossPlatformServerHardwareDetector : IServerHardwareDetecto
     private readonly HardwareIntegrityOptions _options;
 
     /// <summary>
-    /// 硬件保护设置存储接口。
-    /// </summary>
-    private readonly IHardwareProtectionSettingsStore? _settingsStore;
-
-    /// <summary>
     /// 初始化跨平台服务器硬件检测器。
     /// </summary>
     /// <param name="logger">日志记录器。</param>
     /// <param name="baselineStore">服务器硬件基线存储。</param>
     /// <param name="options">默认硬件完整性配置。</param>
-    /// <param name="settingsStore">硬件保护设置存储接口。</param>
     public CrossPlatformServerHardwareDetector(
         ILogger<CrossPlatformServerHardwareDetector> logger,
         IServerHardwareBaselineStore? baselineStore = null,
-        IOptions<HardwareIntegrityOptions>? options = null,
-        IHardwareProtectionSettingsStore? settingsStore = null)
+        IOptions<HardwareIntegrityOptions>? options = null)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _baselineStore = baselineStore;
         _options = options?.Value ?? new HardwareIntegrityOptions();
-        _settingsStore = settingsStore;
     }
 
     /// <summary>
@@ -315,6 +307,6 @@ public sealed class CrossPlatformServerHardwareDetector : IServerHardwareDetecto
     /// <returns>是否自动初始化。</returns>
     private bool ShouldAutoInitializeBaseline()
     {
-        return _settingsStore?.GetCurrent().AutoInitializeHardwareBaseline ?? _options.AutoInitializeBaseline;
+        return _options.AutoInitializeBaseline;
     }
 }

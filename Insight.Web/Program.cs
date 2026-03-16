@@ -193,11 +193,9 @@ builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(Authenticatio
 // 授权行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
 // 许可证授权能力行为
-builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(LicenseEntitlementBehavior<,>));
 // 限流行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(RateLimitBehavior<,>));
 // 硬件保护行为
-builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(HardwareGuardBehavior<,>));
 // 数据验证行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(DataValidationBehavior<,>));
 // 审计行为
@@ -219,7 +217,6 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
         scope.ServiceProvider.GetRequiredService<IConfiguration>(),
         scope.ServiceProvider.GetRequiredService<IOptions<HeaderAuthenticationOptions>>(),
         dbContext,
-        null,
         scope.ServiceProvider,
         scope.ServiceProvider.GetRequiredService<ApiVersioningOptions>());
     HealthCheckResult readinessResult = await readinessCheck.CheckHealthAsync(new HealthCheckContext());
@@ -274,21 +271,7 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
         seedSnapshot.Reason,
         seedSnapshot.DurationMs);
 
-    var fileIntegrityOptions = scope.ServiceProvider.GetRequiredService<IOptions<FileIntegrityBaselineOptions>>().Value;
-    var fileIntegrityChecker = scope.ServiceProvider.GetRequiredService<IFileIntegrityChecker>();
-    var integrityResult = await fileIntegrityChecker.CheckAsync();
-    if (!integrityResult.IsValid)
-    {
-        string details = string.Join("; ", integrityResult.Issues
-            .Take(fileIntegrityOptions.MaxReportedIssues)
-            .Select(x => $"{x.FilePath}:{x.Reason}"));
-        if (fileIntegrityOptions.FailStartupOnIntegrityViolation)
-        {
-            throw new InvalidOperationException($"file integrity check failed: {details}");
-        }
-
-        logger.LogWarning("file integrity check failed: {Details}", details);
-    }
+    
 }
 
 // 配置 HTTP 请求管道

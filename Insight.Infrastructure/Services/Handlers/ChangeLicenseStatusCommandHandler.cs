@@ -1,4 +1,4 @@
-using Insight.Application.Commands;
+﻿using Insight.Application.Commands;
 using Insight.Application.Interfaces;
 using Insight.Application.Models;
 using Insight.Application.Validation;
@@ -17,7 +17,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Insight.Infrastructure.Services.Handlers;
 
 /// <summary>
-/// 改变许可证状态命令处理器。
+/// 变更许可证状态命令处理器。
 /// </summary>
 public class ChangeLicenseStatusCommandHandler : ICommandHandler<ChangeLicenseStatusCommand, ChangeLicenseStatusResult>
 {
@@ -37,18 +37,23 @@ public class ChangeLicenseStatusCommandHandler : ICommandHandler<ChangeLicenseSt
     private readonly ILicenseQueryCache? _licenseQueryCache;
 
     /// <summary>
-    /// 时间提供者。
+    /// 时间提供器。
     /// </summary>
     private readonly ITimeProvider _timeProvider;
+
+    /// <summary>
+    /// 服务器硬件检测器。
+    /// </summary>
     private readonly IServerHardwareDetector? _hardwareDetector;
 
     /// <summary>
-    /// 初始化改变许可证状态命令处理器。
+    /// 初始化变更许可证状态命令处理器。
     /// </summary>
-    /// <param name="dbContext">数据库上下文</param>
-    /// <param name="unitOfWork">工作单元</param>
-    /// <param name="licenseQueryCache">查询缓存服务（可选）</param>
-    /// <param name="timeProvider">时间提供者（可选）</param>
+    /// <param name="dbContext">数据库上下文。</param>
+    /// <param name="unitOfWork">工作单元。</param>
+    /// <param name="licenseQueryCache">查询缓存服务（可选）。</param>
+    /// <param name="hardwareDetector">服务器硬件检测器（可选）。</param>
+    /// <param name="timeProvider">时间提供器（可选）。</param>
     public ChangeLicenseStatusCommandHandler(
         AppDbContext dbContext,
         IUnitOfWork unitOfWork,
@@ -65,11 +70,11 @@ public class ChangeLicenseStatusCommandHandler : ICommandHandler<ChangeLicenseSt
     }
 
     /// <summary>
-    /// 异步处理改变许可证状态命令。
+    /// 异步处理变更许可证状态命令。
     /// </summary>
-    /// <param name="command">改变状态命令</param>
-    /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>操作结果</returns>
+    /// <param name="command">变更状态命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>操作结果。</returns>
     public async Task<IResult<ChangeLicenseStatusResult>> HandleAsync(
         ChangeLicenseStatusCommand command,
         CancellationToken cancellationToken = default)
@@ -93,33 +98,30 @@ public class ChangeLicenseStatusCommandHandler : ICommandHandler<ChangeLicenseSt
             return Result<ChangeLicenseStatusResult>.Fail("许可证不存在。", "LICENSE_NOT_FOUND");
         }
 
-        if (command.RequireHardwareValidation)
+        if (_hardwareDetector == null)
         {
-            if (_hardwareDetector == null)
-            {
-                return Result<ChangeLicenseStatusResult>.Fail("服务器硬件检测器不可用。", "SERVER_HARDWARE_DETECTOR_UNAVAILABLE");
-            }
+            return Result<ChangeLicenseStatusResult>.Fail("服务器硬件检测器不可用。", "SERVER_HARDWARE_DETECTOR_UNAVAILABLE");
+        }
 
-            ServerHardwareSnapshot hardwareSnapshot = await _hardwareDetector.CaptureHardwareStateAsync(cancellationToken);
-            string? serverFingerprint = hardwareSnapshot.Fingerprint;
-            if (string.IsNullOrWhiteSpace(serverFingerprint))
-            {
-                return Result<ChangeLicenseStatusResult>.Fail("服务器硬件指纹不能为空。", "SERVER_HARDWARE_FINGERPRINT_REQUIRED");
-            }
+        ServerHardwareSnapshot hardwareSnapshot = await _hardwareDetector.CaptureHardwareStateAsync(cancellationToken);
+        string? serverFingerprint = hardwareSnapshot.Fingerprint;
+        if (string.IsNullOrWhiteSpace(serverFingerprint))
+        {
+            return Result<ChangeLicenseStatusResult>.Fail("服务器硬件指纹不能为空。", "SERVER_HARDWARE_FINGERPRINT_REQUIRED");
+        }
 
-            serverFingerprint = serverFingerprint.Trim();
-            if (!InputFormatValidator.IsValidHardwareFingerprint(serverFingerprint))
-            {
-                return Result<ChangeLicenseStatusResult>.Fail("服务器硬件指纹格式无效。", "SERVER_HARDWARE_FINGERPRINT_INVALID");
-            }
+        serverFingerprint = serverFingerprint.Trim();
+        if (!InputFormatValidator.IsValidHardwareFingerprint(serverFingerprint))
+        {
+            return Result<ChangeLicenseStatusResult>.Fail("服务器硬件指纹格式无效。", "SERVER_HARDWARE_FINGERPRINT_INVALID");
+        }
 
-            if (!string.IsNullOrWhiteSpace(license.ServerHardwareFingerprint) &&
-                !string.Equals(license.ServerHardwareFingerprint, serverFingerprint, StringComparison.Ordinal))
-            {
-                return Result<ChangeLicenseStatusResult>.Fail(
-                    "当前服务器硬件与许可证绑定的硬件不一致。",
-                    "SERVER_HARDWARE_MISMATCH");
-            }
+        if (!string.IsNullOrWhiteSpace(license.ServerHardwareFingerprint) &&
+            !string.Equals(license.ServerHardwareFingerprint, serverFingerprint, StringComparison.Ordinal))
+        {
+            return Result<ChangeLicenseStatusResult>.Fail(
+                "当前服务器硬件与许可证绑定的硬件不一致。",
+                "SERVER_HARDWARE_MISMATCH");
         }
 
         // 验证操作的有效性并执行相应的状态转换
@@ -160,7 +162,7 @@ public class ChangeLicenseStatusCommandHandler : ICommandHandler<ChangeLicenseSt
         {
             Success = true,
             NewStatus = newStatus,
-            Message = $"许可证状态已从 {currentStatus} 改为 {newStatus}。原因：{command.Reason ?? "管理操作"}",
+            Message = $"许可证状态已从 {currentStatus} 改为 {newStatus}。原因：{command.Reason ?? "管理员操作"}",
             ChangedAt = utcNow
         };
 
@@ -182,7 +184,7 @@ public class ChangeLicenseStatusCommandHandler : ICommandHandler<ChangeLicenseSt
     }
 
     /// <summary>
-    /// 执行锁定操作（任何状态 → Revoked）。
+    /// 执行锁定操作（任意状态 → Revoked）。
     /// </summary>
     private static LicenseStatus PerformLock(License license, DateTime utcNow)
     {

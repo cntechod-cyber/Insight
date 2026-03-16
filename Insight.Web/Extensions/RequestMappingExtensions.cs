@@ -1,4 +1,4 @@
-using Insight.Application.Commands;
+﻿using Insight.Application.Commands;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Application.Modules.PermissionManagement.Queries;
@@ -17,41 +17,6 @@ namespace Insight.Web.Extensions;
 public static class RequestMappingExtensions
 {
     /// <summary>
-    /// 将授权激活请求模型转换为授权激活命令。
-    /// </summary>
-    /// <param name="request">授权激活请求模型。</param>
-    /// <returns>授权激活命令。</returns>
-    public static ActivateLicenseCommand ToCommand(this ActivateLicenseRequest request)
-    {
-        return new ActivateLicenseCommand
-        {
-            LicenseKey = request.LicenseKey,
-            IdempotencyKey = request.IdempotencyKey,
-            LicenseToken = request.LicenseToken,
-            CertificatePayload = request.CertificatePayload,
-            CertificateSignature = request.CertificateSignature
-        };
-    }
-
-    /// <summary>
-    /// 将改变许可证状态请求模型转换为改变许可证状态命令。
-    /// </summary>
-    /// <param name="request">改变许可证状态请求模型。</param>
-    /// <param name="licenseKey">许可证密钥。</param>
-    /// <returns>改变许可证状态命令。</returns>
-    public static ChangeLicenseStatusCommand ToCommand(this ChangeLicenseStatusRequest request, string licenseKey)
-    {
-        return new ChangeLicenseStatusCommand
-        {
-            LicenseKey = licenseKey,
-            Operation = request.Operation,
-            RenewDays = request.RenewDays,
-            Reason = request.Reason,
-            IdempotencyKey = request.IdempotencyKey
-        };
-    }
-
-    /// <summary>
     /// 将系统恢复请求模型转换为系统恢复命令。
     /// </summary>
     /// <param name="request">系统恢复请求模型。</param>
@@ -66,6 +31,11 @@ public static class RequestMappingExtensions
         };
     }
 
+    /// <summary>
+    /// 将系统保护模式请求模型转换为保护模式命令。
+    /// </summary>
+    /// <param name="request">系统保护模式请求模型。</param>
+    /// <returns>系统保护模式命令。</returns>
     public static SetSystemProtectionModeCommand ToCommand(this SystemProtectionModeRequest request)
     {
         return new SetSystemProtectionModeCommand
@@ -73,60 +43,6 @@ public static class RequestMappingExtensions
             Mode = request.Mode,
             Reason = request.Reason,
             ChangedBy = request.ChangedBy
-        };
-    }
-
-    /// <summary>
-    /// 将更新硬件保护设置请求模型转换为命令。
-    /// </summary>
-    /// <param name="request">更新硬件保护设置请求模型。</param>
-    /// <returns>更新硬件保护设置命令。</returns>
-    public static UpdateHardwareProtectionSettingsCommand ToCommand(this UpdateHardwareProtectionSettingsRequest request)
-    {
-        return new UpdateHardwareProtectionSettingsCommand
-        {
-            HardwareGuardEnabled = request.HardwareGuardEnabled,
-            HardwareValidationEnabled = request.HardwareValidationEnabled,
-            RuntimeFileIntegrityCheckEnabled = request.RuntimeFileIntegrityCheckEnabled,
-            FailClosedOnCheckError = request.FailClosedOnCheckError,
-            HardwareBaselineFilePath = request.HardwareBaselineFilePath,
-            AutoInitializeHardwareBaseline = request.AutoInitializeHardwareBaseline,
-            FileIntegrityEnabled = request.FileIntegrityEnabled,
-            FailStartupOnIntegrityViolation = request.FailStartupOnIntegrityViolation,
-            FileIntegrityBaselineFilePath = request.FileIntegrityBaselineFilePath,
-            FileIntegrityMaxReportedIssues = request.FileIntegrityMaxReportedIssues,
-            HardwareWatchdogEnabled = request.HardwareWatchdogEnabled,
-            HardwareWatchdogIntervalSeconds = request.HardwareWatchdogIntervalSeconds,
-            HardwareWatchdogMissedHeartbeatThreshold = request.HardwareWatchdogMissedHeartbeatThreshold,
-            ChangedBy = request.ChangedBy
-        };
-    }
-
-    /// <summary>
-    /// 将重建服务器硬件基线请求模型转换为命令。
-    /// </summary>
-    /// <param name="request">重建服务器硬件基线请求模型。</param>
-    /// <returns>重建服务器硬件基线命令。</returns>
-    public static RebuildServerHardwareBaselineCommand ToCommand(this RebuildServerHardwareBaselineRequest request)
-    {
-        return new RebuildServerHardwareBaselineCommand
-        {
-            Reason = request.Reason,
-            ChangedBy = request.ChangedBy,
-            IdempotencyKey = request.IdempotencyKey
-        };
-    }
-
-    /// <summary>
-    /// 将授权密钥转换为授权查询模型。
-    /// </summary>
-    /// <param name="licenseKey">授权密钥。</param>
-    /// <returns>授权查询模型。</returns>
-    public static GetLicenseQuery ToGetLicenseQuery(this string licenseKey)
-    {
-        return new GetLicenseQuery
-        {
-            LicenseKey = licenseKey
         };
     }
 
@@ -401,7 +317,7 @@ public static class RequestMappingExtensions
     }
 
     /// <summary>
-    /// 将角色与分页参数转换为角色用户查询模型。
+    /// 将角色名与分页参数转换为角色用户查询模型。
     /// </summary>
     /// <param name="roleName">角色名称。</param>
     /// <param name="page">页码，从 1 开始。</param>
@@ -416,23 +332,6 @@ public static class RequestMappingExtensions
             PageSize = pageSize
         };
     }
-
-    private static PermissionGrantMode ParseGrantMode(string? mode)
-    {
-        if (string.IsNullOrWhiteSpace(mode))
-        {
-            return PermissionGrantMode.Replace;
-        }
-
-        return mode.Trim().ToLowerInvariant() switch
-        {
-            "replace" => PermissionGrantMode.Replace,
-            "add" => PermissionGrantMode.Add,
-            "remove" => PermissionGrantMode.Remove,
-            _ => (PermissionGrantMode)0
-        };
-    }
-
 
     /// <summary>
     /// 将创建角色请求模型转换为创建角色命令。
@@ -479,6 +378,22 @@ public static class RequestMappingExtensions
             SourceRoleName = roleName,
             NewRoleName = request.NewRoleName,
             Description = request.Description
+        };
+    }
+
+    private static PermissionGrantMode ParseGrantMode(string? mode)
+    {
+        if (string.IsNullOrWhiteSpace(mode))
+        {
+            return PermissionGrantMode.Replace;
+        }
+
+        return mode.Trim().ToLowerInvariant() switch
+        {
+            "replace" => PermissionGrantMode.Replace,
+            "add" => PermissionGrantMode.Add,
+            "remove" => PermissionGrantMode.Remove,
+            _ => (PermissionGrantMode)0
         };
     }
 }

@@ -1,4 +1,4 @@
-using Insight.Application.Interfaces;
+﻿using Insight.Application.Interfaces;
 
 namespace Insight.Application.Commands;
 
@@ -6,7 +6,7 @@ namespace Insight.Application.Commands;
 /// 系统恢复命令。
 /// 服务器硬件指纹验证由服务端通过 IServerHardwareDetector 检测获取，无需客户端提交。
 /// </summary>
-public sealed class RecoverSystemCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRateLimitedRequest, IIdempotentRequest, IHardwareGuardedRequest
+public sealed class RecoverSystemCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRateLimitedRequest, IIdempotentRequest
 {
     /// <summary>
     /// 管理员密钥。
@@ -52,10 +52,4 @@ public sealed class RecoverSystemCommand : BaseCommand, IAuthenticatedRequest, I
     /// 幂等缓存时长（秒）。
     /// </summary>
     public int ExpirationSeconds => 300;
-
-    /// <summary>
-    /// 是否要求硬件校验。
-    /// 系统恢复操作属于保护修复流程，不能再被前置硬件校验阻断。
-    /// </summary>
-    public bool RequireHardwareValidation => false;
 }

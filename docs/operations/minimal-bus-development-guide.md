@@ -1,10 +1,10 @@
-# 基于最小实现原则的总线开发指南
+﻿# 基于最小实现原则的总线开发指南
 
 更新时间：2026-03-13
 
 ## 1. 文档目标
 
-本指南用于说明当前项目中的命令总线、查询总线与管道行为是如何实现的，以及在新模块开发时，如何遵循“最小实现原则”逐步引入这些能力，而不是一开始就把认证、授权、限流、审计、幂等、硬件保护全部压上去。
+本指南用于说明当前项目中的命令总线、查询总线与管道行为是如何实现的，以及在新模块开发时，如何遵循“最小实现原则”逐步引入这些能力，而不是一开始就把认证、授权、限流、审计、幂等等能力全部压上去。
 
 适用范围：
 
@@ -24,7 +24,7 @@
 1. Controller 接收 HTTP 请求
 2. Controller 调用 `ICommandBus` 或 `IQueryBus`
 3. 总线解析对应 Handler
-4. 如果已注册 `IPipelineDispatcher`，则先执行管道行为链
+4. 如已注册 `IPipelineDispatcher`，则先执行管道行为链
 5. 最终进入具体 Handler 完成业务处理
 
 对应代码锚点：
@@ -57,34 +57,32 @@
 
 1. `AuthenticationBehavior`
 2. `AuthorizationBehavior`
-3. `LicenseEntitlementBehavior`
-4. `RateLimitBehavior`
-5. `HardwareGuardBehavior`
-6. `DataValidationBehavior`
-7. `AuditBehavior`
-8. `IdempotencyBehavior`
-9. `TransactionBehavior`
+3. `RateLimitBehavior`
+4. `DataValidationBehavior`
+5. `AuditBehavior`
+6. `IdempotencyBehavior`
+7. `TransactionBehavior`
 
 `PipelineDispatcher` 在执行时会对解析出的行为序列做一次反转，因此“先注册的行为是最外层行为”。
 
 也就是说，当前语义近似为：
 
-`认证 -> 授权 -> 许可证治理 -> 限流 -> 硬件保护 -> 数据校验 -> 审计 -> 幂等 -> 事务 -> Handler`
+`认证 -> 授权 -> 限流 -> 数据校验 -> 审计 -> 幂等 -> 事务 -> Handler`
 
 ## 3. 什么是最小实现原则
 
-最小实现原则不是“不做架构”，而是：
+最小实现原则不是“什么都不做”，而是：
 
 1. 先只实现能支撑业务闭环的最少链路
 2. 不在初期提前实现尚未产生价值的横切能力
 3. 保留后续接入总线和管道行为的结构位置
 4. 避免初期因为治理项过多而拖慢业务验证
 
-在当前项目里，最小实现原则建议解释为：
+在当前项目里，最小实现原则可解释为：
 
 - 可以保留 `CommandBus` / `QueryBus`，但暂时不注册或少注册管道行为
-- 可以直接实现 Handler，不必一开始就实现所有请求接口标记
-- 可以先只让业务跑通，再逐步补认证、授权、审计、幂等等横切能力
+- 可以直接实现 Handler，不必一开始就实现所有请求接口标识
+- 可以先让业务跑通，再逐步补齐认证、授权、审计、幂等、限流等横切能力
 
 ## 4. 初期是否可以一个行为都不实现
 
@@ -105,7 +103,7 @@ Controller 直接调用应用服务或处理器。
 
 缺点：
 
-- 后续补统一事务、审计、幂等时改造范围大
+- 后续补统一事务、审计、幂等等时改造范围大
 - Controller 更容易直接耦合基础设施和数据库
 
 适用场景：
@@ -127,7 +125,7 @@ Controller 直接调用应用服务或处理器。
 缺点：
 
 - 仍需要定义请求与 Handler 类型
-- 比“直接调服务”多一层抽象
+- 比“直接调用服务”多一层抽象
 
 适用场景：
 
@@ -144,7 +142,7 @@ Controller 直接调用应用服务或处理器。
 原因：
 
 - 参数校验通常很快就会成为刚需
-- 数据写入型命令在演进中通常需要事务边界
+- 数据写入类命令在演进中通常需要事务边界
 
 适用场景：
 
@@ -169,11 +167,9 @@ Controller 直接调用应用服务或处理器。
 
 - 认证
 - 授权
-- 许可证治理
 - 限流
 - 审计
 - 幂等
-- 硬件保护
 
 最低标准：
 
@@ -221,7 +217,7 @@ Controller 直接调用应用服务或处理器。
 - 对外 API
 - 重试概率高的命令
 - 运维敏感操作
-- 金融、审批、发证等重复提交成本高的场景
+- 金融、审计、发证等重复提交成本高的场景
 
 ### Phase 4：平台保护阶段
 
@@ -229,10 +225,9 @@ Controller 直接调用应用服务或处理器。
 
 建议新增：
 
-- `LicenseEntitlementBehavior`
-- `HardwareGuardBehavior`
+- （按需规划）
 
-这两类行为都不适合在模块最初期一上来就全量接入，因为它们会显著抬高调试和联调成本。
+这类行为都不适合在模块最初期一上来就全量接入，因为它们会显著抬高调试和联调成本。
 
 ## 6. 对当前项目的具体优化建议
 
@@ -269,8 +264,6 @@ Controller 直接调用应用服务或处理器。
 - `Pipeline:EnableAudit`
 - `Pipeline:EnableIdempotency`
 - `Pipeline:EnableRateLimit`
-- `Pipeline:EnableLicenseEntitlement`
-- `Pipeline:EnableHardwareGuard`
 
 ### 6.3 建议区分“开发初期默认行为组”与“生产默认行为组”
 
@@ -283,9 +276,7 @@ Controller 直接调用应用服务或处理器。
 
 - Authentication
 - Authorization
-- LicenseEntitlement
 - RateLimit
-- HardwareGuard
 - Validation
 - Audit
 - Idempotency
@@ -298,16 +289,14 @@ Controller 直接调用应用服务或处理器。
 1. Controller 不直接写核心业务流程。
 2. 即使先不接完整管道，也建议通过 Command / Query 进入 Handler。
 3. 不允许为“先跑通”而直接在 Controller 中读写多个表并堆砌条件分支。
-4. 不允许在 Page 或 Controller 里直接复制权限、限流、审计逻辑。
+4. 不允许在 Page 或 Controller 内直接复制权限、限流、审计逻辑。
 
 ### 7.2 初期可以暂缓的能力
 
 以下能力在没有真实业务压力前可以暂不实现：
 
 - 幂等
-- 审计出箱
-- 许可证授权能力拦截
-- 硬件保护
+- 审计落库
 - 全局限流
 - 复杂角色权限模型
 
@@ -345,7 +334,7 @@ Controller 直接调用应用服务或处理器。
 1. 为了省事，绕开总线直接在 Controller 中操作数据库。
 2. 一开始就把所有行为都强制接到新模块上，导致联调成本过高。
 3. 完全不预留总线入口，等后期再整体回炉重构。
-4. 把认证、授权、审计、幂等等逻辑散落在多个 Handler 内部手写。
+4. 把认证、授权、审计、幂等、限流等逻辑散落在多个 Handler 内部手写。
 
 ## 10. 最终建议
 
@@ -357,6 +346,5 @@ Controller 直接调用应用服务或处理器。
 2. 管道行为不应在所有阶段一次性全开，应从最小实现原则出发逐步接入。
 3. 新模块的推荐起步策略是：只保留 Command / Query + Handler，并只启用 Validation 与 Transaction。
 4. 当模块进入正式运行期，再逐步补 Authentication、Authorization、Audit、Idempotency、RateLimit。
-5. LicenseEntitlement 与 HardwareGuard 属于平台治理能力，应在模块稳定后再接入，而不是在初始开发阶段强制上齐。
 
 如果后续要继续优化当前项目，下一步建议是把 `Insight.Web/Program.cs` 中的行为注册改造成“按配置启用”的注册方式，让最小实现原则可以从文档约束落地为可执行的启动配置。

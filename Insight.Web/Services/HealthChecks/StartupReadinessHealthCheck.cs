@@ -1,5 +1,4 @@
 using Insight.Application.Interfaces;
-using Insight.Application.Models.Integrity;
 using Insight.Infrastructure.Data;
 using Insight.Shared.Cache.Interfaces;
 using Insight.Web.Services.Options;
@@ -32,11 +31,6 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
     /// </summary>
     private readonly AppDbContext _dbContext;
     /// <summary>
-    /// 文件完整性检查器，用于校验关键文件未被篡改。
-    /// </summary>
-    private readonly IFileIntegrityChecker? _fileIntegrityChecker;
-
-    /// <summary>
     /// 服务提供器，用于检查关键依赖是否注册。
     /// </summary>
     private readonly IServiceProvider? _serviceProvider;
@@ -57,15 +51,13 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
     /// <param name="configuration">配置提供器</param>
     /// <param name="authenticationOptions">认证配置选项</param>
     /// <param name="dbContext">数据库上下文</param>
-    /// <param name="fileIntegrityChecker">文件完整性检查器</param>
     /// <param name="serviceProvider">服务提供器</param>
-    public StartupReadinessHealthCheck(IConfiguration configuration, IOptions<HeaderAuthenticationOptions> authenticationOptions, AppDbContext dbContext, IFileIntegrityChecker? fileIntegrityChecker = null, IServiceProvider? serviceProvider = null, ApiVersioningOptions? apiVersioningOptions = null)
+    public StartupReadinessHealthCheck(IConfiguration configuration, IOptions<HeaderAuthenticationOptions> authenticationOptions, AppDbContext dbContext, IServiceProvider? serviceProvider = null, ApiVersioningOptions? apiVersioningOptions = null)
     {
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _authenticationOptions = authenticationOptions?.Value ?? throw new ArgumentNullException(nameof(authenticationOptions));
         _apiVersioningOptions = apiVersioningOptions ?? new ApiVersioningOptions();
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
-        _fileIntegrityChecker = fileIntegrityChecker;
         _serviceProvider = serviceProvider;
     }
 
@@ -105,19 +97,6 @@ public sealed class StartupReadinessHealthCheck : IHealthCheck
             foreach (string dependencyFailure in CheckRequiredDependencies(_serviceProvider))
             {
                 failures.Add(new ReadinessFailure(CriticalSeverity, "dependency", dependencyFailure));
-            }
-        }
-
-        if (_fileIntegrityChecker != null)
-        {
-            FileIntegrityCheckResult integrityResult = await _fileIntegrityChecker.CheckAsync(cancellationToken);
-            if (!integrityResult.IsValid)
-            {
-                failures.Add(new ReadinessFailure(CriticalSeverity, "integrity", "file integrity baseline check failed"));
-                foreach (FileIntegrityIssue issue in integrityResult.Issues.Take(3))
-                {
-                    failures.Add(new ReadinessFailure(CriticalSeverity, "integrity", $"integrity issue: {issue.FilePath} ({issue.Reason})"));
-                }
             }
         }
 

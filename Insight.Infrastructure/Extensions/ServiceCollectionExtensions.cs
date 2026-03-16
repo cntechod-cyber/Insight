@@ -5,7 +5,6 @@ using Insight.Infrastructure.Options;
 using Insight.Infrastructure.Repositories;
 using Insight.Infrastructure.Services;
 using Insight.Infrastructure.Services.BackgroundJobs;
-using Insight.Infrastructure.Services.Integrity;
 using Insight.Infrastructure.Services.Messaging;
 using Insight.Infrastructure.Services.Security;
 using Insight.Infrastructure.Services.Transaction;
@@ -46,9 +45,7 @@ public static class ServiceCollectionExtensions
         FeatureFlagSettings featureFlagSettings = new();
         configuration.GetSection("FeatureFlags").Bind(featureFlagSettings);
         services.AddSingleton(featureFlagSettings);
-        services.Configure<HardwareWatchdogOptions>(configuration.GetSection(HardwareWatchdogOptions.SectionName));
         services.Configure<HardwareIntegrityOptions>(configuration.GetSection(HardwareIntegrityOptions.SectionName));
-        services.Configure<LicenseEntitlementOptions>(configuration.GetSection(LicenseEntitlementOptions.SectionName));
         services.Configure<LicenseCertificateOptions>(configuration.GetSection(LicenseCertificateOptions.SectionName));
         services.Configure<LicenseTokenProtectionOptions>(configuration.GetSection(LicenseTokenProtectionOptions.SectionName));
         services.Configure<ExternalLicenseAuthorityOptions>(configuration.GetSection(ExternalLicenseAuthorityOptions.SectionName));
@@ -61,11 +58,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IFeatureFlagService, SwitchableFeatureFlagService>();
 
         // 注册文件完整性检查配置与服务
-        services.Configure<FileIntegrityBaselineOptions>(configuration.GetSection(FileIntegrityBaselineOptions.SectionName));
-        services.AddSingleton<IFileIntegrityChecker, FileIntegrityChecker>();
         services.AddSingleton<IServerHardwareBaselineStore, FileSystemServerHardwareBaselineStore>();
-        services.AddSingleton<IHardwareProtectionSettingsStore, DbHardwareProtectionSettingsStore>();
-        services.AddSingleton<IHardwareWatchdogStatusStore, InMemoryHardwareWatchdogStatusStore>();
 
         // 注册服务器硬件检测器服务
         if (OperatingSystem.IsWindows())
@@ -115,7 +108,6 @@ public static class ServiceCollectionExtensions
 
             httpClient.Timeout = TimeSpan.FromSeconds(Math.Max(3, options.TimeoutSeconds));
         });
-        services.AddScoped<ILicenseEntitlementGuard, LicenseEntitlementGuard>();
         services.AddScoped<IRolePermissionChecker, RolePermissionChecker>();
         services.AddScoped<IUserPermissionSessionVersionStore, UserPermissionSessionVersionStore>();
         services.AddSingleton<ISystemProtectionStateStore, DbSystemProtectionStateStore>();
@@ -148,8 +140,6 @@ public static class ServiceCollectionExtensions
         services.AddScoped<AuditOutboxProcessor>();
         services.AddHostedService<AuditOutboxWorker>();
         services.AddHostedService<AuditOutboxMessageDispatchWorker>();
-        services.AddHostedService<HardwareWatchdogWorker>();
-
         return services;
     }
 }

@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Web.Extensions;
 using Insight.Web.Models;
@@ -9,27 +9,6 @@ namespace Insight.Tests.Web;
 [TestFixture]
 public class RequestMappingExtensionsTests
 {
-    [Test]
-    public void Should_MapActivateLicenseCommand_When_ActivateRequestConverted()
-    {
-        ActivateLicenseRequest request = new()
-        {
-            LicenseKey = "LIC-001",
-            LicenseToken = "token-001",
-            IdempotencyKey = "idp-001",
-            CertificatePayload = "{\"licenseKey\":\"LIC-001\"}",
-            CertificateSignature = "U0lHTg=="
-        };
-
-        var command = request.ToCommand();
-
-        command.LicenseKey.Should().Be("LIC-001");
-        command.LicenseToken.Should().Be("token-001");
-        command.IdempotencyKey.Should().Be("idp-001");
-        command.CertificatePayload.Should().Be("{\"licenseKey\":\"LIC-001\"}");
-        command.CertificateSignature.Should().Be("U0lHTg==");
-    }
-
     [Test]
     public void Should_MapRecoverSystemCommand_When_RecoverRequestConverted()
     {
@@ -48,43 +27,13 @@ public class RequestMappingExtensionsTests
     }
 
     [Test]
-    public void Should_MapGetLicenseQuery_When_LicenseKeyConverted()
-    {
-        string licenseKey = "LIC-QUERY-001";
-
-        var query = licenseKey.ToGetLicenseQuery();
-
-        query.LicenseKey.Should().Be("LIC-QUERY-001");
-    }
-
-    [Test]
-    public void Should_MapChangeLicenseStatusCommand_When_RequestConverted()
-    {
-        ChangeLicenseStatusRequest request = new()
-        {
-            Operation = Insight.Models.Enums.LicenseStatusChangeOperation.Suspend,
-            RenewDays = 10,
-            Reason = "ops",
-            IdempotencyKey = "idp-license-status-2"
-        };
-
-        var command = request.ToCommand("LIC-321");
-
-        command.LicenseKey.Should().Be("LIC-321");
-        command.Operation.Should().Be(Insight.Models.Enums.LicenseStatusChangeOperation.Suspend);
-        command.RenewDays.Should().Be(10);
-        command.Reason.Should().Be("ops");
-        command.IdempotencyKey.Should().Be("idp-license-status-2");
-    }
-
-    [Test]
     public void Should_MapGetFeatureFlagQuery_When_FlagNameConverted()
     {
-        string flagName = "StrictHardwareGuard";
+        string flagName = "GeneralFeature";
 
         var query = flagName.ToGetFeatureFlagQuery();
 
-        query.FlagName.Should().Be("StrictHardwareGuard");
+        query.FlagName.Should().Be("GeneralFeature");
     }
 
     [Test]
@@ -347,14 +296,14 @@ public class RequestMappingExtensionsTests
         CreateRoleRequest request = new()
         {
             RoleName = "auditor",
-            Description = "审计角色",
+            Description = "审核角色",
             DataScope = "All"
         };
 
         var command = request.ToCommand();
 
         command.RoleName.Should().Be("auditor");
-        command.Description.Should().Be("审计角色");
+        command.Description.Should().Be("审核角色");
         command.DataScope.Should().Be("All");
     }
 
@@ -392,3 +341,4 @@ public class RequestMappingExtensionsTests
         command.Description.Should().Be("复制角色");
     }
 }
+
