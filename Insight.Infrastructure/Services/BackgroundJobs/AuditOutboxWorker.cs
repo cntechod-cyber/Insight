@@ -52,6 +52,16 @@ public class AuditOutboxWorker : BackgroundService
     private long _processedOutboxCount;
 
     /// <summary>
+    /// 鎭㈠绾挎帶鍒剁殑鍚屾閿併€?
+    /// </summary>
+    private readonly object _recoverySyncRoot = new();
+
+    /// <summary>
+    /// 褰撳墠寤惰繜鍙栨秷婧愩€?
+    /// </summary>
+    private CancellationTokenSource? _delayCancellationSource;
+
+    /// <summary>
     /// 初始化审计 Outbox 后台工作服务实例。
     /// </summary>
     /// <param name="scopeFactory">作用域工厂。</param>
@@ -71,8 +81,8 @@ public class AuditOutboxWorker : BackgroundService
             "AuditOutboxWorker",
             ComponentRecoveryKind.RestartWorker,
             "Platform",
-            _ => Task.FromResult("audit outbox worker loop restart requested"),
-            _ => Task.FromResult(true)));
+            RecoverWorkerAsync,
+            VerifyWorkerRecoveryAsync));
     }
 
     /// <summary>
@@ -143,6 +153,92 @@ public class AuditOutboxWorker : BackgroundService
     protected virtual Task DelayAsync(CancellationToken cancellationToken)
     {
         int pollSeconds = _options.PollIntervalSeconds > 0 ? _options.PollIntervalSeconds : 2;
-        return Task.Delay(TimeSpan.FromSeconds(pollSeconds), cancellationToken);
+        return DelayCoreAsync(TimeSpan.FromSeconds(pollSeconds), cancellationToken);
+    }
+
+    /// <summary>
+    /// 鎵ц鍙鎭㈠鍞ら啋鐨勫欢杩熴€?
+    /// </summary>
+    /// <param name="delay">寤惰繜鏃堕棿銆?/param>
+    /// <param name="cancellationToken">鍙栨秷浠ょ墝銆?/param>
+    /// <returns>琛ㄧず寮傛鎿嶄綔鐨勪换鍔°€?/returns>
+    private async Task DelayCoreAsync(TimeSpan delay, CancellationToken cancellationToken)
+    {
+        CancellationTokenSource delayCancellationSource = CreateDelayCancellationSource(cancellationToken);
+        try
+        {
+            await Task.Delay(delay, delayCancellationSource.Token);
+        }
+        finally
+        {
+            ClearDelayCancellationSource(delayCancellationSource);
+        }
+    }
+
+    /// <summary>
+    /// 鍒涘缓褰撳墠寤惰繜鍙栨秷婧愩€?
+    /// </summary>
+    /// <param name="cancellationToken">鍋滄浠ょ墝銆?/param>
+    /// <returns>寤惰繜鍙栨秷婧愩€?/returns>
+    private CancellationTokenSource CreateDelayCancellationSource(CancellationToken cancellationToken)
+    {
+        CancellationTokenSource delayCancellationSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        lock (_recoverySyncRoot)
+        {
+            CancellationTokenSource? previous = _delayCancellationSource;
+            _delayCancellationSource = delayCancellationSource;
+            previous?.Dispose();
+        }
+
+        return delayCancellationSource;
+    }
+
+    /// <summary>
+    /// 娓呯悊褰撳墠寤惰繜鍙栨秷婧愩€?
+    /// </summary>
+    /// <param name="delayCancellationSource">寰呮竻鐞嗙殑鍙栨秷婧愩€?/param>
+    private void ClearDelayCancellationSource(CancellationTokenSource delayCancellationSource)
+    {
+        lock (_recoverySyncRoot)
+        {
+            if (ReferenceEquals(_delayCancellationSource, delayCancellationSource))
+            {
+                _delayCancellationSource = null;
+            }
+        }
+
+        delayCancellationSource.Dispose();
+    }
+
+    /// <summary>
+    /// 鎵ц宸ヤ綔绾挎仮澶嶏紝鍞ら啋杞骞堕獙璇佸鐞嗗櫒鍙В鏋愩€?
+    /// </summary>
+    /// <param name="cancellationToken">鍙栨秷浠ょ墝銆?/param>
+    /// <returns>鎭㈠缁撴灉鎻忚堪銆?/returns>
+    private Task<string> RecoverWorkerAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Interlocked.Exchange(ref _processedOutboxCount, 0);
+        lock (_recoverySyncRoot)
+        {
+            _delayCancellationSource?.Cancel();
+        }
+
+        using IServiceScope scope = _scopeFactory.CreateScope();
+        _ = scope.ServiceProvider.GetRequiredService<AuditOutboxProcessor>();
+        return Task.FromResult("audit outbox worker wake-up requested and processor resolved");
+    }
+
+    /// <summary>
+    /// 楠岃瘉宸ヤ綔绾挎仮澶嶅悗鐨勫彲鐢ㄦ€с€?
+    /// </summary>
+    /// <param name="cancellationToken">鍙栨秷浠ょ墝銆?/param>
+    /// <returns>鏄惁楠岃瘉鎴愬姛銆?/returns>
+    private Task<bool> VerifyWorkerRecoveryAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using IServiceScope scope = _scopeFactory.CreateScope();
+        _ = scope.ServiceProvider.GetRequiredService<AuditOutboxProcessor>();
+        return Task.FromResult(true);
     }
 }

@@ -1,5 +1,6 @@
 using Insight.Application.Core.Enums;
 using Insight.Application.Core.Interfaces;
+using Insight.Application.Core.Models;
 using Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
 using Insight.Infrastructure.Modules.AuditOutbox.Models;
 using Insight.Infrastructure.Modules.AuditOutbox.Options;
@@ -57,6 +58,11 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
     private long _publishedCount;
 
     /// <summary>
+    /// 缁勪欢鎭㈠娉ㄥ唽琛ㄣ€?
+    /// </summary>
+    private readonly IComponentRecoveryRegistry? _componentRecoveryRegistry;
+
+    /// <summary>
     /// 初始化 RabbitMQ 审计消息发布器实例。
     /// </summary>
     /// <param name="publishExecutor">RabbitMQ 发布执行器。</param>
@@ -65,7 +71,7 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
     /// <param name="telemetry">发布遥测记录器。</param>
     /// <param name="runtimeComponentHealthRegistry">运行时组件健康注册表。</param>
     /// <param name="timeProvider">时间提供器。</param>
-    public RabbitMqAuditOutboxMessagePublisher(IRabbitMqPublishExecutor publishExecutor, IOptions<AuditMessageQueueOptions> options, ILogger<RabbitMqAuditOutboxMessagePublisher> logger, IRabbitMqPublisherTelemetry telemetry, IRuntimeComponentHealthRegistry? runtimeComponentHealthRegistry = null, ITimeProvider? timeProvider = null)
+    public RabbitMqAuditOutboxMessagePublisher(IRabbitMqPublishExecutor publishExecutor, IOptions<AuditMessageQueueOptions> options, ILogger<RabbitMqAuditOutboxMessagePublisher> logger, IRabbitMqPublisherTelemetry telemetry, IRuntimeComponentHealthRegistry? runtimeComponentHealthRegistry = null, ITimeProvider? timeProvider = null, IComponentRecoveryRegistry? componentRecoveryRegistry = null)
     {
         _publishExecutor = publishExecutor ?? throw new ArgumentNullException(nameof(publishExecutor));
         _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
@@ -73,6 +79,13 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
         _telemetry = telemetry ?? throw new ArgumentNullException(nameof(telemetry));
         _runtimeComponentHealthRegistry = runtimeComponentHealthRegistry;
         _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
+        _componentRecoveryRegistry = componentRecoveryRegistry;
+        _componentRecoveryRegistry?.Register(new ComponentRecoveryRegistration(
+            ComponentName,
+            ComponentRecoveryKind.RebuildConnection,
+            "Platform",
+            RecoverPublisherAsync,
+            VerifyPublisherAsync));
     }
 
     /// <summary>
@@ -249,5 +262,30 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
             deadLetterQueue,
             _options.RabbitMqConfirmTimeoutMilliseconds,
             body);
+    }
+
+    /// <summary>
+    /// 鎵ц发布器恢复动作，主动探测 RabbitMQ 连接并重置本地进度计数。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>恢复结果描述。</returns>
+    private async Task<string> RecoverPublisherAsync(CancellationToken cancellationToken)
+    {
+        ValidateConfiguration();
+        await _publishExecutor.ProbeAsync(_options.RabbitMqConnectionString, cancellationToken);
+        Interlocked.Exchange(ref _publishedCount, 0);
+        return "rabbitmq audit publisher probe succeeded";
+    }
+
+    /// <summary>
+    /// 验证发布器恢复后仍可访问 RabbitMQ。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>是否验证成功。</returns>
+    private async Task<bool> VerifyPublisherAsync(CancellationToken cancellationToken)
+    {
+        ValidateConfiguration();
+        await _publishExecutor.ProbeAsync(_options.RabbitMqConnectionString, cancellationToken);
+        return true;
     }
 }

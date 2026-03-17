@@ -126,4 +126,59 @@ public class RuntimeHealthWorkerTests
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
+
+    /// <summary>
+    /// 测试组件恢复成功时会记录带恢复类型与验证结果的运行时事件。
+    /// </summary>
+    [Test]
+    public async Task Should_RecordRecoveryDetail_When_ComponentRecovered()
+    {
+        FrozenTimeProvider timeProvider = new();
+        DateTime initialTime = new(2026, 3, 17, 2, 0, 0, DateTimeKind.Utc);
+        timeProvider.Freeze(initialTime);
+        InMemoryRuntimeComponentHealthRegistry registry = new();
+        registry.ReportHeartbeat("Module:UserManagement", RuntimeComponentType.Module, initialTime, "module started");
+        InMemoryModuleProtectionStateStore moduleProtectionStateStore = new();
+        InMemorySystemProtectionStateStore systemProtectionStateStore = new();
+        InMemoryComponentRecoveryRegistry componentRecoveryRegistry = new();
+        componentRecoveryRegistry.Register(new ComponentRecoveryRegistration(
+            "Module:UserManagement",
+            ComponentRecoveryKind.RestartWorker,
+            "UserManagement",
+            _ => Task.FromResult("module restarted"),
+            _ => Task.FromResult(true)));
+        ComponentRecoveryExecutor componentRecoveryExecutor = new(componentRecoveryRegistry);
+        InMemorySystemSecurityDetectionStore detectionStore = new();
+        InMemoryRuntimeProtectionEventStore runtimeProtectionEventStore = new();
+        Mock<ILogger<RuntimeHealthWorker>> logger = new();
+        RuntimeHealthWorker worker = new(
+            Options.Create(new RuntimeHealthOptions
+            {
+                Enabled = true,
+                HeartbeatStallThresholdSeconds = 60,
+                ProgressStallThresholdSeconds = 300,
+                DependencyFailureThreshold = 1
+            }),
+            registry,
+            moduleProtectionStateStore,
+            systemProtectionStateStore,
+            componentRecoveryExecutor,
+            componentRecoveryRegistry,
+            detectionStore,
+            runtimeProtectionEventStore,
+            logger.Object,
+            timeProvider,
+            null);
+        timeProvider.Freeze(initialTime.AddMinutes(2));
+
+        await worker.ExecuteOnceAsync(CancellationToken.None);
+
+        runtimeProtectionEventStore.GetRecent(10)
+            .Should().Contain(item =>
+                item.Kind == RuntimeProtectionEventKind.RecoverySucceeded
+                && item.ComponentName == "Module:UserManagement"
+                && item.Detail.Contains("kind=RestartWorker")
+                && item.Detail.Contains("verified=True")
+                && item.Detail.Contains("module restarted"));
+    }
 }

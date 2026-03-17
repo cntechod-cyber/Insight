@@ -215,18 +215,33 @@ public sealed class RuntimeHealthWorker : BackgroundService
             return;
         }
 
-        RecordRuntimeEvent(RuntimeProtectionEventKind.RecoveryAttempted, snapshot.ComponentName, ResolveModuleName(snapshot.ComponentName), $"attempting recovery for {signalName}");
+        RecordRuntimeEvent(
+            RuntimeProtectionEventKind.RecoveryAttempted,
+            snapshot.ComponentName,
+            ResolveModuleName(snapshot.ComponentName),
+            $"attempting recovery for {signalName}");
         ComponentRecoveryResult? recoveryResult = await _componentRecoveryExecutor.TryRecoverAsync(snapshot.ComponentName, cancellationToken);
         if (recoveryResult is { Succeeded: true, Verified: true })
         {
             _runtimeComponentHealthRegistry.UpdateState(snapshot.ComponentName, RuntimeComponentState.Healthy);
             RecordDetection("component_recovered", recoveryResult.Detail, snapshot.ComponentName);
-            RecordRuntimeEvent(RuntimeProtectionEventKind.RecoverySucceeded, snapshot.ComponentName, recoveryResult.ModuleName, recoveryResult.Detail);
+            RecordRuntimeEvent(
+                RuntimeProtectionEventKind.RecoverySucceeded,
+                snapshot.ComponentName,
+                recoveryResult.ModuleName,
+                $"kind={recoveryResult.RecoveryKind}; verified={recoveryResult.Verified}; detail={recoveryResult.Detail}");
             RestoreProtectionForRecovery(recoveryResult);
             return;
         }
 
-        RecordRuntimeEvent(RuntimeProtectionEventKind.RecoveryFailed, snapshot.ComponentName, ResolveModuleName(snapshot.ComponentName), $"recovery verification failed for {signalName}");
+        string recoveryFailureDetail = recoveryResult == null
+            ? $"kind=Unknown; verified=false; detail=no recovery registration for {signalName}"
+            : $"kind={recoveryResult.RecoveryKind}; verified={recoveryResult.Verified}; detail={recoveryResult.Detail}";
+        RecordRuntimeEvent(
+            RuntimeProtectionEventKind.RecoveryFailed,
+            snapshot.ComponentName,
+            ResolveModuleName(snapshot.ComponentName),
+            recoveryFailureDetail);
         ComponentRecoveryRegistration? registration = _componentRecoveryRegistry.Get(snapshot.ComponentName);
         string moduleName = registration?.ModuleName ?? ResolveModuleName(snapshot.ComponentName);
         if (!string.IsNullOrWhiteSpace(moduleName) && !string.Equals(moduleName, "Platform", StringComparison.OrdinalIgnoreCase))

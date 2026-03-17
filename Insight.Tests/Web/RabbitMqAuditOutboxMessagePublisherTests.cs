@@ -1,5 +1,6 @@
 ﻿using FluentAssertions;
 using Insight.Application.Modules.FeatureFlags.Models.Outbox;
+using Insight.Infrastructure.Core.Resilience.Services;
 using Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
 using Insight.Infrastructure.Modules.AuditOutbox.Models;
 using Insight.Infrastructure.Modules.AuditOutbox.Options;
@@ -379,6 +380,47 @@ public class RabbitMqAuditOutboxMessagePublisherTests
         await action.Should().ThrowAsync<InvalidOperationException>();
         telemetry.Verify(x => x.RecordPublishFailure(), Times.Once);
         telemetry.Verify(x => x.RecordDeadLetterSuccess(), Times.Never);
+    }
+
+    [Test]
+    public async Task Should_RunRealRecoveryAction_When_PublisherRecoveryRequested()
+    {
+        AuditMessageQueueOptions options = new()
+        {
+            Provider = "RabbitMQ",
+            RabbitMqConnectionString = "amqp://guest:guest@localhost:5672/",
+            RabbitMqExchange = "insight.audit",
+            RabbitMqRoutingKey = "audit.outbox",
+            RabbitMqQueue = "insight.audit.queue",
+            RabbitMqConfirmTimeoutMilliseconds = 5000,
+            PublishRetryCount = 1,
+            InitialRetryDelayMilliseconds = 1,
+            EnableDeadLetter = false
+        };
+        Mock<IRabbitMqPublishExecutor> publishExecutor = new();
+        publishExecutor
+            .Setup(x => x.ProbeAsync(options.RabbitMqConnectionString, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        Mock<ILogger<RabbitMqAuditOutboxMessagePublisher>> logger = new();
+        Mock<IRabbitMqPublisherTelemetry> telemetry = new();
+        InMemoryComponentRecoveryRegistry recoveryRegistry = new();
+        RabbitMqAuditOutboxMessagePublisher publisher = new(
+            publishExecutor.Object,
+            Options.Create(options),
+            logger.Object,
+            telemetry.Object,
+            null,
+            null,
+            recoveryRegistry);
+        ComponentRecoveryExecutor executor = new(recoveryRegistry);
+
+        ComponentRecoveryResult? result = await executor.TryRecoverAsync("RabbitMqAuditOutboxMessagePublisher", CancellationToken.None);
+
+        result.Should().NotBeNull();
+        result!.Succeeded.Should().BeTrue();
+        result.Verified.Should().BeTrue();
+        result.Detail.Should().Contain("probe succeeded");
+        publishExecutor.Verify(x => x.ProbeAsync(options.RabbitMqConnectionString, It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 }
 

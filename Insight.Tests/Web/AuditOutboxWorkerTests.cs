@@ -1,6 +1,7 @@
 ﻿using FluentAssertions;
 using Insight.Application.Modules.FeatureFlags.Models.Outbox;
 using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Core.Resilience.Services;
 using Insight.Infrastructure.Modules.AuditOutbox.Options;
 using Insight.Infrastructure.Modules.SystemManagement.Services.BackgroundJobs;
 using Insight.Models.Entities;
@@ -68,6 +69,52 @@ public class AuditOutboxWorkerTests
         using IServiceScope assertScope = provider.CreateScope();
         var assertContext = assertScope.ServiceProvider.GetRequiredService<AppDbContext>();
         (await assertContext.AuditLogOutboxes.SingleAsync()).Status.Should().Be(OutboxStatus.Completed);
+    }
+
+    /// <summary>
+    /// 测试恢复执行器会触发真实的 Outbox 工作者恢复动作并验证处理器可解析。
+    /// </summary>
+    [Test]
+    public async Task Should_RunRealRecoveryAction_When_RecoveryRequested()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddOptions();
+        services.Configure<AuditOutboxOptions>(x =>
+        {
+            x.BatchSize = 1;
+            x.PollIntervalSeconds = 1;
+            x.MaxRetryCount = 3;
+        });
+        services.AddDbContext<AppDbContext>(options => options.UseSqlite(connection));
+        services.AddSingleton(Mock.Of<IEventPublisher>());
+        services.AddScoped<AuditOutboxProcessor>();
+        using ServiceProvider provider = services.BuildServiceProvider();
+        using (IServiceScope setupScope = provider.CreateScope())
+        {
+            await setupScope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreatedAsync();
+        }
+
+        InMemoryComponentRecoveryRegistry recoveryRegistry = new();
+        var logger = new Mock<ILogger<AuditOutboxWorker>>();
+        AuditOutboxWorker worker = new(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            logger.Object,
+            provider.GetRequiredService<IOptions<AuditOutboxOptions>>(),
+            null,
+            null,
+            recoveryRegistry);
+        ComponentRecoveryExecutor executor = new(recoveryRegistry);
+
+        ComponentRecoveryResult? result = await executor.TryRecoverAsync("AuditOutboxWorker", CancellationToken.None);
+
+        result.Should().NotBeNull();
+        result!.Succeeded.Should().BeTrue();
+        result.Verified.Should().BeTrue();
+        result.Detail.Should().Contain("processor resolved");
     }
 
     [Test]

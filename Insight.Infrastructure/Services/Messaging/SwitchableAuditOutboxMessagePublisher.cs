@@ -55,7 +55,7 @@ public sealed class SwitchableAuditOutboxMessagePublisher : IAuditOutboxMessageP
     {
         if (UseRabbitMqProvider() && _rabbitMqAuditOutboxMessagePublisher != null)
         {
-            return _rabbitMqAuditOutboxMessagePublisher.PublishAsync(message, cancellationToken);
+            return PublishWithFallbackAsync(message, cancellationToken);
         }
 
         if (UseRabbitMqProvider() && _rabbitMqAuditOutboxMessagePublisher == null)
@@ -64,6 +64,29 @@ public sealed class SwitchableAuditOutboxMessagePublisher : IAuditOutboxMessageP
         }
 
         return _inMemoryAuditOutboxMessageQueue.PublishAsync(message, cancellationToken);
+    }
+
+    /// <summary>
+    /// 优先使用 RabbitMQ 发布，失败后自动回退到内存队列。
+    /// </summary>
+    /// <param name="message">待发布消息。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>表示异步操作的任务。</returns>
+    private async Task PublishWithFallbackAsync(AuditOutboxMessage message, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _rabbitMqAuditOutboxMessagePublisher!.PublishAsync(message, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "RabbitMQ 审计消息发布失败，已回退到内存队列。OutboxId={OutboxId}, EventType={EventType}",
+                message.OutboxId,
+                message.EventType);
+            await _inMemoryAuditOutboxMessageQueue.PublishAsync(message, cancellationToken);
+        }
     }
 
     /// <summary>

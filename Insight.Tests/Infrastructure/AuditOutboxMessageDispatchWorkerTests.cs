@@ -51,6 +51,28 @@ public class AuditOutboxMessageDispatchWorkerTests
     /// 构造一条测试消息流。
     /// </summary>
     /// <returns>测试消息流。</returns>
+    /// <summary>
+    /// 测试恢复执行器会触发真实的消息分发恢复动作并验证消费者迭代器可重建。
+    /// </summary>
+    [Test]
+    public async Task Should_RunRealRecoveryAction_When_DispatchWorkerRecoveryRequested()
+    {
+        Mock<IAuditOutboxMessageConsumer> consumer = new();
+        consumer.Setup(x => x.ConsumeAsync(It.IsAny<CancellationToken>()))
+            .Returns(GetMessages());
+        Mock<ILogger<AuditOutboxMessageDispatchWorker>> logger = new();
+        InMemoryComponentRecoveryRegistry recoveryRegistry = new();
+        AuditOutboxMessageDispatchWorker worker = new(consumer.Object, logger.Object, null, recoveryRegistry, null);
+        ComponentRecoveryExecutor executor = new(recoveryRegistry);
+
+        ComponentRecoveryResult? result = await executor.TryRecoverAsync("AuditOutboxMessageDispatchWorker", CancellationToken.None);
+
+        result.Should().NotBeNull();
+        result!.Succeeded.Should().BeTrue();
+        result.Verified.Should().BeTrue();
+        result.Detail.Should().Contain("consumer loop restart");
+    }
+
     private static async IAsyncEnumerable<AuditOutboxMessage> GetMessages()
     {
         yield return new AuditOutboxMessage(1, "evt", "{}", DateTime.UtcNow);

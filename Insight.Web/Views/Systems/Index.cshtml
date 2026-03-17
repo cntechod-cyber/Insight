@@ -502,6 +502,15 @@
                 element.textContent = message;
             }
 
+            function escapeHtml(value) {
+                return String(value ?? "")
+                    .replaceAll("&", "&amp;")
+                    .replaceAll("<", "&lt;")
+                    .replaceAll(">", "&gt;")
+                    .replaceAll("\"", "&quot;")
+                    .replaceAll("'", "&#39;");
+            }
+
             function ensureRuntimeOverviewPager(summaryId, prevButtonId, nextButtonId, tableBodyId) {
                 if (document.getElementById(summaryId)) {
                     return;
@@ -691,7 +700,13 @@
                 } else {
                     events.forEach(item => {
                         const row = document.createElement("tr");
-                        row.innerHTML = `<td>${item.kind || "-"}</td><td>${item.componentName || "-"}</td><td>${formatDateTime(item.occurredAtUtc)}</td>`;
+                        const componentSummary = item.moduleName
+                            ? `${item.componentName || "-"} / ${item.moduleName}`
+                            : (item.componentName || "-");
+                        const detailSummary = item.detail && item.detail.length > 80
+                            ? `${item.detail.substring(0, 80)}...`
+                            : (item.detail || "-");
+                        row.innerHTML = `<td>${escapeHtml(item.kind || "-")}</td><td title="${escapeHtml(componentSummary)}">${escapeHtml(componentSummary)}</td><td title="${escapeHtml(item.detail || "-")}">${escapeHtml(detailSummary)}<div class="small text-body-secondary mt-1">${escapeHtml(formatDateTime(item.occurredAtUtc))}</div></td>`;
                         eventBody.appendChild(row);
                     });
                 }
