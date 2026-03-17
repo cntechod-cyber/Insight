@@ -46,6 +46,10 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
     /// 登录挑战仓储。
     /// </summary>
     private readonly IRepository<LoginChallenge, int> _challengeRepository;
+
+    /// <summary>
+    /// 时间提供器，用于统一处理登录时间。
+    /// </summary>
     private readonly ITimeProvider _timeProvider;
 
     /// <summary>

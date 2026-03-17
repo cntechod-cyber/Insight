@@ -6,9 +6,9 @@
 public class RecoveryToken : BaseEntity
 {
     /// <summary>
-    /// 恢复令牌值。
+    /// 恢复令牌哈希值。
     /// </summary>
-    public string Token { get; set; } = string.Empty;
+    public string TokenHash { get; set; } = string.Empty;
 
     /// <summary>
     /// 过期时间（UTC）。

@@ -20,7 +20,7 @@ public class SwaggerHeaderOperationFilterTests
         filter.Apply(operation, null!);
 
         operation.Parameters.Should().Contain(x => x.Name == "X-User-Id" && x.In == ParameterLocation.Header);
-        operation.Parameters.Should().Contain(x => x.Name == "X-User-Roles" && x.In == ParameterLocation.Header);
+        operation.Parameters.Should().NotContain(x => x.Name == "X-User-Roles");
     }
 
     [Test]
@@ -31,14 +31,13 @@ public class SwaggerHeaderOperationFilterTests
         {
             Parameters = new List<IOpenApiParameter>
             {
-                new OpenApiParameter { Name = "X-User-Id", In = ParameterLocation.Header },
-                new OpenApiParameter { Name = "X-User-Roles", In = ParameterLocation.Header }
+                new OpenApiParameter { Name = "X-User-Id", In = ParameterLocation.Header }
             }
         };
 
         filter.Apply(operation, null!);
 
         operation.Parameters.Count(x => x.Name == "X-User-Id").Should().Be(1);
-        operation.Parameters.Count(x => x.Name == "X-User-Roles").Should().Be(1);
+        operation.Parameters.Count(x => x.Name == "X-User-Roles").Should().Be(0);
     }
 }

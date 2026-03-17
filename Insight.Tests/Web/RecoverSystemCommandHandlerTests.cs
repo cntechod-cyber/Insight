@@ -2,6 +2,7 @@
 using Insight.Infrastructure.Core.Data;
 using Insight.Infrastructure.Modules.SystemManagement.Services.Transaction;
 using Insight.Models.Entities;
+using Insight.Shared.Cryptography;
 using Insight.Shared.Results.Interfaces;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -47,7 +48,7 @@ public class RecoverSystemCommandHandlerTests
         result.IsSuccess.Should().BeTrue();
         context.ChangeTracker.Clear();
         context.HardwareProfiles.Should().ContainSingle(x => x.Fingerprint == "hw-test-001");
-        context.RecoveryTokens.Should().ContainSingle(x => x.Token == "recover-token-001" && x.ConsumedAt != null);
+        context.RecoveryTokens.Should().ContainSingle(x => x.TokenHash == HashHelper.Sha256("recover-token-001") && x.ConsumedAt != null);
     }
 
     [Test]
@@ -267,7 +268,7 @@ public class RecoverSystemCommandHandlerTests
         failed.IsSuccess.Should().BeFalse();
         failed.ErrorCode.Should().Be("ADMIN_KEY_INVALID");
         context.ChangeTracker.Clear();
-        context.RecoveryTokens.Should().ContainSingle(x => x.Token == "recover-token-not-consume" && x.ConsumedAt == null);
+        context.RecoveryTokens.Should().ContainSingle(x => x.TokenHash == HashHelper.Sha256("recover-token-not-consume") && x.ConsumedAt == null);
     }
 
     [Test]
@@ -437,7 +438,7 @@ public class RecoverSystemCommandHandlerTests
         await context.SaveChangesAsync();
         result.IsSuccess.Should().BeTrue();
         context.ChangeTracker.Clear();
-        context.RecoveryTokens.Should().ContainSingle(x => x.Token == "recover-inmemory" && x.ConsumedAt != null);
+        context.RecoveryTokens.Should().ContainSingle(x => x.TokenHash == HashHelper.Sha256("recover-inmemory") && x.ConsumedAt != null);
     }
 
     [Test]
@@ -451,7 +452,7 @@ public class RecoverSystemCommandHandlerTests
         await SeedAdminKeyAsync(context, "admin-inmemory-expired");
         await context.RecoveryTokens.AddAsync(new RecoveryToken
         {
-            Token = "recover-expired",
+            TokenHash = HashHelper.Sha256("recover-expired"),
             ExpiresAt = DateTime.UtcNow.AddMinutes(-5),
             CreatedAt = DateTime.UtcNow,
             CreatedBy = "test"
@@ -550,7 +551,7 @@ public class RecoverSystemCommandHandlerTests
     {
         await context.RecoveryTokens.AddAsync(new RecoveryToken
         {
-            Token = token,
+            TokenHash = HashHelper.Sha256(token),
             ExpiresAt = DateTime.UtcNow.AddMinutes(30),
             CreatedAt = DateTime.UtcNow,
             CreatedBy = "test"

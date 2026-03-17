@@ -46,9 +46,7 @@ public class HttpRequestContextAccessor : IRequestContextAccessor
                 return userIdFromClaim;
             }
 
-            return context.Request.Headers.TryGetValue("X-User-Id", out var value)
-                ? value.ToString()
-                : null;
+            return null;
         }
     }
 
@@ -76,16 +74,7 @@ public class HttpRequestContextAccessor : IRequestContextAccessor
                     .ToArray();
             }
 
-            if (!context.Request.Headers.TryGetValue("X-User-Roles", out var header))
-            {
-                return Array.Empty<string>();
-            }
-
-            return header.ToString()
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Where(role => !string.IsNullOrWhiteSpace(role))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToArray();
+            return Array.Empty<string>();
         }
     }
 
@@ -108,9 +97,7 @@ public class HttpRequestContextAccessor : IRequestContextAccessor
                 return versionFromClaim;
             }
 
-            return context.Request.Headers.TryGetValue("X-Permission-Version", out var value)
-                ? value.ToString()
-                : null;
+            return null;
         }
     }
 

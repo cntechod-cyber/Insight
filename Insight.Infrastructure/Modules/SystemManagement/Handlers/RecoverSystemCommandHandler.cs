@@ -1,6 +1,7 @@
-﻿using Insight.Application.Core.Validation;
+using Insight.Application.Core.Validation;
 using Insight.Infrastructure.Core.Data;
 using Insight.Models.Entities;
+using Insight.Shared.Cryptography;
 using Insight.Shared.Repositories.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
@@ -12,12 +13,12 @@ using Microsoft.EntityFrameworkCore;
 namespace Insight.Infrastructure.Modules.SystemManagement.Handlers;
 
 /// <summary>
-/// 系统恢复命令处理器。
+/// 受保护的系统恢复命令处理器。
 /// </summary>
 public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand, SystemRecoverResult>
 {
     /// <summary>
-    /// 管理员密钥最大失败次数。
+    /// 管理员密钥允许的最大失败次数。
     /// </summary>
     private const int MaxAdminKeyFailures = 5;
 
@@ -25,10 +26,12 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
     /// 恢复流程锁租约时长。
     /// </summary>
     private static readonly TimeSpan RecoverFlowLockExpiry = TimeSpan.FromSeconds(15);
+
     /// <summary>
-    /// 恢复流程锁最大等待时长。
+    /// 恢复流程锁等待时长。
     /// </summary>
     private static readonly TimeSpan RecoverFlowLockWaitTime = TimeSpan.FromSeconds(2);
+
     /// <summary>
     /// 恢复流程锁重试间隔。
     /// </summary>
@@ -38,27 +41,40 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
     /// 应用数据库上下文。
     /// </summary>
     private readonly AppDbContext _dbContext;
+
     /// <summary>
     /// 管理员密钥校验服务。
     /// </summary>
     private readonly IAdminKeyService _adminKeyService;
+
     /// <summary>
     /// 失败计数器。
     /// </summary>
     private readonly IFailureCounter _failureCounter;
+
     /// <summary>
     /// 分布式锁服务。
     /// </summary>
     private readonly IDistributedLock _distributedLock;
+
     /// <summary>
     /// 硬件画像仓储。
     /// </summary>
     private readonly IRepository<HardwareProfile, int> _hardwareProfileRepository;
+
     /// <summary>
     /// 恢复令牌仓储。
     /// </summary>
     private readonly IRepository<RecoveryToken, int> _recoveryTokenRepository;
+
+    /// <summary>
+    /// 时间提供器。
+    /// </summary>
     private readonly ITimeProvider _timeProvider;
+
+    /// <summary>
+    /// 服务器硬件检测器。
+    /// </summary>
     private readonly IServerHardwareDetector? _hardwareDetector;
 
     /// <summary>
@@ -89,11 +105,11 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
     }
 
     /// <summary>
-    /// 处理系统恢复命令并返回恢复结果。
+    /// 处理系统恢复命令并返回结果。
     /// </summary>
-    /// <param name="command">系统恢复命令。</param>
+    /// <param name="command">恢复命令。</param>
     /// <param name="cancellationToken">取消令牌。</param>
-    /// <returns>系统恢复处理结果。</returns>
+    /// <returns>恢复结果。</returns>
     public async Task<IResult<SystemRecoverResult>> HandleAsync(RecoverSystemCommand command, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.AdminKey))
@@ -121,6 +137,7 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
         string normalizedAdminKey = command.AdminKey.Trim();
         DateTime utcNow = _timeProvider.UtcNow;
         string normalizedToken = command.RecoveryToken.Trim();
+        string tokenHash = HashHelper.Sha256(normalizedToken);
         fingerprint = fingerprint.Trim();
         if (!InputFormatValidator.IsValidRecoveryToken(normalizedToken))
         {
@@ -164,7 +181,7 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
             return Result<SystemRecoverResult>.Fail("管理员密钥无效。", "ADMIN_KEY_INVALID");
         }
 
-        bool consumed = await ConsumeRecoveryTokenAsync(normalizedToken, utcNow, cancellationToken);
+        bool consumed = await ConsumeRecoveryTokenAsync(tokenHash, utcNow, cancellationToken);
         if (!consumed)
         {
             return Result<SystemRecoverResult>.Fail("恢复令牌无效或已过期。", "RECOVERY_TOKEN_INVALID");
@@ -201,18 +218,18 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
     }
 
     /// <summary>
-    /// 消耗恢复令牌，确保同一令牌只能被使用一次。
+    /// 消耗恢复令牌，确保同一令牌只能使用一次。
     /// </summary>
-    /// <param name="normalizedToken">标准化后的恢复令牌。</param>
+    /// <param name="tokenHash">恢复令牌哈希值。</param>
     /// <param name="utcNow">当前 UTC 时间。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>令牌是否成功被消耗。</returns>
-    private async Task<bool> ConsumeRecoveryTokenAsync(string normalizedToken, DateTime utcNow, CancellationToken cancellationToken)
+    private async Task<bool> ConsumeRecoveryTokenAsync(string tokenHash, DateTime utcNow, CancellationToken cancellationToken)
     {
         if (!string.Equals(_dbContext.Database.ProviderName, "Microsoft.EntityFrameworkCore.InMemory", StringComparison.Ordinal))
         {
             int affectedRows = await _dbContext.RecoveryTokens
-                .Where(x => x.Token == normalizedToken && x.ConsumedAt == null && x.ExpiresAt > utcNow)
+                .Where(x => x.TokenHash == tokenHash && x.ConsumedAt == null && x.ExpiresAt > utcNow)
                 .ExecuteUpdateAsync(
                     setters => setters
                         .SetProperty(x => x.ConsumedAt, utcNow)
@@ -223,7 +240,7 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
             return affectedRows > 0;
         }
 
-        string lockResource = $"recover-token:{normalizedToken}";
+        string lockResource = $"recover-token:{tokenHash}";
         await using IDistributedLockHandle handle = await _distributedLock.AcquireAsync(
             lockResource,
             TimeSpan.FromSeconds(10),
@@ -236,7 +253,7 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
         }
 
         RecoveryToken? token = await _dbContext.RecoveryTokens.FirstOrDefaultAsync(
-            x => x.Token == normalizedToken && x.ConsumedAt == null && x.ExpiresAt > utcNow,
+            x => x.TokenHash == tokenHash && x.ConsumedAt == null && x.ExpiresAt > utcNow,
             cancellationToken);
         if (token == null)
         {
@@ -250,8 +267,4 @@ public class RecoverSystemCommandHandler : ICommandHandler<RecoverSystemCommand,
         await _recoveryTokenRepository.UpdateAsync(token, cancellationToken);
         return true;
     }
-
 }
-
-
-

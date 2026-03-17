@@ -1,5 +1,8 @@
-﻿using FluentAssertions;
+using FluentAssertions;
+using Insight.Application.Modules.PermissionManagement.Interfaces;
 using Insight.Infrastructure.Core.Data;
+using Insight.Models.Entities;
+using Insight.Models.Enums;
 using Insight.Web.Core.Observability;
 using Insight.Web.Services.Authentication;
 using Microsoft.AspNetCore.Authentication;
@@ -35,7 +38,7 @@ public class HeaderAuthenticationHandlerTests
     [Test]
     public async Task Should_ReturnNoResult_When_ApiKeyHeaderMismatch()
     {
-        var context = new DefaultHttpContext();
+        DefaultHttpContext context = new();
         context.Request.Headers["X-Auth-Key"] = "wrong-key";
         HeaderAuthenticationHandler handler = CreateHandler(new HeaderAuthenticationOptions
         {
@@ -51,7 +54,7 @@ public class HeaderAuthenticationHandlerTests
     [Test]
     public async Task Should_ReturnNoResult_When_ApiKeyHeaderCaseDifferent()
     {
-        var context = new DefaultHttpContext();
+        DefaultHttpContext context = new();
         context.Request.Headers["X-Auth-Key"] = "EXPECTED-KEY";
         HeaderAuthenticationHandler handler = CreateHandler(new HeaderAuthenticationOptions
         {
@@ -67,7 +70,7 @@ public class HeaderAuthenticationHandlerTests
     [Test]
     public async Task Should_Fail_When_UserIdHeaderMissing()
     {
-        var context = new DefaultHttpContext();
+        DefaultHttpContext context = new();
         context.Request.Headers["X-Auth-Key"] = "expected-key";
         HeaderAuthenticationHandler handler = CreateHandler(new HeaderAuthenticationOptions
         {
@@ -82,17 +85,39 @@ public class HeaderAuthenticationHandlerTests
     }
 
     [Test]
-    public async Task Should_SucceedAndBuildClaims_When_HeadersValid()
+    public async Task Should_Fail_When_UserDoesNotExist()
     {
-        var context = new DefaultHttpContext();
+        DefaultHttpContext context = new();
         context.Request.Headers["X-Auth-Key"] = "expected-key";
-        context.Request.Headers["X-User-Id"] = "user-001";
-        context.Request.Headers["X-User-Roles"] = "admin, Admin,ops";
-        context.Request.Headers["X-Permission-Version"] = "pv-1";
+        context.Request.Headers["X-User-Id"] = "missing-user";
         HeaderAuthenticationHandler handler = CreateHandler(new HeaderAuthenticationOptions
         {
             ApiKey = "expected-key"
         }, context);
+
+        AuthenticateResult result = await handler.AuthenticateAsync();
+
+        result.Succeeded.Should().BeFalse();
+        result.Failure.Should().NotBeNull();
+        result.Failure!.Message.Should().Contain("user is invalid");
+    }
+
+    [Test]
+    public async Task Should_SucceedAndBuildClaims_When_UserHeaderValid()
+    {
+        DefaultHttpContext context = new();
+        context.Request.Headers["X-Auth-Key"] = "expected-key";
+        context.Request.Headers["X-User-Id"] = "user-001";
+        context.Request.Headers["X-User-Roles"] = "admin,root";
+        context.Request.Headers["X-Permission-Version"] = "pv-forged";
+        HeaderAuthenticationHandler handler = CreateHandler(
+            new HeaderAuthenticationOptions
+            {
+                ApiKey = "expected-key"
+            },
+            context,
+            seedUser: true,
+            sessionVersion: "pv-1");
 
         AuthenticateResult result = await handler.AuthenticateAsync();
 
@@ -113,24 +138,43 @@ public class HeaderAuthenticationHandlerTests
         principal.FindFirstValue("permission_version").Should().Be("pv-1");
     }
 
-    private static HeaderAuthenticationHandler CreateHandler(HeaderAuthenticationOptions options, HttpContext context)
+    private static HeaderAuthenticationHandler CreateHandler(HeaderAuthenticationOptions options, HttpContext context, bool seedUser = false, string sessionVersion = "pv-1")
     {
-        var monitor = new Mock<IOptionsMonitor<HeaderAuthenticationOptions>>();
+        Mock<IOptionsMonitor<HeaderAuthenticationOptions>> monitor = new();
         monitor.Setup(x => x.CurrentValue).Returns(options);
         monitor.Setup(x => x.Get(It.IsAny<string>())).Returns(options);
-        var connection = new SqliteConnection("DataSource=:memory:");
+        SqliteConnection connection = new("DataSource=:memory:");
         connection.Open();
-        var dbOptions = new DbContextOptionsBuilder<AppDbContext>()
+        DbContextOptions<AppDbContext> dbOptions = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlite(connection)
             .Options;
-        var dbContext = new AppDbContext(dbOptions);
+        AppDbContext dbContext = new(dbOptions);
         dbContext.Database.EnsureCreated();
-        var handler = new HeaderAuthenticationHandler(
+        if (seedUser)
+        {
+            dbContext.UserAccounts.Add(new UserAccount
+            {
+                UserId = "user-001",
+                DisplayName = "测试用户",
+                Email = "user001@test.local",
+                Roles = "admin,ops",
+                Status = UserStatus.Active,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            });
+            dbContext.SaveChanges();
+        }
+
+        Mock<IUserPermissionSessionVersionStore> sessionVersionStore = new();
+        sessionVersionStore.Setup(x => x.GetOrCreateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(sessionVersion);
+        HeaderAuthenticationHandler handler = new(
             monitor.Object,
             NullLoggerFactory.Instance,
             UrlEncoder.Default,
-            dbContext);
-        var scheme = new AuthenticationScheme(
+            dbContext,
+            sessionVersionStore.Object);
+        AuthenticationScheme scheme = new(
             HeaderAuthenticationOptions.SchemeName,
             null,
             typeof(HeaderAuthenticationHandler));
@@ -138,5 +182,3 @@ public class HeaderAuthenticationHandlerTests
         return handler;
     }
 }
-
-

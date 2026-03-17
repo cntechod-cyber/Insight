@@ -4,7 +4,7 @@ using Swashbuckle.AspNetCore.SwaggerGen;
 namespace Insight.Web.Services.Filters;
 
 /// <summary>
-/// Swagger 请求头过滤器，为接口文档补充网关透传请求头定义。
+/// Swagger 请求头过滤器，为接口文档补充网关透传的最小身份头定义。
 /// </summary>
 public sealed class SwaggerHeaderOperationFilter : IOperationFilter
 {
@@ -28,15 +28,5 @@ public sealed class SwaggerHeaderOperationFilter : IOperationFilter
             });
         }
 
-        if (operation.Parameters.All(x => !string.Equals(x.Name, "X-User-Roles", StringComparison.OrdinalIgnoreCase)))
-        {
-            operation.Parameters.Add(new OpenApiParameter
-            {
-                Name = "X-User-Roles",
-                In = ParameterLocation.Header,
-                Required = false,
-                Schema = new OpenApiSchema { Type = JsonSchemaType.String }
-            });
-        }
     }
 }

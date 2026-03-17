@@ -26,6 +26,10 @@ public class AuditBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TR
     /// 请求上下文访问器，用于读取用户与追踪信息。
     /// </summary>
     private readonly IRequestContextAccessor? _requestContextAccessor;
+
+    /// <summary>
+    /// 时间提供器，用于生成审计时间戳。
+    /// </summary>
     private readonly ITimeProvider _timeProvider;
 
     /// <summary>

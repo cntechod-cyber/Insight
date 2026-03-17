@@ -99,6 +99,30 @@ public class AuthenticationBehaviorTests
     }
 
     [Test]
+    public async Task Should_ThrowException_When_SessionPermissionVersionMissing()
+    {
+        var logger = new Mock<ILogger<AuthenticationBehavior<IAuthenticatedRequest, string>>>();
+        var contextAccessor = new Mock<IRequestContextAccessor>();
+        contextAccessor.SetupGet(x => x.IsAuthenticated).Returns(true);
+        contextAccessor.SetupGet(x => x.UserId).Returns("user-1");
+        contextAccessor.SetupGet(x => x.SessionPermissionVersion).Returns((string?)null);
+        var store = new Mock<IUserPermissionSessionVersionStore>();
+        store.Setup(x => x.GetOrCreateAsync("user-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync("v-new");
+        var behavior = new AuthenticationBehavior<IAuthenticatedRequest, string>(
+            logger.Object,
+            contextAccessor.Object,
+            store.Object);
+        var request = new Mock<IAuthenticatedRequest>();
+        request.SetupGet(x => x.RequireAuthentication).Returns(true);
+
+        RequestHandlerDelegate<string> next = () => Task.FromResult("ok");
+        var action = async () => await behavior.Handle(request.Object, next, CancellationToken.None);
+
+        await action.Should().ThrowAsync<Insight.Application.Core.Exceptions.ApplicationException>();
+    }
+
+    [Test]
     public async Task Should_InvokeNext_When_SessionPermissionVersionMatched()
     {
         var logger = new Mock<ILogger<AuthenticationBehavior<IAuthenticatedRequest, string>>>();

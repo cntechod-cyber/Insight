@@ -6,6 +6,7 @@ global using Insight.Application.Core.Messaging.Queries;
 global using Insight.Application.Modules.PermissionManagement.Interfaces;
 global using Insight.Application.Modules.PermissionManagement.Models;
 global using Insight.Application.Modules.SystemManagement.Commands;
+global using Insight.Application.Modules.SystemManagement.Enums;
 global using Insight.Application.Modules.SystemManagement.Interfaces;
 global using Insight.Application.Modules.SystemManagement.Models;
 global using Insight.Infrastructure.Core.Caching.Services;

@@ -11,6 +11,11 @@ namespace Insight.Application.Core.Behaviors;
 public class AuthenticationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
 {
     /// <summary>
+    /// 会话权限版本缺失时的错误消息。
+    /// </summary>
+    private const string SessionVersionMissingMessage = "当前会话缺少权限版本，请重新登录。";
+
+    /// <summary>
     /// 日志记录器，用于输出认证行为日志。
     /// </summary>
     private readonly ILogger<AuthenticationBehavior<TRequest, TResponse>> _logger;
@@ -82,8 +87,12 @@ public class AuthenticationBehavior<TRequest, TResponse> : IPipelineBehavior<TRe
                 string userId = _requestContextAccessor.UserId.Trim();
                 string currentVersion = await _sessionVersionStore.GetOrCreateAsync(userId, cancellationToken);
                 string? sessionVersion = _requestContextAccessor.SessionPermissionVersion?.Trim();
-                if (!string.IsNullOrWhiteSpace(sessionVersion)
-                    && !string.Equals(sessionVersion, currentVersion, StringComparison.Ordinal))
+                if (string.IsNullOrWhiteSpace(sessionVersion))
+                {
+                    throw new Exceptions.ApplicationException(SessionVersionMissingMessage, "UNAUTHORIZED");
+                }
+
+                if (!string.Equals(sessionVersion, currentVersion, StringComparison.Ordinal))
                 {
                     throw new Exceptions.ApplicationException("会话权限已失效，请刷新会话。", "UNAUTHORIZED");
                 }

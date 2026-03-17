@@ -164,11 +164,11 @@ namespace Insight.Infrastructure.Core.Data
             modelBuilder.Entity<RecoveryToken>(builder =>
             {
                 builder.HasKey(entity => entity.Id);
-                builder.Property(entity => entity.Token).IsRequired().HasMaxLength(128);
+                builder.Property(entity => entity.TokenHash).IsRequired().HasMaxLength(128);
                 builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
                 builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
                 builder.Property(entity => entity.ConsumedBy).HasMaxLength(64);
-                builder.HasIndex(entity => new { entity.Token, entity.ConsumedAt, entity.ExpiresAt });
+                builder.HasIndex(entity => new { entity.TokenHash, entity.ConsumedAt, entity.ExpiresAt });
             });
 
             modelBuilder.Entity<UserAccount>(builder =>

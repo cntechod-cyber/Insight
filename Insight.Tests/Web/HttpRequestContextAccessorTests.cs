@@ -25,13 +25,13 @@ public class HttpRequestContextAccessorTests
     }
 
     [Test]
-    public void Should_FallbackUserIdToHeader_When_ClaimMissing()
+    public void Should_ReturnNullUserId_When_ClaimMissing()
     {
         var context = new DefaultHttpContext();
         context.Request.Headers["X-User-Id"] = "header-user";
         var accessor = new HttpRequestContextAccessor(new HttpContextAccessor { HttpContext = context });
 
-        accessor.UserId.Should().Be("header-user");
+        accessor.UserId.Should().BeNull();
         accessor.IsAuthenticated.Should().BeFalse();
     }
 
@@ -52,13 +52,13 @@ public class HttpRequestContextAccessorTests
     }
 
     [Test]
-    public void Should_FallbackRolesToHeader_When_ClaimRolesMissing()
+    public void Should_ReturnEmptyRoles_When_ClaimRolesMissing()
     {
         var context = new DefaultHttpContext();
         context.Request.Headers["X-User-Roles"] = " admin, user ,ADMIN ";
         var accessor = new HttpRequestContextAccessor(new HttpContextAccessor { HttpContext = context });
 
-        accessor.Roles.Should().BeEquivalentTo(new[] { "admin", "user" });
+        accessor.Roles.Should().BeEmpty();
     }
 
     [Test]
@@ -125,13 +125,13 @@ public class HttpRequestContextAccessorTests
     }
 
     [Test]
-    public void Should_FallbackSessionPermissionVersionToHeader_When_ClaimMissing()
+    public void Should_ReturnNullSessionPermissionVersion_When_ClaimMissing()
     {
         var context = new DefaultHttpContext();
         context.Request.Headers["X-Permission-Version"] = "header-version";
         var accessor = new HttpRequestContextAccessor(new HttpContextAccessor { HttpContext = context });
 
-        accessor.SessionPermissionVersion.Should().Be("header-version");
+        accessor.SessionPermissionVersion.Should().BeNull();
     }
 
     [Test]

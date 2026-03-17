@@ -7,4 +7,5 @@ global using Insight.Application.Modules.AuditOutbox.Interfaces;
 global using Insight.Application.Modules.PermissionManagement.Interfaces;
 global using Insight.Application.Modules.PermissionManagement.Models;
 global using Insight.Application.Modules.SystemManagement.Commands;
+global using Insight.Application.Modules.SystemManagement.Enums;
 global using Insight.Application.Modules.SystemManagement.Models;

@@ -4,6 +4,7 @@ using Insight.Infrastructure.Core.Data;
 using Insight.Infrastructure.Core.Repositories;
 using Insight.Infrastructure.Modules.SystemManagement.Services.Transaction;
 using Insight.Models.Entities;
+using Insight.Shared.Cryptography;
 using Insight.Shared.Cache.Implementations;
 using Insight.Shared.Cache.Interfaces;
 using Insight.Shared.Repositories.Interfaces;
@@ -113,7 +114,7 @@ public class CoreFlowIntegrationTests
     {
         await context.RecoveryTokens.AddAsync(new RecoveryToken
         {
-            Token = token,
+            TokenHash = HashHelper.Sha256(token),
             ExpiresAt = DateTime.UtcNow.AddMinutes(30),
             CreatedAt = DateTime.UtcNow,
             CreatedBy = "integration-test"
