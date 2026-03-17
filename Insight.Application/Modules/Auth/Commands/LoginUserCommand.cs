@@ -6,7 +6,7 @@ namespace Insight.Application.Modules.Auth.Commands;
 /// <summary>
 /// 用户登录命令。
 /// </summary>
-public sealed class LoginUserCommand : BaseCommand, ISystemProtectionAwareRequest
+public sealed class LoginUserCommand : BaseCommand, ISystemProtectionAwareRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 用户账号标识。
@@ -42,4 +42,9 @@ public sealed class LoginUserCommand : BaseCommand, ISystemProtectionAwareReques
     /// 当前请求对应的系统保护操作类型。
     /// </summary>
     public SystemProtectionOperationKind ProtectionOperationKind => SystemProtectionOperationKind.Authentication;
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "Auth";
 }

@@ -7,7 +7,7 @@ namespace Insight.Application.Modules.SystemManagement.Commands;
 /// <summary>
 /// 更新系统完整性策略命令。
 /// </summary>
-public sealed class UpdateSystemIntegrityPolicyCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, ISystemProtectionAwareRequest
+public sealed class UpdateSystemIntegrityPolicyCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, ISystemProtectionAwareRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 允许变更的配置节列表。
@@ -48,4 +48,9 @@ public sealed class UpdateSystemIntegrityPolicyCommand : BaseCommand, IAuthentic
     /// 当前请求对应的系统保护操作类型。
     /// </summary>
     public SystemProtectionOperationKind ProtectionOperationKind => SystemProtectionOperationKind.Control;
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "SystemManagement";
 }

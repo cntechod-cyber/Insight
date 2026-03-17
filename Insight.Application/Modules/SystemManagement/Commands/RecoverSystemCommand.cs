@@ -7,7 +7,7 @@ namespace Insight.Application.Modules.SystemManagement.Commands;
 /// 系统恢复命令。
 /// 服务器硬件指纹验证由服务端通过 IServerHardwareDetector 检测获取，无需客户端提交。
 /// </summary>
-public sealed class RecoverSystemCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRateLimitedRequest, IIdempotentRequest, ISystemProtectionAwareRequest
+public sealed class RecoverSystemCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRateLimitedRequest, IIdempotentRequest, ISystemProtectionAwareRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 管理员密钥。
@@ -58,4 +58,9 @@ public sealed class RecoverSystemCommand : BaseCommand, IAuthenticatedRequest, I
     /// 当前请求对应的系统保护操作类型。
     /// </summary>
     public SystemProtectionOperationKind ProtectionOperationKind => SystemProtectionOperationKind.Recovery;
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "SystemManagement";
 }

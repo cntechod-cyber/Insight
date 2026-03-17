@@ -6,7 +6,7 @@ namespace Insight.Application.Modules.SystemManagement.Queries;
 /// <summary>
 /// 获取系统完整性策略查询。
 /// </summary>
-public sealed class GetSystemIntegrityPolicyQuery : BaseQuery, IAuthenticatedRequest, IAuthorizedRequest, ISystemProtectionAwareRequest
+public sealed class GetSystemIntegrityPolicyQuery : BaseQuery, IAuthenticatedRequest, IAuthorizedRequest, ISystemProtectionAwareRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 是否要求认证。
@@ -22,4 +22,9 @@ public sealed class GetSystemIntegrityPolicyQuery : BaseQuery, IAuthenticatedReq
     /// 当前请求对应的系统保护操作类型。
     /// </summary>
     public SystemProtectionOperationKind ProtectionOperationKind => SystemProtectionOperationKind.Control;
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "SystemManagement";
 }

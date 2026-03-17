@@ -1,14 +1,19 @@
-﻿namespace Insight.Application.Modules.Auth.Commands;
+using Insight.Application.Core.Interfaces;
+
+namespace Insight.Application.Modules.Auth.Commands;
 
 /// <summary>
 /// 请求登录验证码命令。
 /// </summary>
-public sealed class RequestLoginChallengeCommand : BaseCommand
+public sealed class RequestLoginChallengeCommand : BaseCommand, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 用户账号标识。
     /// </summary>
     public string UserId { get; init; } = string.Empty;
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "Auth";
 }
-
-

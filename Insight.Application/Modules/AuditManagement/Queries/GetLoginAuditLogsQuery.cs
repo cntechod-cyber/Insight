@@ -5,7 +5,7 @@ namespace Insight.Application.Modules.AuditManagement.Queries;
 /// <summary>
 /// 登录审计日志查询请求。
 /// </summary>
-public sealed class GetLoginAuditLogsQuery : BaseQuery, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest
+public sealed class GetLoginAuditLogsQuery : BaseQuery, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 查询起始时间（UTC）。
@@ -61,6 +61,11 @@ public sealed class GetLoginAuditLogsQuery : BaseQuery, IAuthenticatedRequest, I
     /// 必需的权限集合。
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "audits.read" };
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "AuditManagement";
 }
 
 

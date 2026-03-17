@@ -7,7 +7,7 @@ namespace Insight.Application.Modules.SystemManagement.Commands;
 /// <summary>
 /// 设置系统保护模式命令。
 /// </summary>
-public sealed class SetSystemProtectionModeCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, ISystemProtectionAwareRequest
+public sealed class SetSystemProtectionModeCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, ISystemProtectionAwareRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 目标系统保护模式。
@@ -38,4 +38,9 @@ public sealed class SetSystemProtectionModeCommand : BaseCommand, IAuthenticated
     /// 当前请求对应的系统保护操作类型。
     /// </summary>
     public SystemProtectionOperationKind ProtectionOperationKind => SystemProtectionOperationKind.Control;
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "SystemManagement";
 }

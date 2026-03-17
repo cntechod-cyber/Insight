@@ -6,7 +6,7 @@ namespace Insight.Application.Modules.SystemManagement.Queries;
 /// <summary>
 /// 获取入侵检测策略查询。
 /// </summary>
-public sealed class GetIntrusionDetectionPolicyQuery : BaseQuery, IAuthenticatedRequest, IAuthorizedRequest, ISystemProtectionAwareRequest
+public sealed class GetIntrusionDetectionPolicyQuery : BaseQuery, IAuthenticatedRequest, IAuthorizedRequest, ISystemProtectionAwareRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 是否要求认证。
@@ -22,4 +22,9 @@ public sealed class GetIntrusionDetectionPolicyQuery : BaseQuery, IAuthenticated
     /// 当前请求对应的系统保护操作类型。
     /// </summary>
     public SystemProtectionOperationKind ProtectionOperationKind => SystemProtectionOperationKind.Control;
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "SystemManagement";
 }

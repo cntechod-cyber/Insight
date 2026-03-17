@@ -6,7 +6,7 @@ namespace Insight.Application.Modules.SystemManagement.Commands;
 /// <summary>
 /// 更新入侵检测策略命令。
 /// </summary>
-public sealed class UpdateIntrusionDetectionPolicyCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, ISystemProtectionAwareRequest
+public sealed class UpdateIntrusionDetectionPolicyCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, ISystemProtectionAwareRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 可信客户端 IP 列表。
@@ -42,4 +42,9 @@ public sealed class UpdateIntrusionDetectionPolicyCommand : BaseCommand, IAuthen
     /// 当前请求对应的系统保护操作类型。
     /// </summary>
     public SystemProtectionOperationKind ProtectionOperationKind => SystemProtectionOperationKind.Control;
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "SystemManagement";
 }

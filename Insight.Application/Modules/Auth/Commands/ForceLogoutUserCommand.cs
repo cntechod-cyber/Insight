@@ -5,7 +5,7 @@ namespace Insight.Application.Modules.Auth.Commands;
 /// <summary>
 /// 强制用户下线命令。
 /// </summary>
-public sealed class ForceLogoutUserCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest
+public sealed class ForceLogoutUserCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 用户账号标识。
@@ -26,6 +26,11 @@ public sealed class ForceLogoutUserCommand : BaseCommand, IAuthenticatedRequest,
     /// 必需的权限集合。
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "users.update" };
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "Auth";
 }
 
 

@@ -5,7 +5,7 @@ namespace Insight.Application.Modules.Auth.Commands;
 /// <summary>
 /// 用户退出登录命令。
 /// </summary>
-public sealed class LogoutUserCommand : BaseCommand, IAuthenticatedRequest
+public sealed class LogoutUserCommand : BaseCommand, IAuthenticatedRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 访问令牌。
@@ -16,6 +16,11 @@ public sealed class LogoutUserCommand : BaseCommand, IAuthenticatedRequest
     /// 是否需要身份认证。
     /// </summary>
     public bool RequireAuthentication => true;
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "Auth";
 }
 
 

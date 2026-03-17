@@ -7,7 +7,7 @@ namespace Insight.Application.Modules.SystemManagement.Queries;
 /// <summary>
 /// 获取系统安全检测事件查询。
 /// </summary>
-public sealed class GetSystemSecurityDetectionsQuery : BaseQuery, IAuthenticatedRequest, IAuthorizedRequest, ISystemProtectionAwareRequest
+public sealed class GetSystemSecurityDetectionsQuery : BaseQuery, IAuthenticatedRequest, IAuthorizedRequest, ISystemProtectionAwareRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 页码，从 1 开始。
@@ -48,4 +48,9 @@ public sealed class GetSystemSecurityDetectionsQuery : BaseQuery, IAuthenticated
     /// 当前请求对应的系统保护操作类型。
     /// </summary>
     public SystemProtectionOperationKind ProtectionOperationKind => SystemProtectionOperationKind.Control;
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "SystemManagement";
 }

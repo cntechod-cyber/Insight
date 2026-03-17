@@ -6,7 +6,7 @@ namespace Insight.Application.Modules.SystemManagement.Queries;
 /// <summary>
 /// 获取系统保护状态历史查询。
 /// </summary>
-public sealed class GetSystemProtectionHistoryQuery : BaseQuery, IAuthenticatedRequest, IAuthorizedRequest, ISystemProtectionAwareRequest
+public sealed class GetSystemProtectionHistoryQuery : BaseQuery, IAuthenticatedRequest, IAuthorizedRequest, ISystemProtectionAwareRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 查询数量上限。
@@ -27,4 +27,9 @@ public sealed class GetSystemProtectionHistoryQuery : BaseQuery, IAuthenticatedR
     /// 当前请求对应的系统保护操作类型。
     /// </summary>
     public SystemProtectionOperationKind ProtectionOperationKind => SystemProtectionOperationKind.Control;
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "SystemManagement";
 }
