@@ -3,6 +3,7 @@ using Insight.Application.Modules.SystemManagement.Models;
 using Insight.Application.Modules.SystemManagement.Queries;
 using Insight.Infrastructure.Core.Resilience.Services;
 using Insight.Infrastructure.Modules.SystemManagement.Handlers;
+using Insight.Shared.Pagination.Interfaces;
 using NUnit.Framework;
 
 namespace Insight.Tests.Infrastructure;
@@ -23,10 +24,11 @@ public class GetSystemSecurityDetectionsQueryHandlerTests
         store.Record(new SystemSecurityDetectionEntry("system-integrity", "protected_file_changed", "file changed", "appsettings.json", false, null, DateTime.UtcNow));
         GetSystemSecurityDetectionsQueryHandler handler = new(store);
 
-        var result = await handler.HandleAsync(new GetSystemSecurityDetectionsQuery { Limit = 10 }, CancellationToken.None);
+        var result = await handler.HandleAsync(new GetSystemSecurityDetectionsQuery { Page = 1, PageSize = 10 }, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Should().ContainSingle();
-        result.Value!.Single().Detector.Should().Be("system-integrity");
+        result.Value.Should().NotBeNull();
+        result.Value!.Items.Should().ContainSingle();
+        result.Value.Items.Single().Detector.Should().Be("system-integrity");
     }
 }

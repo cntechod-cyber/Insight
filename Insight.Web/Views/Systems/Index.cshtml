@@ -1,47 +1,37 @@
-﻿@{
+@{
     ViewData["Title"] = "系统保护";
 }
 
 <div class="page-shell">
     <section class="page-hero protection-hero">
         <span class="eyebrow"><i class="bi bi-shield-check me-1"></i>系统保护域</span>
-        <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mt-3">
-            <div class="col-lg-8 ps-0">
-                <h1 class="display-6 fw-semibold mb-3">系统恢复与保护模式的统一视图</h1>
-                <p class="mb-0" style="font-size: 1.05rem;">本页聚焦系统自保护能力：保护模式切换、恢复流程与状态追踪。</p>
-            </div>
-            <div class="page-hero-actions align-content-start">
-                <a class="btn btn-outline-light" href="/swagger/index.html" target="_blank" rel="noopener">
-                    <i class="bi bi-book me-2"></i>打开 API 文档
-                </a>
-            </div>
-        </div>
-        <div class="page-hero-meta mt-4">
-            <span class="eyebrow"><i class="bi bi-shield me-1"></i>保护模式</span>
-            <span class="eyebrow"><i class="bi bi-arrow-counterclockwise me-1"></i>系统恢复</span>
-            <span class="eyebrow"><i class="bi bi-clock-history me-1"></i>历史追踪</span>
-        </div>
+        <h1 class="display-6 fw-semibold mt-3 mb-3">系统恢复、检测事件与完整性策略</h1>
+        <p class="mb-0">统一查看保护模式、恢复流程、安全检测记录，以及完整性白名单和维护窗口配置。</p>
     </section>
 
     <section class="section-block">
-        <div class="section-heading">
-            <div>
-                <h2 class="h4 mb-1"><i class="bi bi-shield-check me-2 text-danger"></i>保护模式快照</h2>
-                <div class="text-muted">查看当前是否处于正常、降级或恢复模式。</div>
-            </div>
-        </div>
-        <div class="card insight-panel">
-            <div class="card-body">
-                <div class="panel-toolbar mb-3">
-                    <div>
-                        <h3 class="h5 mb-1">当前模式</h3>
-                        <p class="text-muted mb-0">获取最新保护模式与原因。</p>
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <div class="card insight-panel">
+                    <div class="card-body">
+                        <div class="panel-toolbar mb-3">
+                            <h2 class="h5 mb-0">保护模式</h2>
+                            <button id="loadProtectionMode" class="btn btn-outline-primary btn-sm" type="button">刷新</button>
+                        </div>
+                        <pre id="protectionModeResult" class="mono-result mb-0"></pre>
                     </div>
-                    <button id="loadProtectionMode" class="btn btn-outline-primary" type="button">
-                        <i class="bi bi-arrow-clockwise me-1"></i>查询模式
-                    </button>
                 </div>
-                <pre id="protectionModeResult" class="mono-result mb-0"></pre>
+            </div>
+            <div class="col-lg-6">
+                <div class="card insight-panel">
+                    <div class="card-body">
+                        <div class="panel-toolbar mb-3">
+                            <h2 class="h5 mb-0">保护历史</h2>
+                            <button id="loadProtectionHistory" class="btn btn-outline-secondary btn-sm" type="button">刷新</button>
+                        </div>
+                        <pre id="protectionHistoryResult" class="mono-result mb-0"></pre>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
@@ -51,29 +41,22 @@
             <div class="col-lg-6">
                 <div class="card insight-panel h-100">
                     <div class="card-body">
-                        <div class="section-heading mb-3">
-                            <div>
-                                <h2 class="h5 mb-1"><i class="bi bi-arrow-counterclockwise me-2 text-success"></i>系统恢复</h2>
-                                <div class="text-muted">需要管理员密钥、恢复令牌与幂等键。</div>
-                            </div>
-                        </div>
+                        <h2 class="h5 mb-3">系统恢复</h2>
                         <div class="row g-3">
                             <div class="col-12">
                                 <label class="form-label">管理员密钥</label>
-                                <input id="recoverAdminKey" class="form-control" type="password" placeholder="请输入管理员密钥" />
+                                <input id="recoverAdminKey" class="form-control" type="password" />
                             </div>
                             <div class="col-12">
                                 <label class="form-label">恢复令牌</label>
-                                <input id="recoverToken" class="form-control" type="text" placeholder="请输入恢复令牌" />
+                                <input id="recoverToken" class="form-control" type="text" />
                             </div>
                             <div class="col-12">
                                 <label class="form-label">幂等键</label>
                                 <input id="recoverIdempotencyKey" class="form-control" type="text" readonly />
                             </div>
                             <div class="col-12">
-                                <button id="recoverSystem" class="btn btn-warning" type="button">
-                                    <i class="bi bi-check2-circle me-1"></i>执行恢复
-                                </button>
+                                <button id="recoverSystem" class="btn btn-warning" type="button">执行恢复</button>
                             </div>
                         </div>
                         <pre id="recoverResult" class="mono-result compact mt-3 mb-0"></pre>
@@ -83,12 +66,7 @@
             <div class="col-lg-6">
                 <div class="card insight-panel h-100">
                     <div class="card-body">
-                        <div class="section-heading mb-3">
-                            <div>
-                                <h2 class="h5 mb-1"><i class="bi bi-gear me-2 text-danger"></i>保护模式切换</h2>
-                                <div class="text-muted">用于人工介入系统保护状态。</div>
-                            </div>
-                        </div>
+                        <h2 class="h5 mb-3">保护模式切换</h2>
                         <div class="row g-3">
                             <div class="col-12">
                                 <label class="form-label">目标模式</label>
@@ -102,16 +80,14 @@
                             </div>
                             <div class="col-12">
                                 <label class="form-label">变更原因</label>
-                                <input id="protectionModeReason" class="form-control" type="text" placeholder="请输入变更原因" />
+                                <input id="protectionModeReason" class="form-control" type="text" />
                             </div>
                             <div class="col-12">
                                 <label class="form-label">操作人</label>
-                                <input id="protectionModeChangedBy" class="form-control" type="text" placeholder="可选，默认 system" />
+                                <input id="protectionModeChangedBy" class="form-control" type="text" />
                             </div>
                             <div class="col-12">
-                                <button id="submitProtectionMode" class="btn btn-danger" type="button">
-                                    <i class="bi bi-gear me-1"></i>执行切换
-                                </button>
+                                <button id="submitProtectionMode" class="btn btn-danger" type="button">执行切换</button>
                             </div>
                         </div>
                         <pre id="protectionModeActionResult" class="mono-result compact mt-3 mb-0"></pre>
@@ -122,20 +98,117 @@
     </section>
 
     <section class="section-block">
-        <div class="row g-3 mt-1">
-            <div class="col-12">
-                <div class="card insight-panel">
-                    <div class="card-body">
-                <div class="panel-toolbar align-items-center mb-3">
-                            <div>
-                                <h2 class="h5 mb-1"><i class="bi bi-clock-history me-2"></i>保护模式历史</h2>
-                                <div class="text-muted">追踪系统保护模式变更记录。</div>
-                            </div>
-                            <button id="loadProtectionHistory" class="btn btn-outline-secondary" type="button">
-                                <i class="bi bi-arrow-clockwise me-1"></i>刷新历史
-                            </button>
+        <div class="card insight-panel">
+            <div class="card-body">
+                <div class="panel-toolbar mb-3">
+                    <h2 class="h5 mb-0">安全检测事件</h2>
+                    <button id="loadSecurityDetections" class="btn btn-outline-primary btn-sm" type="button">查询</button>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">检测器</label>
+                        <select id="securityDetectionDetector" class="form-select">
+                            <option value="">全部</option>
+                            <option value="system-integrity">system-integrity</option>
+                            <option value="intrusion-detection">intrusion-detection</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">开始时间</label>
+                        <input id="securityDetectionFromUtc" class="form-control" type="datetime-local" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">结束时间</label>
+                        <input id="securityDetectionToUtc" class="form-control" type="datetime-local" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">每页大小</label>
+                        <select id="securityDetectionPageSize" class="form-select">
+                            <option value="10">10</option>
+                            <option value="20" selected>20</option>
+                            <option value="50">50</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="table-responsive mt-3">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>检测器</th>
+                                <th>信号</th>
+                                <th>目标</th>
+                                <th>原因</th>
+                                <th>抑制状态</th>
+                                <th>时间</th>
+                            </tr>
+                        </thead>
+                        <tbody id="securityDetectionTableBody">
+                            <tr><td colspan="6" class="text-center text-muted py-4">点击查询后加载。</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pagination-wrapper mt-3">
+                    <span id="securityDetectionPageSummary" class="page-summary"></span>
+                    <div class="btn-group">
+                        <button id="securityDetectionPrevPage" class="btn btn-outline-secondary btn-sm" type="button">上一页</button>
+                        <button id="securityDetectionNextPage" class="btn btn-outline-secondary btn-sm" type="button">下一页</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section-block">
+        <div class="card insight-panel">
+            <div class="card-body">
+                <div class="panel-toolbar mb-3">
+                    <h2 class="h5 mb-0">完整性策略可视化配置</h2>
+                    <div class="d-flex gap-2">
+                        <button id="loadIntegrityPolicy" class="btn btn-outline-secondary btn-sm" type="button">重新加载</button>
+                        <button id="saveIntegrityPolicy" class="btn btn-primary btn-sm" type="button">保存策略</button>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-lg-4">
+                        <label class="form-label">配置节白名单</label>
+                        <textarea id="allowedConfigurationChanges" class="form-control" rows="7"></textarea>
+                    </div>
+                    <div class="col-lg-4">
+                        <label class="form-label">文件白名单</label>
+                        <textarea id="allowedFileChanges" class="form-control" rows="7"></textarea>
+                    </div>
+                    <div class="col-lg-4">
+                        <label class="form-label">关键表白名单</label>
+                        <textarea id="allowedTableChanges" class="form-control" rows="7"></textarea>
+                    </div>
+                    <div class="col-12">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label mb-0">维护窗口</label>
+                            <button id="addMaintenanceWindow" class="btn btn-outline-warning btn-sm" type="button">新增窗口</button>
                         </div>
-                        <pre id="protectionHistoryResult" class="mono-result mb-0"></pre>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>开始时间（UTC）</th>
+                                        <th>结束时间（UTC）</th>
+                                        <th>说明</th>
+                                        <th>允许目标</th>
+                                        <th class="text-end">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="maintenanceWindowsBody">
+                                    <tr><td colspan="5" class="text-center text-muted py-4">当前没有维护窗口。</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">更新人</label>
+                        <input id="integrityPolicyUpdatedBy" class="form-control" type="text" />
+                    </div>
+                    <div class="col-12">
+                        <pre id="integrityPolicyResult" class="mono-result compact mb-0"></pre>
                     </div>
                 </div>
             </div>
@@ -146,170 +219,209 @@
 @section Scripts {
     <script>
         (() => {
-            const loadProtectionModeButton = document.getElementById("loadProtectionMode");
+            const state = { detectionPage: 1, detectionTotalPages: 1 };
             const protectionModeOutput = document.getElementById("protectionModeResult");
-            const protectionModeActionSelect = document.getElementById("protectionModeAction");
-            const protectionModeReasonInput = document.getElementById("protectionModeReason");
-            const protectionModeChangedByInput = document.getElementById("protectionModeChangedBy");
-            const submitProtectionModeButton = document.getElementById("submitProtectionMode");
-            const protectionModeActionOutput = document.getElementById("protectionModeActionResult");
-            const loadProtectionHistoryButton = document.getElementById("loadProtectionHistory");
             const protectionHistoryOutput = document.getElementById("protectionHistoryResult");
-            const recoverButton = document.getElementById("recoverSystem");
+            const protectionModeActionOutput = document.getElementById("protectionModeActionResult");
             const recoverOutput = document.getElementById("recoverResult");
-            const recoverAdminKeyInput = document.getElementById("recoverAdminKey");
-            const recoverTokenInput = document.getElementById("recoverToken");
-            const recoverIdempotencyKeyInput = document.getElementById("recoverIdempotencyKey");
+            const securityDetectionTableBody = document.getElementById("securityDetectionTableBody");
+            const securityDetectionPageSummary = document.getElementById("securityDetectionPageSummary");
+            const integrityPolicyResult = document.getElementById("integrityPolicyResult");
+            const maintenanceWindowsBody = document.getElementById("maintenanceWindowsBody");
 
-            function ensureAuth(output) {
+            function fetchWithAuth(url, options = {}) {
                 if (!window.InsightAuth) {
-                    output.textContent = "登录组件未加载。";
-                    return false;
+                    throw new Error("登录组件未加载。");
                 }
-
-                return true;
+                return window.InsightAuth.fetchWithAuth(url, options);
             }
 
-            function generateUuid() {
-                return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+            function renderJson(text, output) {
+                try { output.textContent = JSON.stringify(JSON.parse(text), null, 2); } catch { output.textContent = text; }
+            }
+
+            function uuid() {
+                return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
                     const r = Math.random() * 16 | 0;
                     const v = c === "x" ? r : (r & 0x3 | 0x8);
                     return v.toString(16);
                 });
             }
 
-            function renderJson(text, output) {
-                try {
-                    output.textContent = JSON.stringify(JSON.parse(text), null, 2);
-                } catch {
-                    output.textContent = text;
-                }
+            function splitLines(value) {
+                return value.split(/\r?\n/).map(item => item.trim()).filter(item => item.length > 0);
             }
 
-            async function loadProtectionModeAsync() {
-                if (!ensureAuth(protectionModeOutput)) return;
-
-                protectionModeOutput.textContent = "加载中...";
-                try {
-                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/protection-mode", {
-                        headers: { "Accept": "application/json" }
-                    });
-                    const text = await response.text();
-                    renderJson(text, protectionModeOutput);
-                } catch (error) {
-                    protectionModeOutput.textContent = error instanceof Error ? error.message : String(error);
-                }
+            function escapeHtml(value) {
+                return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;").replaceAll("'", "&#39;");
             }
 
-            async function loadProtectionHistoryAsync() {
-                if (!ensureAuth(protectionHistoryOutput)) return;
-
-                protectionHistoryOutput.textContent = "加载中...";
-                try {
-                    const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/protection-history?limit=20", {
-                        headers: { "Accept": "application/json" }
-                    });
-                    const text = await response.text();
-                    renderJson(text, protectionHistoryOutput);
-                } catch (error) {
-                    protectionHistoryOutput.textContent = error instanceof Error ? error.message : String(error);
-                }
+            function toUtcIso(value) {
+                return value ? new Date(value).toISOString() : null;
             }
 
-            async function submitProtectionModeAsync() {
-                if (!ensureAuth(protectionModeActionOutput)) return;
+            function createWindowRow(window) {
+                const startValue = window?.startUtc ? new Date(window.startUtc).toISOString().slice(0, 16) : "";
+                const endValue = window?.endUtc ? new Date(window.endUtc).toISOString().slice(0, 16) : "";
+                const reasonValue = window?.reason ?? "";
+                const allowedTargets = Array.isArray(window?.allowedTargets) ? window.allowedTargets.join("\n") : "";
+                return `<tr>
+                    <td><input class="form-control mw-start" type="datetime-local" value="${escapeHtml(startValue)}" /></td>
+                    <td><input class="form-control mw-end" type="datetime-local" value="${escapeHtml(endValue)}" /></td>
+                    <td><input class="form-control mw-reason" type="text" value="${escapeHtml(reasonValue)}" /></td>
+                    <td><textarea class="form-control mw-targets" rows="3">${escapeHtml(allowedTargets)}</textarea></td>
+                    <td class="text-end"><button class="btn btn-outline-danger btn-sm" type="button" data-remove-window="1">删除</button></td>
+                </tr>`;
+            }
 
-                const reason = protectionModeReasonInput.value.trim();
-                if (reason.length === 0) {
-                    protectionModeActionOutput.textContent = "请输入变更原因。";
+            function renderMaintenanceWindows(windows) {
+                if (!Array.isArray(windows) || windows.length === 0) {
+                    maintenanceWindowsBody.innerHTML = "<tr><td colspan='5' class='text-center text-muted py-4'>当前没有维护窗口。</td></tr>";
                     return;
                 }
-
-                protectionModeActionOutput.textContent = "提交中...";
-                const payload = {
-                    reason: reason,
-                    changedBy: protectionModeChangedByInput.value.trim() || null
-                };
-
-                try {
-                    const response = await window.InsightAuth.fetchWithAuth(`/api/v1/system/${protectionModeActionSelect.value}`, {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            "Accept": "application/json"
-                        },
-                        body: JSON.stringify(payload)
-                    });
-                    const text = await response.text();
-                    renderJson(text, protectionModeActionOutput);
-                } catch (error) {
-                    protectionModeActionOutput.textContent = error instanceof Error ? error.message : String(error);
-                }
+                maintenanceWindowsBody.innerHTML = windows.map(createWindowRow).join("");
             }
 
-            async function recoverAsync() {
-                const adminKey = recoverAdminKeyInput.value.trim();
-                const recoveryToken = recoverTokenInput.value.trim();
-                const idempotencyKey = recoverIdempotencyKeyInput.value.trim();
-
-                if (adminKey.length === 0) {
-                    recoverOutput.textContent = "请输入管理员密钥。";
-                    return;
-                }
-
-                if (recoveryToken.length === 0) {
-                    recoverOutput.textContent = "请输入恢复令牌。";
-                    return;
-                }
-
-                recoverOutput.textContent = "提交中...";
-                try {
-                    const fetcher = window.InsightAuth?.fetchWithAuth ?? window.fetch.bind(window);
-                    const response = await fetcher("/api/v1/system/recover", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            "Accept": "application/json"
-                        },
-                        body: JSON.stringify({
-                            adminKey: adminKey,
-                            recoveryToken: recoveryToken,
-                            idempotencyKey: idempotencyKey
-                        })
-                    });
-                    const text = await response.text();
-                    renderJson(text, recoverOutput);
-                    recoverIdempotencyKeyInput.value = generateUuid();
-                } catch (error) {
-                    recoverOutput.textContent = error instanceof Error ? error.message : String(error);
-                }
+            function readMaintenanceWindows() {
+                return Array.from(maintenanceWindowsBody.querySelectorAll("tr"))
+                    .filter(row => row.querySelector(".mw-start"))
+                    .map(row => ({
+                        startUtc: toUtcIso(row.querySelector(".mw-start").value),
+                        endUtc: toUtcIso(row.querySelector(".mw-end").value),
+                        reason: row.querySelector(".mw-reason").value.trim(),
+                        allowedTargets: splitLines(row.querySelector(".mw-targets").value)
+                    }))
+                    .filter(item => item.startUtc && item.endUtc);
             }
 
-            loadProtectionModeButton.addEventListener("click", () => {
-                loadProtectionModeAsync().catch(error => {
-                    protectionModeOutput.textContent = error instanceof Error ? error.message : String(error);
+            async function loadProtectionMode() {
+                const response = await fetchWithAuth("/api/v1/system/protection-mode");
+                renderJson(await response.text(), protectionModeOutput);
+            }
+
+            async function loadProtectionHistory() {
+                const response = await fetchWithAuth("/api/v1/system/protection-history?limit=20");
+                renderJson(await response.text(), protectionHistoryOutput);
+            }
+
+            async function switchProtectionMode() {
+                const response = await fetchWithAuth(`/api/v1/system/${document.getElementById("protectionModeAction").value}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                    body: JSON.stringify({
+                        reason: document.getElementById("protectionModeReason").value.trim(),
+                        changedBy: document.getElementById("protectionModeChangedBy").value.trim() || null
+                    })
                 });
+                renderJson(await response.text(), protectionModeActionOutput);
+            }
+
+            async function recoverSystem() {
+                const response = await fetchWithAuth("/api/v1/system/recover", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                    body: JSON.stringify({
+                        adminKey: document.getElementById("recoverAdminKey").value.trim(),
+                        recoveryToken: document.getElementById("recoverToken").value.trim(),
+                        idempotencyKey: document.getElementById("recoverIdempotencyKey").value.trim()
+                    })
+                });
+                renderJson(await response.text(), recoverOutput);
+                document.getElementById("recoverIdempotencyKey").value = uuid();
+            }
+
+            async function loadSecurityDetections() {
+                const query = new URLSearchParams();
+                query.set("page", String(state.detectionPage));
+                query.set("pageSize", document.getElementById("securityDetectionPageSize").value);
+                const detector = document.getElementById("securityDetectionDetector").value;
+                const fromUtc = document.getElementById("securityDetectionFromUtc").value;
+                const toUtcValue = document.getElementById("securityDetectionToUtc").value;
+                if (detector) query.set("detector", detector);
+                if (fromUtc) query.set("fromUtc", toUtcIso(fromUtc));
+                if (toUtcValue) query.set("toUtc", toUtcIso(toUtcValue));
+
+                const response = await fetchWithAuth(`/api/v1/system/security-detections?${query.toString()}`);
+                const payload = await response.json();
+                const data = payload.data;
+                const items = Array.isArray(data?.items) ? data.items : [];
+                state.detectionTotalPages = Math.max(1, Number(data?.totalPages || 1));
+                if (items.length === 0) {
+                    securityDetectionTableBody.innerHTML = "<tr><td colspan='6' class='text-center text-muted py-4'>当前没有检测事件。</td></tr>";
+                } else {
+                    securityDetectionTableBody.innerHTML = items.map(item => `<tr>
+                        <td>${escapeHtml(item.detector)}</td>
+                        <td>${escapeHtml(item.signalName)}</td>
+                        <td>${escapeHtml(item.target)}</td>
+                        <td>${escapeHtml(item.reason)}</td>
+                        <td>${item.suppressed ? `<span class='badge text-bg-warning'>已抑制</span><div class='small text-muted mt-1'>${escapeHtml(item.suppressionReason ?? "")}</div>` : "<span class='badge text-bg-danger'>已触发</span>"}</td>
+                        <td>${item.detectedAtUtc ? new Date(item.detectedAtUtc).toLocaleString() : "-"}</td>
+                    </tr>`).join("");
+                }
+
+                securityDetectionPageSummary.textContent = `第 ${Number(data?.pageIndex || 0) + 1} / ${state.detectionTotalPages} 页，共 ${Number(data?.totalCount || 0)} 条`;
+                document.getElementById("securityDetectionPrevPage").disabled = state.detectionPage <= 1;
+                document.getElementById("securityDetectionNextPage").disabled = state.detectionPage >= state.detectionTotalPages;
+            }
+
+            async function loadIntegrityPolicy() {
+                const response = await fetchWithAuth("/api/v1/system/integrity-policy");
+                const payload = await response.json();
+                const data = payload.data;
+                document.getElementById("allowedConfigurationChanges").value = Array.isArray(data?.allowedConfigurationChanges) ? data.allowedConfigurationChanges.join("\n") : "";
+                document.getElementById("allowedFileChanges").value = Array.isArray(data?.allowedFileChanges) ? data.allowedFileChanges.join("\n") : "";
+                document.getElementById("allowedTableChanges").value = Array.isArray(data?.allowedTableChanges) ? data.allowedTableChanges.join("\n") : "";
+                document.getElementById("integrityPolicyUpdatedBy").value = data?.updatedBy ?? "";
+                renderMaintenanceWindows(data?.maintenanceWindows);
+                integrityPolicyResult.textContent = JSON.stringify(data, null, 2);
+            }
+
+            async function saveIntegrityPolicy() {
+                const response = await fetchWithAuth("/api/v1/system/integrity-policy", {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                    body: JSON.stringify({
+                        allowedConfigurationChanges: splitLines(document.getElementById("allowedConfigurationChanges").value),
+                        allowedFileChanges: splitLines(document.getElementById("allowedFileChanges").value),
+                        allowedTableChanges: splitLines(document.getElementById("allowedTableChanges").value),
+                        maintenanceWindows: readMaintenanceWindows(),
+                        updatedBy: document.getElementById("integrityPolicyUpdatedBy").value.trim() || "system"
+                    })
+                });
+                renderJson(await response.text(), integrityPolicyResult);
+                await loadIntegrityPolicy();
+            }
+
+            document.getElementById("loadProtectionMode").addEventListener("click", () => loadProtectionMode());
+            document.getElementById("loadProtectionHistory").addEventListener("click", () => loadProtectionHistory());
+            document.getElementById("submitProtectionMode").addEventListener("click", () => switchProtectionMode());
+            document.getElementById("recoverSystem").addEventListener("click", () => recoverSystem());
+            document.getElementById("loadSecurityDetections").addEventListener("click", () => { state.detectionPage = 1; loadSecurityDetections(); });
+            document.getElementById("securityDetectionPrevPage").addEventListener("click", () => { if (state.detectionPage > 1) { state.detectionPage--; loadSecurityDetections(); } });
+            document.getElementById("securityDetectionNextPage").addEventListener("click", () => { if (state.detectionPage < state.detectionTotalPages) { state.detectionPage++; loadSecurityDetections(); } });
+            document.getElementById("loadIntegrityPolicy").addEventListener("click", () => loadIntegrityPolicy());
+            document.getElementById("saveIntegrityPolicy").addEventListener("click", () => saveIntegrityPolicy());
+            document.getElementById("addMaintenanceWindow").addEventListener("click", () => {
+                if (maintenanceWindowsBody.querySelector(".text-muted")) {
+                    maintenanceWindowsBody.innerHTML = "";
+                }
+                maintenanceWindowsBody.insertAdjacentHTML("beforeend", createWindowRow({}));
+            });
+            maintenanceWindowsBody.addEventListener("click", event => {
+                const target = event.target;
+                if (target instanceof HTMLElement && target.dataset.removeWindow === "1") {
+                    target.closest("tr")?.remove();
+                    if (maintenanceWindowsBody.querySelectorAll("tr").length === 0) {
+                        renderMaintenanceWindows([]);
+                    }
+                }
             });
 
-            submitProtectionModeButton.addEventListener("click", () => {
-                submitProtectionModeAsync().catch(error => {
-                    protectionModeActionOutput.textContent = error instanceof Error ? error.message : String(error);
-                });
-            });
-
-            loadProtectionHistoryButton.addEventListener("click", () => {
-                loadProtectionHistoryAsync().catch(error => {
-                    protectionHistoryOutput.textContent = error instanceof Error ? error.message : String(error);
-                });
-            });
-
-            recoverButton.addEventListener("click", () => {
-                recoverAsync().catch(error => {
-                    recoverOutput.textContent = error instanceof Error ? error.message : String(error);
-                });
-            });
-
-            recoverIdempotencyKeyInput.value = generateUuid();
+            document.getElementById("recoverIdempotencyKey").value = uuid();
+            loadProtectionMode();
+            loadProtectionHistory();
+            loadSecurityDetections();
+            loadIntegrityPolicy();
         })();
     </script>
 }

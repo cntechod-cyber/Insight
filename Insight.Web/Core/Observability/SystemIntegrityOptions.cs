@@ -26,6 +26,11 @@ public sealed class SystemIntegrityOptions
     public int SuppressionWindowSeconds { get; set; } = 300;
 
     /// <summary>
+    /// 策略文件存储路径。
+    /// </summary>
+    public string PolicyStoragePath { get; set; } = "App_Data/system-integrity-policy.json";
+
+    /// <summary>
     /// 需要监控的配置节名称列表。
     /// </summary>
     public string[] ProtectedConfigurationSections { get; set; } =

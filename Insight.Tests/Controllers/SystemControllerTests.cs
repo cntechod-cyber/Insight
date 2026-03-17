@@ -1,7 +1,10 @@
 using FluentAssertions;
+using Insight.Application.Modules.SystemManagement.Commands;
 using Insight.Application.Modules.SystemManagement.Models;
 using Insight.Application.Modules.SystemManagement.Queries;
 using Insight.Models.Enums;
+using Insight.Shared.Pagination.Interfaces;
+using Insight.Shared.Pagination.Models;
 using Insight.Shared.Results.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -36,9 +39,6 @@ public class SystemControllerTests
         return controller;
     }
 
-    /// <summary>
-    /// 测试恢复成功时会返回成功响应。
-    /// </summary>
     [Test]
     public async Task Should_ReturnOkApiResponse_When_RecoverSucceeded()
     {
@@ -47,8 +47,7 @@ public class SystemControllerTests
         commandBus.Setup(x => x.SendAsync<RecoverSystemCommand, SystemRecoverResult>(
                 It.IsAny<RecoverSystemCommand>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result<SystemRecoverResult>.Success(
-                new SystemRecoverResult("op-1", "done", DateTime.UtcNow)));
+            .ReturnsAsync(Result<SystemRecoverResult>.Success(new SystemRecoverResult("op-1", "done", DateTime.UtcNow)));
 
         var controller = CreateController(commandBus, queryBus, "trace-system");
 
@@ -65,9 +64,6 @@ public class SystemControllerTests
         response.TraceId.Should().Be("trace-system");
     }
 
-    /// <summary>
-    /// 测试查询保护模式时会返回成功响应。
-    /// </summary>
     [Test]
     public async Task Should_ReturnOkApiResponse_When_ProtectionModeQueried()
     {
@@ -76,10 +72,7 @@ public class SystemControllerTests
         queryBus.Setup(x => x.SendAsync<GetSystemProtectionStateQuery, SystemProtectionStateSnapshot>(
                 It.IsAny<GetSystemProtectionStateQuery>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new SystemProtectionStateSnapshot(
-                SystemProtectionMode.ReadOnlyDegraded,
-                "watchdog heartbeat missing",
-                DateTime.UtcNow));
+            .ReturnsAsync(new SystemProtectionStateSnapshot(SystemProtectionMode.ReadOnlyDegraded, "watchdog heartbeat missing", DateTime.UtcNow));
 
         var controller = CreateController(commandBus, queryBus, "trace-system-protection");
 
@@ -91,41 +84,6 @@ public class SystemControllerTests
         response.TraceId.Should().Be("trace-system-protection");
     }
 
-    /// <summary>
-    /// 测试请求紧急锁定时会返回成功响应。
-    /// </summary>
-    [Test]
-    public async Task Should_ReturnOkApiResponse_When_EmergencyLockRequested()
-    {
-        var commandBus = new Mock<ICommandBus>();
-        var queryBus = new Mock<IQueryBus>();
-        commandBus.Setup(x => x.SendAsync<SetSystemProtectionModeCommand, SystemProtectionModeResult>(
-                It.IsAny<SetSystemProtectionModeCommand>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result<SystemProtectionModeResult>.Success(
-                new SystemProtectionModeResult(
-                    SystemProtectionMode.EmergencyLocked,
-                    "intrusion detected",
-                    DateTime.UtcNow,
-                    "admin")));
-
-        var controller = CreateController(commandBus, queryBus, "trace-system-lock");
-
-        var result = await controller.EmergencyLockAsync(new SystemProtectionModeRequest
-        {
-            Reason = "intrusion detected",
-            ChangedBy = "admin"
-        }, CancellationToken.None);
-
-        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
-        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
-        response.Success.Should().BeTrue();
-        response.TraceId.Should().Be("trace-system-lock");
-    }
-
-    /// <summary>
-    /// 测试查询保护历史时会返回成功响应。
-    /// </summary>
     [Test]
     public async Task Should_ReturnOkApiResponse_When_ProtectionHistoryQueried()
     {
@@ -150,30 +108,76 @@ public class SystemControllerTests
         response.TraceId.Should().Be("trace-system-history");
     }
 
-    /// <summary>
-    /// 测试查询系统安全检测事件时会返回成功响应。
-    /// </summary>
     [Test]
     public async Task Should_ReturnOkApiResponse_When_SecurityDetectionsQueried()
     {
         var commandBus = new Mock<ICommandBus>();
         var queryBus = new Mock<IQueryBus>();
-        IReadOnlyCollection<SystemSecurityDetectionEntry> detections = new[]
-        {
-            new SystemSecurityDetectionEntry("intrusion-detection", "abnormal_source_ip", "burst", "10.0.0.8", false, null, DateTime.UtcNow)
-        };
-        queryBus.Setup(x => x.SendAsync<GetSystemSecurityDetectionsQuery, IReadOnlyCollection<SystemSecurityDetectionEntry>>(
+        IPaginatedResult<SystemSecurityDetectionEntry> detections = new PaginatedResult<SystemSecurityDetectionEntry>(
+            new[]
+            {
+                new SystemSecurityDetectionEntry("intrusion-detection", "abnormal_source_ip", "burst", "10.0.0.8", false, null, DateTime.UtcNow)
+            },
+            0,
+            20,
+            1);
+        queryBus.Setup(x => x.SendAsync<GetSystemSecurityDetectionsQuery, IPaginatedResult<SystemSecurityDetectionEntry>>(
                 It.IsAny<GetSystemSecurityDetectionsQuery>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(detections);
 
         var controller = CreateController(commandBus, queryBus, "trace-security-detections");
 
-        var result = await controller.GetSecurityDetectionsAsync(20, "intrusion-detection", CancellationToken.None);
+        var result = await controller.GetSecurityDetectionsAsync(1, 20, "intrusion-detection", null, null, CancellationToken.None);
 
         var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
         var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-security-detections");
+    }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_IntegrityPolicyQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        SystemIntegrityPolicySnapshot snapshot = new(Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), Array.Empty<SystemIntegrityMaintenanceWindow>(), DateTime.UtcNow, "admin");
+        queryBus.Setup(x => x.SendAsync<GetSystemIntegrityPolicyQuery, SystemIntegrityPolicySnapshot>(
+                It.IsAny<GetSystemIntegrityPolicyQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(snapshot);
+
+        var controller = CreateController(commandBus, queryBus, "trace-integrity-policy");
+
+        var result = await controller.GetIntegrityPolicyAsync(CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-integrity-policy");
+    }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_IntegrityPolicyUpdated()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<UpdateSystemIntegrityPolicyCommand, SystemIntegrityPolicySnapshot>(
+                It.IsAny<UpdateSystemIntegrityPolicyCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<SystemIntegrityPolicySnapshot>.Success(
+                new SystemIntegrityPolicySnapshot(Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), Array.Empty<SystemIntegrityMaintenanceWindow>(), DateTime.UtcNow, "admin")));
+
+        var controller = CreateController(commandBus, queryBus, "trace-integrity-update");
+
+        var result = await controller.UpdateIntegrityPolicyAsync(new UpdateSystemIntegrityPolicyCommand
+        {
+            UpdatedBy = "admin"
+        }, CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-integrity-update");
     }
 }

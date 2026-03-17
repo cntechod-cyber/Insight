@@ -1,5 +1,6 @@
 using Insight.Application.Core.Enums;
 using Insight.Application.Core.Interfaces;
+using Insight.Shared.Pagination.Interfaces;
 
 namespace Insight.Application.Modules.SystemManagement.Queries;
 
@@ -9,14 +10,29 @@ namespace Insight.Application.Modules.SystemManagement.Queries;
 public sealed class GetSystemSecurityDetectionsQuery : BaseQuery, IAuthenticatedRequest, IAuthorizedRequest, ISystemProtectionAwareRequest
 {
     /// <summary>
-    /// 查询数量上限。
+    /// 页码，从 1 开始。
     /// </summary>
-    public int Limit { get; init; } = 20;
+    public int Page { get; init; } = 1;
+
+    /// <summary>
+    /// 每页大小。
+    /// </summary>
+    public int PageSize { get; init; } = 20;
 
     /// <summary>
     /// 检测器筛选条件。
     /// </summary>
     public string? Detector { get; init; }
+
+    /// <summary>
+    /// 检测开始时间（UTC）。
+    /// </summary>
+    public DateTime? FromUtc { get; init; }
+
+    /// <summary>
+    /// 检测结束时间（UTC）。
+    /// </summary>
+    public DateTime? ToUtc { get; init; }
 
     /// <summary>
     /// 是否要求认证。

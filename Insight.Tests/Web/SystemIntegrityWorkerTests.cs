@@ -6,6 +6,8 @@ using Insight.Infrastructure.Core.Resilience.Services;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Insight.Shared.Cryptography;
+using Insight.Application.Modules.SystemManagement.Interfaces;
+using Insight.Application.Modules.SystemManagement.Models;
 using Insight.Web.Core.Observability;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -155,7 +157,8 @@ public class SystemIntegrityWorkerTests
         signalSink.Verify(
             item => item.ReportAsync(It.IsAny<SystemProtectionSignal>(), It.IsAny<CancellationToken>()),
             Times.Never);
-        detectionStore.GetRecent(10).Should().Contain(item => item.Suppressed && item.Target == "Authentication");
+        detectionStore.GetRecent(new SystemSecurityDetectionQueryCriteria(1, 10, null, null, null), out _)
+            .Should().Contain(item => item.Suppressed && item.Target == "Authentication");
         Directory.Delete(contentRootPath, true);
     }
 
@@ -185,7 +188,15 @@ public class SystemIntegrityWorkerTests
             ProtectedTables = ["SystemProtectionStates"]
         };
         Mock<ILogger<SystemIntegrityWorker>> logger = new();
-        return new SystemIntegrityWorker(Options.Create(optionsValue), configuration, provider.GetRequiredService<IServiceScopeFactory>(), logger.Object, hostEnvironment.Object, detectionStore ?? new InMemorySystemSecurityDetectionStore(), null, signalSink);
+        Mock<ISystemIntegrityPolicyStore> policyStore = new();
+        policyStore.Setup(item => item.GetCurrent()).Returns(new SystemIntegrityPolicySnapshot(
+            optionsValue.AllowedConfigurationChanges,
+            optionsValue.AllowedFileChanges,
+            optionsValue.AllowedTableChanges,
+            optionsValue.MaintenanceWindows.Select(item => new SystemIntegrityMaintenanceWindow(item.StartUtc, item.EndUtc, item.Reason, item.AllowedTargets)).ToArray(),
+            DateTime.UtcNow,
+            "test"));
+        return new SystemIntegrityWorker(Options.Create(optionsValue), configuration, provider.GetRequiredService<IServiceScopeFactory>(), logger.Object, hostEnvironment.Object, detectionStore ?? new InMemorySystemSecurityDetectionStore(), policyStore.Object, null, signalSink);
     }
 
     /// <summary>

@@ -1,6 +1,8 @@
+using Insight.Application.Modules.SystemManagement.Commands;
 using Insight.Application.Modules.SystemManagement.Models;
 using Insight.Application.Modules.SystemManagement.Queries;
 using Insight.Models.Enums;
+using Insight.Shared.Pagination.Interfaces;
 using Insight.Web.Core.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -48,7 +50,6 @@ public class SystemController : ControllerBase
     public async Task<IActionResult> RecoverAsync([FromBody] RecoverSystemRequest request, CancellationToken cancellationToken)
     {
         RecoverSystemCommand command = request.ToCommand();
-
         object result = await _commandBus.SendAsync<RecoverSystemCommand, SystemRecoverResult>(command, cancellationToken);
         return this.ToCommandActionResult<SystemRecoverResult>(result, "recover failed");
     }
@@ -85,17 +86,54 @@ public class SystemController : ControllerBase
     /// <summary>
     /// 查询最近的系统安全检测事件。
     /// </summary>
-    /// <param name="limit">返回条数上限。</param>
+    /// <param name="page">页码，从 1 开始。</param>
+    /// <param name="pageSize">每页大小。</param>
     /// <param name="detector">检测器筛选条件。</param>
+    /// <param name="fromUtc">检测开始时间（UTC）。</param>
+    /// <param name="toUtc">检测结束时间（UTC）。</param>
     /// <param name="cancellationToken">取消令牌。</param>
-    /// <returns>系统安全检测事件列表。</returns>
+    /// <returns>系统安全检测事件分页结果。</returns>
     [HttpGet("security-detections")]
-    public async Task<IActionResult> GetSecurityDetectionsAsync([FromQuery] int limit = 20, [FromQuery] string? detector = null, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetSecurityDetectionsAsync([FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? detector = null, [FromQuery] DateTime? fromUtc = null, [FromQuery] DateTime? toUtc = null, CancellationToken cancellationToken = default)
     {
-        IReadOnlyCollection<SystemSecurityDetectionEntry>? detections = await _queryBus.SendAsync<GetSystemSecurityDetectionsQuery, IReadOnlyCollection<SystemSecurityDetectionEntry>>(
-            new GetSystemSecurityDetectionsQuery { Limit = limit, Detector = detector },
+        IPaginatedResult<SystemSecurityDetectionEntry>? detections = await _queryBus.SendAsync<GetSystemSecurityDetectionsQuery, IPaginatedResult<SystemSecurityDetectionEntry>>(
+            new GetSystemSecurityDetectionsQuery
+            {
+                Page = page,
+                PageSize = pageSize,
+                Detector = detector,
+                FromUtc = fromUtc,
+                ToUtc = toUtc
+            },
             cancellationToken);
         return this.OkApiResponse(detections);
+    }
+
+    /// <summary>
+    /// 查询系统完整性策略。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>系统完整性策略快照。</returns>
+    [HttpGet("integrity-policy")]
+    public async Task<IActionResult> GetIntegrityPolicyAsync(CancellationToken cancellationToken = default)
+    {
+        SystemIntegrityPolicySnapshot? snapshot = await _queryBus.SendAsync<GetSystemIntegrityPolicyQuery, SystemIntegrityPolicySnapshot>(
+            new GetSystemIntegrityPolicyQuery(),
+            cancellationToken);
+        return this.OkApiResponse(snapshot);
+    }
+
+    /// <summary>
+    /// 更新系统完整性策略。
+    /// </summary>
+    /// <param name="command">更新命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>更新后的系统完整性策略。</returns>
+    [HttpPut("integrity-policy")]
+    public async Task<IActionResult> UpdateIntegrityPolicyAsync([FromBody] UpdateSystemIntegrityPolicyCommand command, CancellationToken cancellationToken = default)
+    {
+        object result = await _commandBus.SendAsync<UpdateSystemIntegrityPolicyCommand, SystemIntegrityPolicySnapshot>(command, cancellationToken);
+        return this.ToCommandActionResult<SystemIntegrityPolicySnapshot>(result, "update integrity policy failed");
     }
 
     /// <summary>

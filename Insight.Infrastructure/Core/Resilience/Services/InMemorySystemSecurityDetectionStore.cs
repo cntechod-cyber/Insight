@@ -44,23 +44,38 @@ public sealed class InMemorySystemSecurityDetectionStore : ISystemSecurityDetect
     /// <summary>
     /// 获取最近的系统安全检测事件。
     /// </summary>
-    /// <param name="limit">返回条数上限。</param>
-    /// <param name="detector">检测器筛选条件。</param>
+    /// <param name="criteria">查询条件。</param>
+    /// <param name="totalCount">总记录数。</param>
     /// <returns>检测事件列表。</returns>
-    public IReadOnlyCollection<SystemSecurityDetectionEntry> GetRecent(int limit, string? detector = null)
+    public IReadOnlyCollection<SystemSecurityDetectionEntry> GetRecent(SystemSecurityDetectionQueryCriteria criteria, out int totalCount)
     {
-        int normalizedLimit = Math.Clamp(limit, 1, 200);
+        ArgumentNullException.ThrowIfNull(criteria);
+        int page = Math.Max(1, criteria.Page);
+        int pageSize = Math.Clamp(criteria.PageSize, 1, 200);
 
         lock (_syncRoot)
         {
             IEnumerable<SystemSecurityDetectionEntry> query = _entries;
-            if (!string.IsNullOrWhiteSpace(detector))
+            if (!string.IsNullOrWhiteSpace(criteria.Detector))
             {
-                query = query.Where(item => string.Equals(item.Detector, detector, StringComparison.OrdinalIgnoreCase));
+                query = query.Where(item => string.Equals(item.Detector, criteria.Detector, StringComparison.OrdinalIgnoreCase));
             }
 
-            return query
-                .Take(normalizedLimit)
+            if (criteria.FromUtc.HasValue)
+            {
+                query = query.Where(item => item.DetectedAtUtc >= criteria.FromUtc.Value);
+            }
+
+            if (criteria.ToUtc.HasValue)
+            {
+                query = query.Where(item => item.DetectedAtUtc <= criteria.ToUtc.Value);
+            }
+
+            SystemSecurityDetectionEntry[] filtered = query.ToArray();
+            totalCount = filtered.Length;
+            return filtered
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .ToArray();
         }
     }

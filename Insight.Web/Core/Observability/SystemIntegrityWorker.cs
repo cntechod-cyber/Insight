@@ -54,6 +54,11 @@ public sealed class SystemIntegrityWorker : BackgroundService
     private readonly ISystemSecurityDetectionStore _detectionStore;
 
     /// <summary>
+    /// 系统完整性策略存储接口。
+    /// </summary>
+    private readonly ISystemIntegrityPolicyStore _policyStore;
+
+    /// <summary>
     /// 时间提供器。
     /// </summary>
     private readonly ITimeProvider _timeProvider;
@@ -98,7 +103,7 @@ public sealed class SystemIntegrityWorker : BackgroundService
     /// <param name="hostEnvironment">宿主环境。</param>
     /// <param name="timeProvider">时间提供器。</param>
     /// <param name="systemProtectionSignalSink">系统保护信号接收接口。</param>
-    public SystemIntegrityWorker(IOptions<SystemIntegrityOptions> options, IConfiguration configuration, IServiceScopeFactory serviceScopeFactory, ILogger<SystemIntegrityWorker> logger, IHostEnvironment hostEnvironment, ISystemSecurityDetectionStore detectionStore, ITimeProvider? timeProvider = null, ISystemProtectionSignalSink? systemProtectionSignalSink = null)
+    public SystemIntegrityWorker(IOptions<SystemIntegrityOptions> options, IConfiguration configuration, IServiceScopeFactory serviceScopeFactory, ILogger<SystemIntegrityWorker> logger, IHostEnvironment hostEnvironment, ISystemSecurityDetectionStore detectionStore, ISystemIntegrityPolicyStore policyStore, ITimeProvider? timeProvider = null, ISystemProtectionSignalSink? systemProtectionSignalSink = null)
     {
         _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
@@ -106,6 +111,7 @@ public sealed class SystemIntegrityWorker : BackgroundService
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _contentRootPath = hostEnvironment?.ContentRootPath ?? throw new ArgumentNullException(nameof(hostEnvironment));
         _detectionStore = detectionStore ?? throw new ArgumentNullException(nameof(detectionStore));
+        _policyStore = policyStore ?? throw new ArgumentNullException(nameof(policyStore));
         _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
         _systemProtectionSignalSink = systemProtectionSignalSink;
     }
@@ -432,11 +438,12 @@ public sealed class SystemIntegrityWorker : BackgroundService
     /// <returns>是否命中白名单。</returns>
     private bool IsWhitelisted(string signalName, string target)
     {
+        SystemIntegrityPolicySnapshot policy = _policyStore.GetCurrent();
         string[] whitelist = signalName switch
         {
-            "protected_configuration_changed" => _options.AllowedConfigurationChanges,
-            "protected_file_changed" => _options.AllowedFileChanges,
-            "protected_table_changed" => _options.AllowedTableChanges,
+            "protected_configuration_changed" => policy.AllowedConfigurationChanges.ToArray(),
+            "protected_file_changed" => policy.AllowedFileChanges.ToArray(),
+            "protected_table_changed" => policy.AllowedTableChanges.ToArray(),
             _ => Array.Empty<string>()
         };
 
@@ -452,14 +459,14 @@ public sealed class SystemIntegrityWorker : BackgroundService
     private bool IsWithinMaintenanceWindow(string target, out string reason)
     {
         DateTime utcNow = _timeProvider.UtcNow;
-        foreach (IntegrityMaintenanceWindowOptions window in _options.MaintenanceWindows)
+        foreach (SystemIntegrityMaintenanceWindow window in _policyStore.GetCurrent().MaintenanceWindows)
         {
             if (window.StartUtc == default || window.EndUtc == default || utcNow < window.StartUtc || utcNow > window.EndUtc)
             {
                 continue;
             }
 
-            if (window.AllowedTargets.Length == 0 || window.AllowedTargets.Any(item => string.Equals(item, target, StringComparison.OrdinalIgnoreCase)))
+            if (window.AllowedTargets.Count == 0 || window.AllowedTargets.Any(item => string.Equals(item, target, StringComparison.OrdinalIgnoreCase)))
             {
                 reason = string.IsNullOrWhiteSpace(window.Reason) ? "matched maintenance window" : $"matched maintenance window: {window.Reason}";
                 return true;
