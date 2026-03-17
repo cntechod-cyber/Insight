@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Insight.Application.Core.Enums;
 using Insight.Application.Modules.SystemManagement.Commands;
 using Insight.Application.Modules.SystemManagement.Interfaces;
 using Insight.Application.Modules.SystemManagement.Models;
@@ -133,6 +134,34 @@ public class SystemControllerTests
         var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-runtime-overview");
+    }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_RuntimeProtectionEventsQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        IPaginatedResult<RuntimeProtectionEventEntry> events = new PaginatedResult<RuntimeProtectionEventEntry>(
+            new[]
+            {
+                new RuntimeProtectionEventEntry(RuntimeProtectionEventKind.RecoverySucceeded, "RabbitMqPublishExecutor", "Platform", "kind=RebuildConnection; verified=True", DateTime.UtcNow)
+            },
+            0,
+            10,
+            1);
+        queryBus.Setup(x => x.SendAsync<GetRuntimeProtectionEventsQuery, IPaginatedResult<RuntimeProtectionEventEntry>>(
+                It.IsAny<GetRuntimeProtectionEventsQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(events);
+
+        var controller = CreateController(commandBus, queryBus, "trace-runtime-events");
+
+        var result = await controller.GetRuntimeProtectionEventsAsync(new GetRuntimeProtectionEventsQuery(), CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-runtime-events");
     }
 
     [Test]

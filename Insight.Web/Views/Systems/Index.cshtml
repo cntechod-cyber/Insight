@@ -645,15 +645,14 @@
                 const data = payload.data || {};
                 const moduleProtections = data.moduleProtections || [];
                 const componentPage = data.components || {};
-                const eventPage = data.events || {};
                 const components = componentPage.items || [];
-                const events = eventPage.items || [];
+                const overviewEvents = (data.events || {}).items || [];
 
                 document.getElementById("runtimeSystemProtectionValue").textContent = `${data.systemProtection?.mode || "-"} / ${data.systemProtection?.reason || "-"}`;
                 document.getElementById("runtimeOverviewGeneratedAt").textContent = formatDateTime(data.generatedAtUtc);
                 document.getElementById("runtimeModuleProtectionCount").textContent = moduleProtections.filter(item => item.mode && item.mode !== "Normal").length.toString();
                 document.getElementById("runtimeUnhealthyComponentCount").textContent = components.filter(item => item.state && item.state !== "Healthy").length.toString();
-                document.getElementById("runtimeRecoveryEventCount").textContent = events.filter(item => item.kind && item.kind.indexOf("Recovery") >= 0).length.toString();
+                document.getElementById("runtimeRecoveryEventCount").textContent = overviewEvents.filter(item => item.kind && item.kind.indexOf("Recovery") >= 0).length.toString();
 
                 const moduleBody = document.getElementById("runtimeModuleProtectionTableBody");
                 moduleBody.innerHTML = "";
@@ -693,12 +692,17 @@
                     runtimeComponentNextPage.disabled = state.runtimeComponentPage >= state.runtimeComponentTotalPages;
                 }
 
+            }
+
+            function renderRuntimeProtectionEvents(payload) {
                 const eventBody = document.getElementById("runtimeEventTableBody");
+                const page = payload.data || {};
+                const items = page.items || [];
                 eventBody.innerHTML = "";
-                if (!events.length) {
+                if (!items.length) {
                     eventBody.appendChild(createEmptyRow(3, "暂无恢复或退出记录"));
                 } else {
-                    events.forEach(item => {
+                    items.forEach(item => {
                         const row = document.createElement("tr");
                         const componentSummary = item.moduleName
                             ? `${item.componentName || "-"} / ${item.moduleName}`
@@ -710,10 +714,11 @@
                         eventBody.appendChild(row);
                     });
                 }
-                state.runtimeEventTotalPages = Math.max(1, Number(eventPage.totalPages || 1));
+
+                state.runtimeEventTotalPages = Math.max(1, Number(page.totalPages || 1));
                 const runtimeEventPageSummary = document.getElementById("runtimeEventPageSummary");
                 if (runtimeEventPageSummary) {
-                    runtimeEventPageSummary.textContent = `第 ${Number(eventPage.pageIndex || 0) + 1} / ${state.runtimeEventTotalPages} 页，共 ${Number(eventPage.totalCount || 0)} 条`;
+                    runtimeEventPageSummary.textContent = `第 ${Number(page.pageIndex || 0) + 1} / ${state.runtimeEventTotalPages} 页，共 ${Number(page.totalCount || 0)} 条`;
                 }
                 const runtimeEventPrevPage = document.getElementById("runtimeEventPrevPage");
                 if (runtimeEventPrevPage) {
@@ -820,15 +825,10 @@
                 const query = new URLSearchParams();
                 query.set("componentPage", String(state.runtimeComponentPage));
                 query.set("componentPageSize", "10");
-                query.set("eventPage", String(state.runtimeEventPage));
-                query.set("eventPageSize", "10");
 
                 const componentState = document.getElementById("runtimeComponentStateFilter")?.value;
                 const componentType = document.getElementById("runtimeComponentTypeFilter")?.value;
                 const componentName = document.getElementById("runtimeComponentNameFilter")?.value?.trim();
-                const eventKind = document.getElementById("runtimeEventKindFilter")?.value;
-                const eventComponentName = document.getElementById("runtimeEventComponentFilter")?.value?.trim();
-                const eventModuleName = document.getElementById("runtimeEventModuleFilter")?.value?.trim();
 
                 if (componentState) {
                     query.set("componentState", componentState);
@@ -839,17 +839,29 @@
                 if (componentName) {
                     query.set("componentName", componentName);
                 }
+
+                renderRuntimeProtectionOverview(await fetchJson(`/api/v1/system/runtime-protection-overview?${query.toString()}`));
+            }
+
+            async function loadRuntimeProtectionEvents() {
+                const query = new URLSearchParams();
+                query.set("page", String(state.runtimeEventPage));
+                query.set("pageSize", "10");
+
+                const eventKind = document.getElementById("runtimeEventKindFilter")?.value;
+                const eventComponentName = document.getElementById("runtimeEventComponentFilter")?.value?.trim();
+                const eventModuleName = document.getElementById("runtimeEventModuleFilter")?.value?.trim();
                 if (eventKind) {
                     query.set("eventKind", eventKind);
                 }
                 if (eventComponentName) {
-                    query.set("eventComponentName", eventComponentName);
+                    query.set("componentName", eventComponentName);
                 }
                 if (eventModuleName) {
                     query.set("eventModuleName", eventModuleName);
                 }
 
-                renderRuntimeProtectionOverview(await fetchJson(`/api/v1/system/runtime-protection-overview?${query.toString()}`));
+                renderRuntimeProtectionEvents(await fetchJson(`/api/v1/system/runtime-protection-events?${query.toString()}`));
             }
 
             async function loadProtectionHistory() {
@@ -982,6 +994,7 @@
                 state.runtimeComponentPage = 1;
                 state.runtimeEventPage = 1;
                 loadRuntimeProtectionOverview();
+                loadRuntimeProtectionEvents();
             });
             document.getElementById("loadProtectionHistory").addEventListener("click", () => loadProtectionHistory());
             document.getElementById("recoverSystem").addEventListener("click", () => recoverSystem());
@@ -1013,32 +1026,43 @@
             document.getElementById("runtimeEventPrevPage")?.addEventListener("click", () => {
                 if (state.runtimeEventPage > 1) {
                     state.runtimeEventPage--;
-                    loadRuntimeProtectionOverview();
+                    loadRuntimeProtectionEvents();
                 }
             });
             document.getElementById("runtimeEventNextPage")?.addEventListener("click", () => {
                 if (state.runtimeEventPage < state.runtimeEventTotalPages) {
                     state.runtimeEventPage++;
-                    loadRuntimeProtectionOverview();
+                    loadRuntimeProtectionEvents();
                 }
             });
-            ["runtimeComponentStateFilter", "runtimeComponentTypeFilter", "runtimeEventKindFilter"].forEach(id => {
+            ["runtimeComponentStateFilter", "runtimeComponentTypeFilter"].forEach(id => {
                 document.getElementById(id)?.addEventListener("change", () => {
                     state.runtimeComponentPage = 1;
-                    state.runtimeEventPage = 1;
                     loadRuntimeProtectionOverview();
                 });
             });
-            ["runtimeComponentNameFilter", "runtimeEventComponentFilter", "runtimeEventModuleFilter"].forEach(id => {
+            ["runtimeComponentNameFilter"].forEach(id => {
                 document.getElementById(id)?.addEventListener("change", () => {
                     state.runtimeComponentPage = 1;
-                    state.runtimeEventPage = 1;
                     loadRuntimeProtectionOverview();
+                });
+            });
+            ["runtimeEventKindFilter"].forEach(id => {
+                document.getElementById(id)?.addEventListener("change", () => {
+                    state.runtimeEventPage = 1;
+                    loadRuntimeProtectionEvents();
+                });
+            });
+            ["runtimeEventComponentFilter", "runtimeEventModuleFilter"].forEach(id => {
+                document.getElementById(id)?.addEventListener("change", () => {
+                    state.runtimeEventPage = 1;
+                    loadRuntimeProtectionEvents();
                 });
             });
 
             document.getElementById("recoverIdempotencyKey").value = uuid();
             loadRuntimeProtectionOverview();
+            loadRuntimeProtectionEvents();
             loadProtectionMode();
             loadProtectionHistory();
             loadSecurityDetections();

@@ -1,4 +1,5 @@
 using Insight.Application.Modules.SystemManagement.Commands;
+using Insight.Application.Core.Models;
 using Insight.Application.Modules.SystemManagement.Models;
 using Insight.Application.Modules.SystemManagement.Queries;
 using Insight.Models.Enums;
@@ -94,6 +95,19 @@ public class SystemController : ControllerBase
     {
         RuntimeProtectionOverview? overview = await _queryBus.SendAsync<GetRuntimeProtectionOverviewQuery, RuntimeProtectionOverview>(query, cancellationToken);
         return this.OkApiResponse(overview);
+    }
+
+    /// <summary>
+    /// 查询运行时保护事件分页列表。
+    /// </summary>
+    /// <param name="query">查询条件。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>运行时保护事件分页结果。</returns>
+    [HttpGet("runtime-protection-events")]
+    public async Task<IActionResult> GetRuntimeProtectionEventsAsync([FromQuery] GetRuntimeProtectionEventsQuery query, CancellationToken cancellationToken = default)
+    {
+        IPaginatedResult<RuntimeProtectionEventEntry>? events = await _queryBus.SendAsync<GetRuntimeProtectionEventsQuery, IPaginatedResult<RuntimeProtectionEventEntry>>(query, cancellationToken);
+        return this.OkApiResponse(events);
     }
 
     /// <summary>
