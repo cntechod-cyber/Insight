@@ -14,6 +14,12 @@ public interface IRuntimeProtectionEventStore
     void Record(RuntimeProtectionEventEntry entry);
 
     /// <summary>
+    /// 获取全部运行时保护事件。
+    /// </summary>
+    /// <returns>事件记录集合。</returns>
+    IReadOnlyCollection<RuntimeProtectionEventEntry> GetAll();
+
+    /// <summary>
     /// 获取最近的运行时保护事件。
     /// </summary>
     /// <param name="limit">返回数量上限。</param>

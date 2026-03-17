@@ -1,8 +1,9 @@
-using Insight.Application.Core.Interfaces;
 using Insight.Application.Core.Models;
 using Insight.Application.Modules.SystemManagement.Interfaces;
 using Insight.Application.Modules.SystemManagement.Models;
 using Insight.Application.Modules.SystemManagement.Queries;
+using Insight.Shared.Pagination.Interfaces;
+using Insight.Shared.Pagination.Models;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
 using Insight.Shared.Time.Implementations;
@@ -66,13 +67,53 @@ public sealed class GetRuntimeProtectionOverviewQueryHandler : IQueryHandler<Get
     public Task<IResult<RuntimeProtectionOverview>> HandleAsync(GetRuntimeProtectionOverviewQuery query, CancellationToken cancellationToken = default)
     {
         _ = cancellationToken;
+        IReadOnlyCollection<ModuleProtectionStateSnapshot> moduleProtections = _moduleProtectionStateStore
+            .GetAll()
+            .OrderBy(item => item.ModuleName, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        IEnumerable<RuntimeComponentHealthSnapshot> filteredComponents = _runtimeComponentHealthRegistry
+            .GetSnapshots()
+            .Where(item => query.ComponentState == null || item.State == query.ComponentState.Value)
+            .Where(item => query.ComponentType == null || item.ComponentType == query.ComponentType.Value)
+            .Where(item => string.IsNullOrWhiteSpace(query.ComponentName) || item.ComponentName.Contains(query.ComponentName, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(item => item.ComponentName, StringComparer.OrdinalIgnoreCase);
+
+        IEnumerable<RuntimeProtectionEventEntry> filteredEvents = _runtimeProtectionEventStore
+            .GetAll()
+            .Where(item => query.EventKind == null || item.Kind == query.EventKind.Value)
+            .Where(item => string.IsNullOrWhiteSpace(query.EventComponentName) || item.ComponentName.Contains(query.EventComponentName, StringComparison.OrdinalIgnoreCase))
+            .Where(item => string.IsNullOrWhiteSpace(query.EventModuleName) || (!string.IsNullOrWhiteSpace(item.ModuleName) && item.ModuleName.Contains(query.EventModuleName, StringComparison.OrdinalIgnoreCase)))
+            .OrderByDescending(item => item.OccurredAtUtc);
+
         RuntimeProtectionOverview overview = new(
             _systemProtectionStateStore.GetCurrent(),
-            _moduleProtectionStateStore.GetAll().OrderBy(item => item.ModuleName, StringComparer.OrdinalIgnoreCase).ToArray(),
-            _runtimeComponentHealthRegistry.GetSnapshots().OrderBy(item => item.ComponentName, StringComparer.OrdinalIgnoreCase).ToArray(),
-            _runtimeProtectionEventStore.GetRecent(query.EventLimit),
+            moduleProtections,
+            Paginate(filteredComponents, query.ComponentPage, query.ComponentPageSize),
+            Paginate(filteredEvents, query.EventPage, query.EventPageSize),
             _timeProvider.UtcNow);
         IResult<RuntimeProtectionOverview> result = Result<RuntimeProtectionOverview>.Success(overview);
         return Task.FromResult(result);
+    }
+
+    /// <summary>
+    /// 对枚举结果执行分页。
+    /// </summary>
+    /// <typeparam name="T">数据项类型。</typeparam>
+    /// <param name="source">源数据。</param>
+    /// <param name="page">页码，从 1 开始。</param>
+    /// <param name="pageSize">分页大小。</param>
+    /// <returns>分页结果。</returns>
+    private static IPaginatedResult<T> Paginate<T>(IEnumerable<T> source, int page, int pageSize)
+    {
+        int normalizedPageSize = pageSize > 0 ? pageSize : 10;
+        int normalizedPage = page > 0 ? page : 1;
+        T[] allItems = source.ToArray();
+        int pageIndex = normalizedPage - 1;
+        IReadOnlyList<T> items = allItems
+            .Skip(pageIndex * normalizedPageSize)
+            .Take(normalizedPageSize)
+            .ToArray();
+        return new PaginatedResult<T>(items, pageIndex, normalizedPageSize, allItems.Length);
     }
 }

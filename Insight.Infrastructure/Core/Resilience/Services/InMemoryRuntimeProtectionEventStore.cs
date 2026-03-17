@@ -42,6 +42,18 @@ public sealed class InMemoryRuntimeProtectionEventStore : IRuntimeProtectionEven
     }
 
     /// <summary>
+    /// 获取全部运行时保护事件。
+    /// </summary>
+    /// <returns>事件记录集合。</returns>
+    public IReadOnlyCollection<RuntimeProtectionEventEntry> GetAll()
+    {
+        lock (_syncRoot)
+        {
+            return _entries.ToArray();
+        }
+    }
+
+    /// <summary>
     /// 获取最近的运行时保护事件。
     /// </summary>
     /// <param name="limit">返回数量上限。</param>

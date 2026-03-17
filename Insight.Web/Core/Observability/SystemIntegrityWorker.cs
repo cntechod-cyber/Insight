@@ -96,6 +96,11 @@ public sealed class SystemIntegrityWorker : BackgroundService
     private bool _baselineInitialized;
 
     /// <summary>
+    /// 内部状态同步锁。
+    /// </summary>
+    private readonly object _stateSyncRoot = new();
+
+    /// <summary>
     /// 运行时组件健康注册表。
     /// </summary>
     private readonly IRuntimeComponentHealthRegistry? _runtimeComponentHealthRegistry;
@@ -131,8 +136,8 @@ public sealed class SystemIntegrityWorker : BackgroundService
             "SystemIntegrityWorker",
             ComponentRecoveryKind.RestartWorker,
             "Platform",
-            _ => Task.FromResult("system integrity worker restart requested"),
-            _ => Task.FromResult(true)));
+            ResetWorkerStateAsync,
+            VerifyWorkerStateAsync));
     }
 
     /// <summary>
@@ -569,5 +574,44 @@ public sealed class SystemIntegrityWorker : BackgroundService
     private static string FormatDate(DateTime? value)
     {
         return value?.ToUniversalTime().ToString("O") ?? string.Empty;
+    }
+
+    /// <summary>
+    /// 重置完整性检测器内部状态并要求重新建立基线。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>重置结果描述。</returns>
+    private Task<string> ResetWorkerStateAsync(CancellationToken cancellationToken)
+    {
+        _ = cancellationToken;
+        lock (_stateSyncRoot)
+        {
+            _configurationFingerprints.Clear();
+            _fileFingerprints.Clear();
+            _tableFingerprints.Clear();
+            _lastAlertUtcById.Clear();
+            _baselineInitialized = false;
+        }
+
+        return Task.FromResult("system integrity baseline reset");
+    }
+
+    /// <summary>
+    /// 验证完整性检测器状态是否已重置。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>是否验证成功。</returns>
+    private Task<bool> VerifyWorkerStateAsync(CancellationToken cancellationToken)
+    {
+        _ = cancellationToken;
+        lock (_stateSyncRoot)
+        {
+            return Task.FromResult(
+                !_baselineInitialized
+                && _configurationFingerprints.Count == 0
+                && _fileFingerprints.Count == 0
+                && _tableFingerprints.Count == 0
+                && _lastAlertUtcById.Count == 0);
+        }
     }
 }

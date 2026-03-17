@@ -76,6 +76,11 @@ public sealed class RuntimeHealthWorker : BackgroundService
     private readonly Dictionary<string, DateTime> _lastAlertUtcById = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// 内部状态同步锁。
+    /// </summary>
+    private readonly object _stateSyncRoot = new();
+
+    /// <summary>
     /// 初始化运行时组件健康检测后台服务实例。
     /// </summary>
     /// <param name="options">运行时健康配置。</param>
@@ -106,8 +111,8 @@ public sealed class RuntimeHealthWorker : BackgroundService
             "RuntimeHealthWorker",
             ComponentRecoveryKind.RestartWorker,
             "Platform",
-            _ => Task.FromResult("runtime health worker restart requested"),
-            _ => Task.FromResult(true)));
+            ResetWorkerStateAsync,
+            VerifyWorkerStateAsync));
     }
 
     /// <summary>
@@ -385,5 +390,35 @@ public sealed class RuntimeHealthWorker : BackgroundService
         }
 
         return string.Empty;
+    }
+
+    /// <summary>
+    /// 重置运行时健康评估器内部状态。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>重置结果描述。</returns>
+    private Task<string> ResetWorkerStateAsync(CancellationToken cancellationToken)
+    {
+        _ = cancellationToken;
+        lock (_stateSyncRoot)
+        {
+            _lastAlertUtcById.Clear();
+        }
+
+        return Task.FromResult("runtime health worker state reset");
+    }
+
+    /// <summary>
+    /// 验证运行时健康评估器状态是否已重置。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>是否验证成功。</returns>
+    private Task<bool> VerifyWorkerStateAsync(CancellationToken cancellationToken)
+    {
+        _ = cancellationToken;
+        lock (_stateSyncRoot)
+        {
+            return Task.FromResult(_lastAlertUtcById.Count == 0);
+        }
     }
 }

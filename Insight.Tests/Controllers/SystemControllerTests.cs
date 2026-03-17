@@ -117,8 +117,8 @@ public class SystemControllerTests
         RuntimeProtectionOverview overview = new(
             new SystemProtectionStateSnapshot(SystemProtectionMode.Normal, "normal", DateTime.UtcNow),
             Array.Empty<ModuleProtectionStateSnapshot>(),
-            Array.Empty<RuntimeComponentHealthSnapshot>(),
-            Array.Empty<RuntimeProtectionEventEntry>(),
+            new PaginatedResult<RuntimeComponentHealthSnapshot>(Array.Empty<RuntimeComponentHealthSnapshot>(), 0, 10, 0),
+            new PaginatedResult<RuntimeProtectionEventEntry>(Array.Empty<RuntimeProtectionEventEntry>(), 0, 10, 0),
             DateTime.UtcNow);
         queryBus.Setup(x => x.SendAsync<GetRuntimeProtectionOverviewQuery, RuntimeProtectionOverview>(
                 It.IsAny<GetRuntimeProtectionOverviewQuery>(),
@@ -127,7 +127,7 @@ public class SystemControllerTests
 
         var controller = CreateController(commandBus, queryBus, "trace-runtime-overview");
 
-        var result = await controller.GetRuntimeProtectionOverviewAsync(20, CancellationToken.None);
+        var result = await controller.GetRuntimeProtectionOverviewAsync(new GetRuntimeProtectionOverviewQuery(), CancellationToken.None);
 
         var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
         var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;

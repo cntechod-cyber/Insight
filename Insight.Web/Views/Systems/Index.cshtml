@@ -16,6 +16,58 @@
                     <h2 class="h5 mb-0">运行时保护总览</h2>
                     <button id="loadRuntimeProtectionOverview" class="btn btn-outline-primary btn-sm" type="button">刷新</button>
                 </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-xl-4">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">组件</span>
+                            <select id="runtimeComponentStateFilter" class="form-select">
+                                <option value="">全部状态</option>
+                                <option value="Healthy">Healthy</option>
+                                <option value="Degraded">Degraded</option>
+                                <option value="Stalled">Stalled</option>
+                            </select>
+                            <select id="runtimeComponentTypeFilter" class="form-select">
+                                <option value="">全部类型</option>
+                                <option value="BackgroundWorker">BackgroundWorker</option>
+                                <option value="BusPipeline">BusPipeline</option>
+                                <option value="ExternalDependency">ExternalDependency</option>
+                                <option value="Module">Module</option>
+                            </select>
+                        </div>
+                        <div class="pagination-wrapper mt-2">
+                            <span id="runtimeComponentPageSummary" class="page-summary">第 1 / 1 页，共 0 条</span>
+                            <div class="btn-group">
+                                <button id="runtimeComponentPrevPage" class="btn btn-outline-secondary btn-sm" type="button">上一页</button>
+                                <button id="runtimeComponentNextPage" class="btn btn-outline-secondary btn-sm" type="button">下一页</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-xl-2">
+                        <input id="runtimeComponentNameFilter" class="form-control form-control-sm" type="text" placeholder="组件名" />
+                    </div>
+                    <div class="col-xl-3">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">事件</span>
+                            <select id="runtimeEventKindFilter" class="form-select">
+                                <option value="">全部事件</option>
+                                <option value="AnomalyDetected">AnomalyDetected</option>
+                                <option value="RecoveryAttempted">RecoveryAttempted</option>
+                                <option value="RecoverySucceeded">RecoverySucceeded</option>
+                                <option value="RecoveryFailed">RecoveryFailed</option>
+                                <option value="ModuleProtectionActivated">ModuleProtectionActivated</option>
+                                <option value="ModuleProtectionRestored">ModuleProtectionRestored</option>
+                                <option value="SystemProtectionRestored">SystemProtectionRestored</option>
+                                <option value="SystemProtectionEscalated">SystemProtectionEscalated</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-xl-3">
+                        <div class="input-group input-group-sm">
+                            <input id="runtimeEventComponentFilter" class="form-control" type="text" placeholder="事件组件名" />
+                            <input id="runtimeEventModuleFilter" class="form-control" type="text" placeholder="事件模块名" />
+                        </div>
+                    </div>
+                </div>
                 <div class="row g-3">
                     <div class="col-lg-3">
                         <div class="border rounded-3 p-3 h-100">
@@ -391,7 +443,7 @@
 @section Scripts {
     <script>
         (() => {
-            const state = { detectionPage: 1, detectionTotalPages: 1, auditPage: 1, auditTotalPages: 1 };
+            const state = { detectionPage: 1, detectionTotalPages: 1, auditPage: 1, auditTotalPages: 1, runtimeComponentPage: 1, runtimeComponentTotalPages: 1, runtimeEventPage: 1, runtimeEventTotalPages: 1 };
 
             function fetchWithAuth(url, options = {}) {
                 if (!window.InsightAuth) {
@@ -448,6 +500,28 @@
                 const element = document.getElementById(elementId);
                 element.className = `alert alert-${type} mb-0`;
                 element.textContent = message;
+            }
+
+            function ensureRuntimeOverviewPager(summaryId, prevButtonId, nextButtonId, tableBodyId) {
+                if (document.getElementById(summaryId)) {
+                    return;
+                }
+
+                const tableBody = document.getElementById(tableBodyId);
+                const tableResponsive = tableBody?.closest(".table-responsive");
+                if (!tableResponsive?.parentElement) {
+                    return;
+                }
+
+                const wrapper = document.createElement("div");
+                wrapper.className = "pagination-wrapper mt-2";
+                wrapper.innerHTML = `
+                    <span id="${summaryId}" class="page-summary">第 1 / 1 页，共 0 条</span>
+                    <div class="btn-group">
+                        <button id="${prevButtonId}" class="btn btn-outline-secondary btn-sm" type="button">上一页</button>
+                        <button id="${nextButtonId}" class="btn btn-outline-secondary btn-sm" type="button">下一页</button>
+                    </div>`;
+                tableResponsive.parentElement.appendChild(wrapper);
             }
 
             function createRemoveButton() {
@@ -561,8 +635,10 @@
             function renderRuntimeProtectionOverview(payload) {
                 const data = payload.data || {};
                 const moduleProtections = data.moduleProtections || [];
-                const components = data.components || [];
-                const events = data.events || [];
+                const componentPage = data.components || {};
+                const eventPage = data.events || {};
+                const components = componentPage.items || [];
+                const events = eventPage.items || [];
 
                 document.getElementById("runtimeSystemProtectionValue").textContent = `${data.systemProtection?.mode || "-"} / ${data.systemProtection?.reason || "-"}`;
                 document.getElementById("runtimeOverviewGeneratedAt").textContent = formatDateTime(data.generatedAtUtc);
@@ -588,14 +664,24 @@
                 if (!components.length) {
                     componentBody.appendChild(createEmptyRow(4, "暂无组件数据"));
                 } else {
-                    components
-                        .slice()
-                        .sort((left, right) => (left.componentName || "").localeCompare(right.componentName || ""))
-                        .forEach(item => {
-                            const row = document.createElement("tr");
-                            row.innerHTML = `<td>${item.componentName || "-"}</td><td>${item.componentType || "-"}</td><td>${item.state || "-"}</td><td>${formatDateTime(item.lastHeartbeatUtc)}</td>`;
-                            componentBody.appendChild(row);
-                        });
+                    components.forEach(item => {
+                        const row = document.createElement("tr");
+                        row.innerHTML = `<td>${item.componentName || "-"}</td><td>${item.componentType || "-"}</td><td>${item.state || "-"}</td><td>${formatDateTime(item.lastHeartbeatUtc)}</td>`;
+                        componentBody.appendChild(row);
+                    });
+                }
+                state.runtimeComponentTotalPages = Math.max(1, Number(componentPage.totalPages || 1));
+                const runtimeComponentPageSummary = document.getElementById("runtimeComponentPageSummary");
+                if (runtimeComponentPageSummary) {
+                    runtimeComponentPageSummary.textContent = `第 ${Number(componentPage.pageIndex || 0) + 1} / ${state.runtimeComponentTotalPages} 页，共 ${Number(componentPage.totalCount || 0)} 条`;
+                }
+                const runtimeComponentPrevPage = document.getElementById("runtimeComponentPrevPage");
+                if (runtimeComponentPrevPage) {
+                    runtimeComponentPrevPage.disabled = state.runtimeComponentPage <= 1;
+                }
+                const runtimeComponentNextPage = document.getElementById("runtimeComponentNextPage");
+                if (runtimeComponentNextPage) {
+                    runtimeComponentNextPage.disabled = state.runtimeComponentPage >= state.runtimeComponentTotalPages;
                 }
 
                 const eventBody = document.getElementById("runtimeEventTableBody");
@@ -603,11 +689,24 @@
                 if (!events.length) {
                     eventBody.appendChild(createEmptyRow(3, "暂无恢复或退出记录"));
                 } else {
-                    events.slice(0, 10).forEach(item => {
+                    events.forEach(item => {
                         const row = document.createElement("tr");
                         row.innerHTML = `<td>${item.kind || "-"}</td><td>${item.componentName || "-"}</td><td>${formatDateTime(item.occurredAtUtc)}</td>`;
                         eventBody.appendChild(row);
                     });
+                }
+                state.runtimeEventTotalPages = Math.max(1, Number(eventPage.totalPages || 1));
+                const runtimeEventPageSummary = document.getElementById("runtimeEventPageSummary");
+                if (runtimeEventPageSummary) {
+                    runtimeEventPageSummary.textContent = `第 ${Number(eventPage.pageIndex || 0) + 1} / ${state.runtimeEventTotalPages} 页，共 ${Number(eventPage.totalCount || 0)} 条`;
+                }
+                const runtimeEventPrevPage = document.getElementById("runtimeEventPrevPage");
+                if (runtimeEventPrevPage) {
+                    runtimeEventPrevPage.disabled = state.runtimeEventPage <= 1;
+                }
+                const runtimeEventNextPage = document.getElementById("runtimeEventNextPage");
+                if (runtimeEventNextPage) {
+                    runtimeEventNextPage.disabled = state.runtimeEventPage >= state.runtimeEventTotalPages;
                 }
             }
 
@@ -703,7 +802,39 @@
             }
 
             async function loadRuntimeProtectionOverview() {
-                renderRuntimeProtectionOverview(await fetchJson("/api/v1/system/runtime-protection-overview?eventLimit=20"));
+                const query = new URLSearchParams();
+                query.set("componentPage", String(state.runtimeComponentPage));
+                query.set("componentPageSize", "10");
+                query.set("eventPage", String(state.runtimeEventPage));
+                query.set("eventPageSize", "10");
+
+                const componentState = document.getElementById("runtimeComponentStateFilter")?.value;
+                const componentType = document.getElementById("runtimeComponentTypeFilter")?.value;
+                const componentName = document.getElementById("runtimeComponentNameFilter")?.value?.trim();
+                const eventKind = document.getElementById("runtimeEventKindFilter")?.value;
+                const eventComponentName = document.getElementById("runtimeEventComponentFilter")?.value?.trim();
+                const eventModuleName = document.getElementById("runtimeEventModuleFilter")?.value?.trim();
+
+                if (componentState) {
+                    query.set("componentState", componentState);
+                }
+                if (componentType) {
+                    query.set("componentType", componentType);
+                }
+                if (componentName) {
+                    query.set("componentName", componentName);
+                }
+                if (eventKind) {
+                    query.set("eventKind", eventKind);
+                }
+                if (eventComponentName) {
+                    query.set("eventComponentName", eventComponentName);
+                }
+                if (eventModuleName) {
+                    query.set("eventModuleName", eventModuleName);
+                }
+
+                renderRuntimeProtectionOverview(await fetchJson(`/api/v1/system/runtime-protection-overview?${query.toString()}`));
             }
 
             async function loadProtectionHistory() {
@@ -828,8 +959,15 @@
                 }
             }
 
+            ensureRuntimeOverviewPager("runtimeComponentPageSummary", "runtimeComponentPrevPage", "runtimeComponentNextPage", "runtimeComponentTableBody");
+            ensureRuntimeOverviewPager("runtimeEventPageSummary", "runtimeEventPrevPage", "runtimeEventNextPage", "runtimeEventTableBody");
+
             document.getElementById("loadProtectionMode").addEventListener("click", () => loadProtectionMode());
-            document.getElementById("loadRuntimeProtectionOverview").addEventListener("click", () => loadRuntimeProtectionOverview());
+            document.getElementById("loadRuntimeProtectionOverview").addEventListener("click", () => {
+                state.runtimeComponentPage = 1;
+                state.runtimeEventPage = 1;
+                loadRuntimeProtectionOverview();
+            });
             document.getElementById("loadProtectionHistory").addEventListener("click", () => loadProtectionHistory());
             document.getElementById("recoverSystem").addEventListener("click", () => recoverSystem());
             document.getElementById("submitProtectionMode").addEventListener("click", () => switchProtectionMode());
@@ -845,6 +983,44 @@
             document.getElementById("saveIntrusionPolicy").addEventListener("click", () => saveIntrusionPolicy());
             document.getElementById("addMaintenanceWindow").addEventListener("click", () => addMaintenanceWindowRow());
             document.querySelectorAll("[data-add-simple-row]").forEach(button => button.addEventListener("click", () => addSimpleRow(button.dataset.addSimpleRow)));
+            document.getElementById("runtimeComponentPrevPage")?.addEventListener("click", () => {
+                if (state.runtimeComponentPage > 1) {
+                    state.runtimeComponentPage--;
+                    loadRuntimeProtectionOverview();
+                }
+            });
+            document.getElementById("runtimeComponentNextPage")?.addEventListener("click", () => {
+                if (state.runtimeComponentPage < state.runtimeComponentTotalPages) {
+                    state.runtimeComponentPage++;
+                    loadRuntimeProtectionOverview();
+                }
+            });
+            document.getElementById("runtimeEventPrevPage")?.addEventListener("click", () => {
+                if (state.runtimeEventPage > 1) {
+                    state.runtimeEventPage--;
+                    loadRuntimeProtectionOverview();
+                }
+            });
+            document.getElementById("runtimeEventNextPage")?.addEventListener("click", () => {
+                if (state.runtimeEventPage < state.runtimeEventTotalPages) {
+                    state.runtimeEventPage++;
+                    loadRuntimeProtectionOverview();
+                }
+            });
+            ["runtimeComponentStateFilter", "runtimeComponentTypeFilter", "runtimeEventKindFilter"].forEach(id => {
+                document.getElementById(id)?.addEventListener("change", () => {
+                    state.runtimeComponentPage = 1;
+                    state.runtimeEventPage = 1;
+                    loadRuntimeProtectionOverview();
+                });
+            });
+            ["runtimeComponentNameFilter", "runtimeEventComponentFilter", "runtimeEventModuleFilter"].forEach(id => {
+                document.getElementById(id)?.addEventListener("change", () => {
+                    state.runtimeComponentPage = 1;
+                    state.runtimeEventPage = 1;
+                    loadRuntimeProtectionOverview();
+                });
+            });
 
             document.getElementById("recoverIdempotencyKey").value = uuid();
             loadRuntimeProtectionOverview();

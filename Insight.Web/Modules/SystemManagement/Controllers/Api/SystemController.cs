@@ -90,11 +90,9 @@ public class SystemController : ControllerBase
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>运行时保护总览。</returns>
     [HttpGet("runtime-protection-overview")]
-    public async Task<IActionResult> GetRuntimeProtectionOverviewAsync([FromQuery] int eventLimit = 20, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetRuntimeProtectionOverviewAsync([FromQuery] GetRuntimeProtectionOverviewQuery query, CancellationToken cancellationToken = default)
     {
-        RuntimeProtectionOverview? overview = await _queryBus.SendAsync<GetRuntimeProtectionOverviewQuery, RuntimeProtectionOverview>(
-            new GetRuntimeProtectionOverviewQuery { EventLimit = eventLimit },
-            cancellationToken);
+        RuntimeProtectionOverview? overview = await _queryBus.SendAsync<GetRuntimeProtectionOverviewQuery, RuntimeProtectionOverview>(query, cancellationToken);
         return this.OkApiResponse(overview);
     }
 
