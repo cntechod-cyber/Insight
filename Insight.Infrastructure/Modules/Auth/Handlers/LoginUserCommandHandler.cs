@@ -1,4 +1,6 @@
-﻿using Insight.Application.Modules.Auth.Commands;
+﻿using Insight.Application.Core.Interfaces;
+using Insight.Application.Core.Models;
+using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Models;
 using Insight.Application.Modules.Auth.Options;
 using Insight.Infrastructure.Core.Data;
@@ -26,22 +28,27 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
     /// 数据库上下文，用于读取用户与会话信息。
     /// </summary>
     private readonly AppDbContext _dbContext;
+
     /// <summary>
     /// 权限会话版本存储，用于生成会话版本。
     /// </summary>
     private readonly IUserPermissionSessionVersionStore _sessionVersionStore;
+
     /// <summary>
     /// 认证安全配置。
     /// </summary>
     private readonly AuthSecurityOptions _options;
+
     /// <summary>
     /// 用户仓储。
     /// </summary>
     private readonly IRepository<UserAccount, int> _userRepository;
+
     /// <summary>
     /// 会话仓储。
     /// </summary>
     private readonly IRepository<UserSession, int> _sessionRepository;
+
     /// <summary>
     /// 登录挑战仓储。
     /// </summary>
@@ -53,19 +60,27 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
     private readonly ITimeProvider _timeProvider;
 
     /// <summary>
+    /// 系统保护信号接收接口。
+    /// </summary>
+    private readonly ISystemProtectionSignalSink? _systemProtectionSignalSink;
+
+    /// <summary>
     /// 初始化用户登录命令处理器。
     /// </summary>
     /// <param name="dbContext">数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
     /// <param name="sessionVersionStore">权限会话版本存储。</param>
     /// <param name="options">认证安全配置。</param>
-    public LoginUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IOptions<AuthSecurityOptions>? options = null, ITimeProvider? timeProvider = null)
+    /// <param name="timeProvider">时间提供器。</param>
+    /// <param name="systemProtectionSignalSink">系统保护信号接收接口。</param>
+    public LoginUserCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IOptions<AuthSecurityOptions>? options = null, ITimeProvider? timeProvider = null, ISystemProtectionSignalSink? systemProtectionSignalSink = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _sessionVersionStore = sessionVersionStore ?? throw new ArgumentNullException(nameof(sessionVersionStore));
         _options = options?.Value ?? new AuthSecurityOptions();
         _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
-        var resolvedUnitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
+        _systemProtectionSignalSink = systemProtectionSignalSink;
+        IUnitOfWork resolvedUnitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _userRepository = resolvedUnitOfWork.GetRepository<UserAccount, int>();
         _sessionRepository = resolvedUnitOfWork.GetRepository<UserSession, int>();
         _challengeRepository = resolvedUnitOfWork.GetRepository<LoginChallenge, int>();
@@ -101,6 +116,7 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
         DateTime now = _timeProvider.UtcNow;
         if (account.LockedUntilUtc.HasValue && account.LockedUntilUtc.Value > now)
         {
+            await ReportProtectionSignalAsync("login_locked_user", "检测到被锁定账号仍在尝试登录。", SystemProtectionMode.ReadOnlyDegraded, 2, cancellationToken);
             return Result<LoginResult>.Fail("账号已锁定。", "USER_LOCKED");
         }
 
@@ -108,6 +124,7 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
         {
             if (!await ValidateChallengeAsync(account.UserId, command.CaptchaToken, command.CaptchaCode, cancellationToken))
             {
+                await ReportProtectionSignalAsync("captcha_invalid", "登录验证码校验失败。", SystemProtectionMode.ReadOnlyDegraded, 3, cancellationToken);
                 return Result<LoginResult>.Fail("验证码无效。", "CAPTCHA_INVALID");
             }
         }
@@ -124,6 +141,11 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
             if (account.FailedLoginCount >= _options.MaxFailedLoginAttempts)
             {
                 account.LockedUntilUtc = now.AddMinutes(_options.LockoutMinutes);
+                await ReportProtectionSignalAsync("login_lockout", "登录失败次数达到锁定阈值。", SystemProtectionMode.ReadOnlyDegraded, 1, cancellationToken);
+            }
+            else
+            {
+                await ReportProtectionSignalAsync("login_failed", "登录密码校验失败。", SystemProtectionMode.ReadOnlyDegraded, _options.MaxFailedLoginAttempts, cancellationToken);
             }
 
             account.UpdatedAt = now;
@@ -137,11 +159,13 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
         {
             if (string.IsNullOrWhiteSpace(command.CaptchaToken) || string.IsNullOrWhiteSpace(command.CaptchaCode))
             {
+                await ReportProtectionSignalAsync("anomalous_login", "检测到异常登录，要求验证码挑战。", SystemProtectionMode.ReadOnlyDegraded, 2, cancellationToken);
                 return Result<LoginResult>.Fail("检测到异常登录，请先完成验证码校验。", "ANOMALOUS_LOGIN_CHALLENGE_REQUIRED");
             }
 
             if (!await ValidateChallengeAsync(account.UserId, command.CaptchaToken, command.CaptchaCode, cancellationToken))
             {
+                await ReportProtectionSignalAsync("anomalous_login_captcha_invalid", "异常登录场景下验证码校验失败。", SystemProtectionMode.ReadOnlyDegraded, 2, cancellationToken);
                 return Result<LoginResult>.Fail("验证码无效。", "CAPTCHA_INVALID");
             }
         }
@@ -180,12 +204,21 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
         return Result<LoginResult>.Success(result);
     }
 
+    /// <summary>
+    /// 创建会话令牌。
+    /// </summary>
+    /// <returns>会话令牌。</returns>
     private static string CreateToken()
     {
         byte[] bytes = RandomNumberGenerator.GetBytes(48);
         return Convert.ToBase64String(bytes);
     }
 
+    /// <summary>
+    /// 反序列化角色列表。
+    /// </summary>
+    /// <param name="serializedRoles">序列化角色文本。</param>
+    /// <returns>角色集合。</returns>
     private static IReadOnlyCollection<string> DeserializeRoles(string serializedRoles)
     {
         if (string.IsNullOrWhiteSpace(serializedRoles))
@@ -200,6 +233,14 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
             .ToArray();
     }
 
+    /// <summary>
+    /// 判断是否为异常登录尝试。
+    /// </summary>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="clientIp">客户端 IP。</param>
+    /// <param name="userAgent">用户代理。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>是否为异常登录尝试。</returns>
     private async Task<bool> IsAnomalousLoginAttemptAsync(string userId, string? clientIp, string? userAgent, CancellationToken cancellationToken)
     {
         string? normalizedClientIp = clientIp?.Trim();
@@ -244,6 +285,11 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
         return geoChanged;
     }
 
+    /// <summary>
+    /// 构建设备指纹。
+    /// </summary>
+    /// <param name="userAgent">用户代理。</param>
+    /// <returns>设备指纹。</returns>
     private static string BuildDeviceFingerprint(string? userAgent)
     {
         string normalized = userAgent?.Trim() ?? string.Empty;
@@ -252,6 +298,11 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
             : HashHelper.Sha256(normalized.ToLowerInvariant());
     }
 
+    /// <summary>
+    /// 解析地理桶标识。
+    /// </summary>
+    /// <param name="clientIp">客户端 IP。</param>
+    /// <returns>地理桶标识。</returns>
     private static string ResolveGeoBucket(string? clientIp)
     {
         string normalized = clientIp?.Trim() ?? string.Empty;
@@ -281,6 +332,14 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
         return string.Empty;
     }
 
+    /// <summary>
+    /// 校验登录挑战。
+    /// </summary>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="token">挑战令牌。</param>
+    /// <param name="code">挑战验证码。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>是否校验通过。</returns>
     private async Task<bool> ValidateChallengeAsync(string userId, string? token, string? code, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(code))
@@ -302,6 +361,13 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
         return string.Equals(challenge.CodeHash, codeHash, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// 消费登录挑战。
+    /// </summary>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="token">挑战令牌。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>表示异步操作的任务。</returns>
     private async Task ConsumeChallengeAsync(string userId, string token, CancellationToken cancellationToken)
     {
         string tokenHash = HashHelper.Sha256(token.Trim());
@@ -317,7 +383,31 @@ public sealed class LoginUserCommandHandler : ICommandHandler<LoginUserCommand, 
             await _challengeRepository.UpdateAsync(challenge, cancellationToken);
         }
     }
+
+    /// <summary>
+    /// 上报登录相关的系统保护信号。
+    /// </summary>
+    /// <param name="signalName">信号名称。</param>
+    /// <param name="reason">信号原因。</param>
+    /// <param name="mode">建议保护模式。</param>
+    /// <param name="threshold">触发阈值。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>表示异步操作的任务。</returns>
+    private async Task ReportProtectionSignalAsync(string signalName, string reason, SystemProtectionMode mode, int threshold, CancellationToken cancellationToken)
+    {
+        if (_systemProtectionSignalSink == null)
+        {
+            return;
+        }
+
+        await _systemProtectionSignalSink.ReportAsync(
+            new SystemProtectionSignal(
+                "login",
+                signalName,
+                reason,
+                mode,
+                threshold,
+                _timeProvider.UtcNow),
+            cancellationToken);
+    }
 }
-
-
-

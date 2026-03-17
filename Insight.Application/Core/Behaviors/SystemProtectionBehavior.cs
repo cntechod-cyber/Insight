@@ -1,4 +1,4 @@
-using Insight.Application.Core.Enums;
+﻿using Insight.Application.Core.Enums;
 using Insight.Application.Core.Interfaces;
 using Insight.Application.Core.Messaging.Commands;
 using Insight.Application.Core.Messaging.Queries;
@@ -56,10 +56,7 @@ public class SystemProtectionBehavior<TRequest, TResponse> : IPipelineBehavior<T
     /// <param name="logger">日志记录器。</param>
     /// <param name="stateStore">系统保护状态存储接口。</param>
     /// <param name="modeExecutor">系统保护模式执行器。</param>
-    public SystemProtectionBehavior(
-        ILogger<SystemProtectionBehavior<TRequest, TResponse>> logger,
-        ISystemProtectionStateStore stateStore,
-        ISystemProtectionModeExecutor modeExecutor)
+    public SystemProtectionBehavior(ILogger<SystemProtectionBehavior<TRequest, TResponse>> logger, ISystemProtectionStateStore stateStore, ISystemProtectionModeExecutor modeExecutor)
     {
         _logger = logger;
         _stateStore = stateStore;
@@ -88,11 +85,12 @@ public class SystemProtectionBehavior<TRequest, TResponse> : IPipelineBehavior<T
             if (decision.ShouldBlock)
             {
                 _logger.LogInformation(
-                    "SystemProtectionBehavior observed block decision for {RequestType}, Mode={Mode}, OperationKind={OperationKind}, ErrorCode={ErrorCode}. Interception is disabled.",
+                    "SystemProtectionBehavior observed would-block decision for {RequestType}, Mode={Mode}, OperationKind={OperationKind}, ErrorCode={ErrorCode}, Reason={Reason}. Interception remains disabled.",
                     context.RequestType,
                     context.Snapshot.Mode,
                     context.OperationKind,
-                    decision.ErrorCode);
+                    decision.ErrorCode,
+                    decision.Reason);
             }
         }
 

@@ -1,9 +1,12 @@
-﻿namespace Insight.Application.Modules.Auth.Commands;
+﻿using Insight.Application.Core.Enums;
+using Insight.Application.Core.Interfaces;
+
+namespace Insight.Application.Modules.Auth.Commands;
 
 /// <summary>
 /// 用户登录命令。
 /// </summary>
-public sealed class LoginUserCommand : BaseCommand
+public sealed class LoginUserCommand : BaseCommand, ISystemProtectionAwareRequest
 {
     /// <summary>
     /// 用户账号标识。
@@ -34,6 +37,9 @@ public sealed class LoginUserCommand : BaseCommand
     /// 客户端 IP 地址。
     /// </summary>
     public string? ClientIp { get; init; }
+
+    /// <summary>
+    /// 当前请求对应的系统保护操作类型。
+    /// </summary>
+    public SystemProtectionOperationKind ProtectionOperationKind => SystemProtectionOperationKind.Authentication;
 }
-
-

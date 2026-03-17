@@ -28,5 +28,10 @@ public enum SystemProtectionOperationKind
     /// <summary>
     /// 保护控制操作。
     /// </summary>
-    Control = 4
+    Control = 4,
+
+    /// <summary>
+    /// 认证操作。
+    /// </summary>
+    Authentication = 5
 }
