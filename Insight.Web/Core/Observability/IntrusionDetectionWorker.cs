@@ -54,6 +54,11 @@ public sealed class IntrusionDetectionWorker : BackgroundService
     private readonly ISystemSecurityDetectionStore _detectionStore;
 
     /// <summary>
+    /// 入侵检测策略存储接口。
+    /// </summary>
+    private readonly IIntrusionDetectionPolicyStore _policyStore;
+
+    /// <summary>
     /// 时间提供器。
     /// </summary>
     private readonly ITimeProvider _timeProvider;
@@ -71,12 +76,13 @@ public sealed class IntrusionDetectionWorker : BackgroundService
     /// <param name="logger">日志记录器。</param>
     /// <param name="timeProvider">时间提供器。</param>
     /// <param name="systemProtectionSignalSink">系统保护信号接收接口。</param>
-    public IntrusionDetectionWorker(IOptions<IntrusionDetectionOptions> options, IRequestObservationStore requestObservationStore, ILogger<IntrusionDetectionWorker> logger, ISystemSecurityDetectionStore detectionStore, ITimeProvider? timeProvider = null, ISystemProtectionSignalSink? systemProtectionSignalSink = null)
+    public IntrusionDetectionWorker(IOptions<IntrusionDetectionOptions> options, IRequestObservationStore requestObservationStore, ILogger<IntrusionDetectionWorker> logger, ISystemSecurityDetectionStore detectionStore, IIntrusionDetectionPolicyStore policyStore, ITimeProvider? timeProvider = null, ISystemProtectionSignalSink? systemProtectionSignalSink = null)
     {
         _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
         _requestObservationStore = requestObservationStore ?? throw new ArgumentNullException(nameof(requestObservationStore));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _detectionStore = detectionStore ?? throw new ArgumentNullException(nameof(detectionStore));
+        _policyStore = policyStore ?? throw new ArgumentNullException(nameof(policyStore));
         _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
         _systemProtectionSignalSink = systemProtectionSignalSink;
     }
@@ -150,6 +156,11 @@ public sealed class IntrusionDetectionWorker : BackgroundService
         int threshold = _options.RequestsPerIpThreshold > 0 ? _options.RequestsPerIpThreshold : 120;
         foreach (var group in observations.GroupBy(item => item.ClientIp))
         {
+            if (IsTrustedClientIp(group.Key) || IsInternalScanner(group))
+            {
+                continue;
+            }
+
             if (group.Count() < threshold)
             {
                 continue;
@@ -191,6 +202,11 @@ public sealed class IntrusionDetectionWorker : BackgroundService
 
         foreach (var group in suspiciousObservations.GroupBy(item => item.ClientIp))
         {
+            if (IsTrustedClientIp(group.Key) || IsInternalScanner(group))
+            {
+                continue;
+            }
+
             int total = group.Count();
             int distinctPathCount = group.Select(item => item.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count();
             if (total < threshold && distinctPathCount < distinctThreshold)
@@ -236,6 +252,11 @@ public sealed class IntrusionDetectionWorker : BackgroundService
 
         foreach (var group in suspiciousObservations.GroupBy(item => item.ClientIp))
         {
+            if (IsTrustedClientIp(group.Key) || IsInternalScanner(group))
+            {
+                continue;
+            }
+
             int total = group.Count();
             int distinctPathCount = group.Select(item => item.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count();
             if (total < threshold || distinctPathCount < distinctThreshold)
@@ -277,8 +298,52 @@ public sealed class IntrusionDetectionWorker : BackgroundService
             return false;
         }
 
+        if (IsAllowedProbePath(observation.Path))
+        {
+            return false;
+        }
+
         return _options.SensitivePathPrefixes.Any(prefix =>
             observation.Path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// 判断是否为可信客户端 IP。
+    /// </summary>
+    /// <param name="clientIp">客户端 IP。</param>
+    /// <returns>是否可信。</returns>
+    private bool IsTrustedClientIp(string clientIp)
+    {
+        return _policyStore.GetCurrent().TrustedClientIps.Any(item => string.Equals(item, clientIp, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// 判断是否为内部扫描器。
+    /// </summary>
+    /// <param name="observations">同一来源 IP 的观测集合。</param>
+    /// <returns>是否为内部扫描器。</returns>
+    private bool IsInternalScanner(IEnumerable<RequestObservation> observations)
+    {
+        IReadOnlyCollection<string> tokens = _policyStore.GetCurrent().InternalScannerTokens;
+        if (tokens.Count == 0)
+        {
+            return false;
+        }
+
+        return observations.Any(item => tokens.Any(token =>
+            !string.IsNullOrWhiteSpace(token)
+            && item.UserAgent.Contains(token, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    /// <summary>
+    /// 判断是否为允许探测的路径。
+    /// </summary>
+    /// <param name="path">请求路径。</param>
+    /// <returns>是否允许探测。</returns>
+    private bool IsAllowedProbePath(string path)
+    {
+        return _policyStore.GetCurrent().AllowedProbePaths.Any(item =>
+            string.Equals(item, path, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>

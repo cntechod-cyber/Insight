@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Insight.Application.Modules.SystemManagement.Commands;
+using Insight.Application.Modules.SystemManagement.Interfaces;
 using Insight.Application.Modules.SystemManagement.Models;
 using Insight.Application.Modules.SystemManagement.Queries;
 using Insight.Models.Enums;
@@ -179,5 +180,75 @@ public class SystemControllerTests
         var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-integrity-update");
+    }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_IntegrityPolicyAuditsQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        IPaginatedResult<SystemIntegrityPolicyAuditEntry> audits = new PaginatedResult<SystemIntegrityPolicyAuditEntry>(
+            new[] { new SystemIntegrityPolicyAuditEntry(DateTime.UtcNow, "admin", "config=+1, files=0, tables=0, windows=0") },
+            0,
+            10,
+            1);
+        queryBus.Setup(x => x.SendAsync<GetSystemIntegrityPolicyAuditsQuery, IPaginatedResult<SystemIntegrityPolicyAuditEntry>>(
+                It.IsAny<GetSystemIntegrityPolicyAuditsQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(audits);
+
+        var controller = CreateController(commandBus, queryBus, "trace-integrity-audits");
+
+        var result = await controller.GetIntegrityPolicyAuditsAsync(1, 10, CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-integrity-audits");
+    }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_IntrusionPolicyQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        IntrusionDetectionPolicySnapshot snapshot = new(Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), DateTime.UtcNow, "admin");
+        queryBus.Setup(x => x.SendAsync<GetIntrusionDetectionPolicyQuery, IntrusionDetectionPolicySnapshot>(
+                It.IsAny<GetIntrusionDetectionPolicyQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(snapshot);
+
+        var controller = CreateController(commandBus, queryBus, "trace-intrusion-policy");
+
+        var result = await controller.GetIntrusionPolicyAsync(CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-intrusion-policy");
+    }
+
+    [Test]
+    public async Task Should_ReturnOkApiResponse_When_IntrusionPolicyUpdated()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<UpdateIntrusionDetectionPolicyCommand, IntrusionDetectionPolicySnapshot>(
+                It.IsAny<UpdateIntrusionDetectionPolicyCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<IntrusionDetectionPolicySnapshot>.Success(
+                new IntrusionDetectionPolicySnapshot(Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), DateTime.UtcNow, "admin")));
+
+        var controller = CreateController(commandBus, queryBus, "trace-intrusion-update");
+
+        var result = await controller.UpdateIntrusionPolicyAsync(new UpdateIntrusionDetectionPolicyCommand
+        {
+            UpdatedBy = "admin"
+        }, CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-intrusion-update");
     }
 }

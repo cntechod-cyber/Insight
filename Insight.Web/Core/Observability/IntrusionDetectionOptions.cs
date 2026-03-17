@@ -26,6 +26,11 @@ public sealed class IntrusionDetectionOptions
     public int SuppressionWindowSeconds { get; set; } = 300;
 
     /// <summary>
+    /// 策略文件存储路径。
+    /// </summary>
+    public string PolicyStoragePath { get; set; } = "App_Data/intrusion-detection-policy.json";
+
+    /// <summary>
     /// 请求观测保留窗口秒数。
     /// </summary>
     public int RetentionSeconds { get; set; } = 900;
@@ -71,5 +76,25 @@ public sealed class IntrusionDetectionOptions
         "/api/v1/auth",
         "/health",
         "/swagger"
+    };
+
+    /// <summary>
+    /// 可信客户端 IP 列表。
+    /// </summary>
+    public string[] TrustedClientIps { get; set; } = Array.Empty<string>();
+
+    /// <summary>
+    /// 内部扫描器标识列表。
+    /// </summary>
+    public string[] InternalScannerTokens { get; set; } = Array.Empty<string>();
+
+    /// <summary>
+    /// 允许探测的路径列表。
+    /// </summary>
+    public string[] AllowedProbePaths { get; set; } =
+    {
+        "/health/live",
+        "/health/ready",
+        "/health"
     };
 }

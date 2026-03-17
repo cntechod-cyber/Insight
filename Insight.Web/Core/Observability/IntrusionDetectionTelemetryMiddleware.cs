@@ -61,7 +61,8 @@ public sealed class IntrusionDetectionTelemetryMiddleware
             string path = context.Request.Path.HasValue ? context.Request.Path.Value! : "/";
             string method = context.Request.Method;
             int statusCode = context.Response.StatusCode;
-            _requestObservationStore.Record(new RequestObservation(clientIp, path, method, statusCode, _timeProvider.UtcNow));
+            string userAgent = context.Request.Headers.UserAgent.ToString();
+            _requestObservationStore.Record(new RequestObservation(clientIp, path, method, statusCode, userAgent, _timeProvider.UtcNow));
         }
     }
 }

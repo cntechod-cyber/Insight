@@ -1,5 +1,7 @@
 using Insight.Application.Core.Interfaces;
 using Insight.Application.Core.Models;
+using Insight.Application.Modules.SystemManagement.Interfaces;
+using Insight.Application.Modules.SystemManagement.Models;
 using Insight.Infrastructure.Core.Resilience.Services;
 using Insight.Models.Enums;
 using Insight.Web.Core.Observability;
@@ -27,7 +29,7 @@ public class IntrusionDetectionWorkerTests
         Mock<IRequestObservationStore> requestObservationStore = new();
         DateTime now = DateTime.UtcNow;
         RequestObservation[] observations = Enumerable.Range(0, 6)
-            .Select(index => new RequestObservation("10.0.0.8", "/api/users", "GET", 200, now.AddSeconds(-index)))
+            .Select(index => new RequestObservation("10.0.0.8", "/api/users", "GET", 200, "browser", now.AddSeconds(-index)))
             .ToArray();
         requestObservationStore.Setup(item => item.GetSince(It.IsAny<DateTime>())).Returns(observations);
         Mock<ISystemProtectionSignalSink> signalSink = new();
@@ -59,9 +61,9 @@ public class IntrusionDetectionWorkerTests
         DateTime now = DateTime.UtcNow;
         RequestObservation[] observations =
         [
-            new("172.16.0.9", "/api/system/recover", "POST", 404, now),
-            new("172.16.0.9", "/api/system/emergency-lock", "POST", 401, now.AddSeconds(-1)),
-            new("172.16.0.9", "/api/auth/password/reset", "POST", 403, now.AddSeconds(-2))
+            new("172.16.0.9", "/api/system/recover", "POST", 404, "scanner", now),
+            new("172.16.0.9", "/api/system/emergency-lock", "POST", 401, "scanner", now.AddSeconds(-1)),
+            new("172.16.0.9", "/api/auth/password/reset", "POST", 403, "scanner", now.AddSeconds(-2))
         ];
         requestObservationStore.Setup(item => item.GetSince(It.IsAny<DateTime>())).Returns(observations);
         Mock<ISystemProtectionSignalSink> signalSink = new();
@@ -85,6 +87,34 @@ public class IntrusionDetectionWorkerTests
     }
 
     /// <summary>
+    /// 测试可信来源 IP 不会触发入侵检测保护信号。
+    /// </summary>
+    [Test]
+    public async Task Should_NotReportProtectionSignal_When_ClientIpTrusted()
+    {
+        Mock<IRequestObservationStore> requestObservationStore = new();
+        DateTime now = DateTime.UtcNow;
+        RequestObservation[] observations = Enumerable.Range(0, 6)
+            .Select(index => new RequestObservation("10.0.0.8", "/api/system/recover", "POST", 404, "scanner", now.AddSeconds(-index)))
+            .ToArray();
+        requestObservationStore.Setup(item => item.GetSince(It.IsAny<DateTime>())).Returns(observations);
+        Mock<ISystemProtectionSignalSink> signalSink = new();
+        Mock<IIntrusionDetectionPolicyStore> policyStore = new();
+        policyStore.Setup(item => item.GetCurrent()).Returns(new IntrusionDetectionPolicySnapshot(new[] { "10.0.0.8" }, Array.Empty<string>(), Array.Empty<string>(), DateTime.UtcNow, "admin"));
+        Mock<ILogger<IntrusionDetectionWorker>> logger = new();
+        IntrusionDetectionWorker worker = new(Options.Create(new IntrusionDetectionOptions
+        {
+            Enabled = true,
+            RequestsPerIpThreshold = 5,
+            LookbackSeconds = 300
+        }), requestObservationStore.Object, logger.Object, new InMemorySystemSecurityDetectionStore(), policyStore.Object, null, signalSink.Object);
+
+        await worker.ExecuteOnceAsync(CancellationToken.None);
+
+        signalSink.Verify(item => item.ReportAsync(It.IsAny<SystemProtectionSignal>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
     /// 创建入侵检测后台服务。
     /// </summary>
     /// <param name="requestObservationStore">请求观测存储接口。</param>
@@ -95,6 +125,8 @@ public class IntrusionDetectionWorkerTests
     {
         options.LookbackSeconds = 300;
         Mock<ILogger<IntrusionDetectionWorker>> logger = new();
-        return new IntrusionDetectionWorker(Options.Create(options), requestObservationStore, logger.Object, new InMemorySystemSecurityDetectionStore(), null, signalSink);
+        Mock<IIntrusionDetectionPolicyStore> policyStore = new();
+        policyStore.Setup(item => item.GetCurrent()).Returns(new IntrusionDetectionPolicySnapshot(Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), DateTime.UtcNow, "test"));
+        return new IntrusionDetectionWorker(Options.Create(options), requestObservationStore, logger.Object, new InMemorySystemSecurityDetectionStore(), policyStore.Object, null, signalSink);
     }
 }

@@ -34,14 +34,20 @@ public sealed class JsonSystemIntegrityPolicyStore : ISystemIntegrityPolicyStore
     private SystemIntegrityPolicySnapshot _currentSnapshot;
 
     /// <summary>
+    /// 完整性策略审计存储接口。
+    /// </summary>
+    private readonly ISystemIntegrityPolicyAuditStore _auditStore;
+
+    /// <summary>
     /// 初始化 JSON 策略存储实例。
     /// </summary>
     /// <param name="options">系统完整性配置选项。</param>
     /// <param name="hostEnvironment">宿主环境。</param>
-    public JsonSystemIntegrityPolicyStore(IOptions<SystemIntegrityOptions> options, IHostEnvironment hostEnvironment)
+    public JsonSystemIntegrityPolicyStore(IOptions<SystemIntegrityOptions> options, IHostEnvironment hostEnvironment, ISystemIntegrityPolicyAuditStore auditStore)
     {
         SystemIntegrityOptions resolvedOptions = options?.Value ?? throw new ArgumentNullException(nameof(options));
         _filePath = ResolveFilePath(resolvedOptions.PolicyStoragePath, hostEnvironment?.ContentRootPath ?? throw new ArgumentNullException(nameof(hostEnvironment)));
+        _auditStore = auditStore ?? throw new ArgumentNullException(nameof(auditStore));
         _currentSnapshot = LoadOrCreateDefaultSnapshot(resolvedOptions);
     }
 
@@ -75,6 +81,10 @@ public sealed class JsonSystemIntegrityPolicyStore : ISystemIntegrityPolicyStore
 
             string json = JsonSerializer.Serialize(snapshot, SerializerOptions);
             File.WriteAllText(_filePath, json);
+            _auditStore.Record(new SystemIntegrityPolicyAuditEntry(
+                snapshot.UpdatedAtUtc,
+                snapshot.UpdatedBy,
+                BuildSummary(_currentSnapshot, snapshot)));
             _currentSnapshot = snapshot;
         }
     }
@@ -118,5 +128,20 @@ public sealed class JsonSystemIntegrityPolicyStore : ISystemIntegrityPolicyStore
         return Path.IsPathRooted(path)
             ? path
             : Path.Combine(contentRootPath, path);
+    }
+
+    /// <summary>
+    /// 构建策略变更摘要。
+    /// </summary>
+    /// <param name="before">变更前快照。</param>
+    /// <param name="after">变更后快照。</param>
+    /// <returns>变更摘要。</returns>
+    private static string BuildSummary(SystemIntegrityPolicySnapshot before, SystemIntegrityPolicySnapshot after)
+    {
+        int configCount = after.AllowedConfigurationChanges.Count - before.AllowedConfigurationChanges.Count;
+        int fileCount = after.AllowedFileChanges.Count - before.AllowedFileChanges.Count;
+        int tableCount = after.AllowedTableChanges.Count - before.AllowedTableChanges.Count;
+        int windowCount = after.MaintenanceWindows.Count - before.MaintenanceWindows.Count;
+        return $"config={configCount:+#;-#;0}, files={fileCount:+#;-#;0}, tables={tableCount:+#;-#;0}, windows={windowCount:+#;-#;0}";
     }
 }

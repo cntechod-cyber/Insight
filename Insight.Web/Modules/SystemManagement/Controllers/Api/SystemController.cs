@@ -137,6 +137,49 @@ public class SystemController : ControllerBase
     }
 
     /// <summary>
+    /// 查询系统完整性策略审计记录。
+    /// </summary>
+    /// <param name="page">页码，从 1 开始。</param>
+    /// <param name="pageSize">每页大小。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>完整性策略审计记录分页结果。</returns>
+    [HttpGet("integrity-policy/audits")]
+    public async Task<IActionResult> GetIntegrityPolicyAuditsAsync([FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
+    {
+        IPaginatedResult<SystemIntegrityPolicyAuditEntry>? audits = await _queryBus.SendAsync<GetSystemIntegrityPolicyAuditsQuery, IPaginatedResult<SystemIntegrityPolicyAuditEntry>>(
+            new GetSystemIntegrityPolicyAuditsQuery { Page = page, PageSize = pageSize },
+            cancellationToken);
+        return this.OkApiResponse(audits);
+    }
+
+    /// <summary>
+    /// 查询入侵检测策略。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>入侵检测策略快照。</returns>
+    [HttpGet("intrusion-policy")]
+    public async Task<IActionResult> GetIntrusionPolicyAsync(CancellationToken cancellationToken = default)
+    {
+        IntrusionDetectionPolicySnapshot? snapshot = await _queryBus.SendAsync<GetIntrusionDetectionPolicyQuery, IntrusionDetectionPolicySnapshot>(
+            new GetIntrusionDetectionPolicyQuery(),
+            cancellationToken);
+        return this.OkApiResponse(snapshot);
+    }
+
+    /// <summary>
+    /// 更新入侵检测策略。
+    /// </summary>
+    /// <param name="command">更新命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>更新后的入侵检测策略。</returns>
+    [HttpPut("intrusion-policy")]
+    public async Task<IActionResult> UpdateIntrusionPolicyAsync([FromBody] UpdateIntrusionDetectionPolicyCommand command, CancellationToken cancellationToken = default)
+    {
+        object result = await _commandBus.SendAsync<UpdateIntrusionDetectionPolicyCommand, IntrusionDetectionPolicySnapshot>(command, cancellationToken);
+        return this.ToCommandActionResult<IntrusionDetectionPolicySnapshot>(result, "update intrusion policy failed");
+    }
+
+    /// <summary>
     /// 切换到紧急锁定模式。
     /// </summary>
     /// <param name="request">保护模式请求。</param>

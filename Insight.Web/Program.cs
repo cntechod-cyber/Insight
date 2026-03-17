@@ -70,6 +70,7 @@ builder.Services.Configure<SystemIntegrityOptions>(builder.Configuration.GetSect
 builder.Services.Configure<IntrusionDetectionOptions>(builder.Configuration.GetSection(IntrusionDetectionOptions.SectionName));
 builder.Services.AddSingleton<IRequestObservationStore, InMemoryRequestObservationStore>();
 builder.Services.AddSingleton<global::Insight.Application.Modules.SystemManagement.Interfaces.ISystemIntegrityPolicyStore, JsonSystemIntegrityPolicyStore>();
+builder.Services.AddSingleton<global::Insight.Application.Modules.SystemManagement.Interfaces.IIntrusionDetectionPolicyStore, JsonIntrusionDetectionPolicyStore>();
 if (openTelemetryOptions.Enabled)
 {
     var openTelemetryBuilder = builder.Services.AddOpenTelemetry();
