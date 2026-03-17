@@ -1,6 +1,8 @@
-﻿using FluentAssertions;
+using FluentAssertions;
+using Insight.Application.Modules.FeatureFlags.Commands;
 using Insight.Application.Modules.FeatureFlags.Models;
 using Insight.Shared.Results.Models;
+using Insight.Web.Modules.FeatureFlags.Requests;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -14,12 +16,13 @@ public class FeatureFlagControllerTests
     [Test]
     public async Task Should_ReturnNotFound_When_FlagMissing()
     {
+        var commandBus = new Mock<ICommandBus>();
         var queryBus = new Mock<IQueryBus>();
         queryBus.Setup(x => x.SendAsync<GetFeatureFlagQuery, FeatureFlagValue>(
                 It.IsAny<GetFeatureFlagQuery>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((FeatureFlagValue?)null);
-        var controller = new FeatureFlagController(queryBus.Object)
+        var controller = new FeatureFlagController(commandBus.Object, queryBus.Object)
         {
             ControllerContext = new ControllerContext
             {
@@ -38,12 +41,13 @@ public class FeatureFlagControllerTests
     [Test]
     public async Task Should_ReturnOk_When_FlagFound()
     {
+        var commandBus = new Mock<ICommandBus>();
         var queryBus = new Mock<IQueryBus>();
         queryBus.Setup(x => x.SendAsync<GetFeatureFlagQuery, FeatureFlagValue>(
                 It.IsAny<GetFeatureFlagQuery>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new FeatureFlagValue("flag-a", true, DateTime.UtcNow));
-        var controller = new FeatureFlagController(queryBus.Object)
+        var controller = new FeatureFlagController(commandBus.Object, queryBus.Object)
         {
             ControllerContext = new ControllerContext
             {
@@ -58,6 +62,31 @@ public class FeatureFlagControllerTests
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-flag-ok");
     }
+
+    [Test]
+    public async Task Should_CreateFeatureFlag_When_CommandSucceeds()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<CreateFeatureFlagCommand, FeatureFlagValue>(
+                It.IsAny<CreateFeatureFlagCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<FeatureFlagValue>.Success(new FeatureFlagValue("flag-new", true, DateTime.UtcNow)));
+        var controller = new FeatureFlagController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-flag-create" }
+            }
+        };
+
+        var result = await controller.CreateAsync(
+            new CreateFeatureFlagRequest { FlagName = "flag-new", Enabled = true },
+            CancellationToken.None);
+
+        var ok = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = ok.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-flag-create");
+    }
 }
-
-

@@ -43,6 +43,23 @@ public class SwitchableFeatureFlagService : IFeatureFlagService
     }
 
     /// <summary>
+    /// 获取功能开关状态。
+    /// </summary>
+    /// <param name="flagName">功能开关名称。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>功能开关状态，不存在时返回 null。</returns>
+    public Task<bool?> GetStateAsync(string flagName, CancellationToken cancellationToken = default)
+    {
+        if (UseRedisProvider() && _redisFeatureFlagService != null)
+        {
+            return _redisFeatureFlagService.GetStateAsync(flagName, cancellationToken);
+        }
+
+        WarnWhenRedisMissing();
+        return _memoryFeatureFlagService.GetStateAsync(flagName, cancellationToken);
+    }
+
+    /// <summary>
     /// 判断功能开关是否开启。
     /// </summary>
     /// <param name="flagName">功能开关名称。</param>
@@ -55,17 +72,77 @@ public class SwitchableFeatureFlagService : IFeatureFlagService
             return _redisFeatureFlagService.IsEnabledAsync(flagName, cancellationToken);
         }
 
-        if (UseRedisProvider() && _redisFeatureFlagService == null)
+        WarnWhenRedisMissing();
+        return _memoryFeatureFlagService.IsEnabledAsync(flagName, cancellationToken);
+    }
+
+    /// <summary>
+    /// 创建功能开关。
+    /// </summary>
+    /// <param name="flagName">功能开关名称。</param>
+    /// <param name="enabled">是否启用。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>创建后的开关状态，已存在时返回 null。</returns>
+    public Task<bool?> CreateAsync(string flagName, bool enabled, CancellationToken cancellationToken = default)
+    {
+        if (UseRedisProvider() && _redisFeatureFlagService != null)
         {
-            _logger.LogWarning("缓存提供程序配置为 Redis，但未注册 Redis 功能开关实现，已回退到内存开关。");
+            return _redisFeatureFlagService.CreateAsync(flagName, enabled, cancellationToken);
         }
 
-        return _memoryFeatureFlagService.IsEnabledAsync(flagName, cancellationToken);
+        WarnWhenRedisMissing();
+        return _memoryFeatureFlagService.CreateAsync(flagName, enabled, cancellationToken);
+    }
+
+    /// <summary>
+    /// 更新功能开关状态。
+    /// </summary>
+    /// <param name="flagName">功能开关名称。</param>
+    /// <param name="enabled">是否启用。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>更新后的开关状态，不存在时返回 null。</returns>
+    public Task<bool?> UpdateAsync(string flagName, bool enabled, CancellationToken cancellationToken = default)
+    {
+        if (UseRedisProvider() && _redisFeatureFlagService != null)
+        {
+            return _redisFeatureFlagService.UpdateAsync(flagName, enabled, cancellationToken);
+        }
+
+        WarnWhenRedisMissing();
+        return _memoryFeatureFlagService.UpdateAsync(flagName, enabled, cancellationToken);
+    }
+
+    /// <summary>
+    /// 删除功能开关。
+    /// </summary>
+    /// <param name="flagName">功能开关名称。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>是否删除成功。</returns>
+    public Task<bool> DeleteAsync(string flagName, CancellationToken cancellationToken = default)
+    {
+        if (UseRedisProvider() && _redisFeatureFlagService != null)
+        {
+            return _redisFeatureFlagService.DeleteAsync(flagName, cancellationToken);
+        }
+
+        WarnWhenRedisMissing();
+        return _memoryFeatureFlagService.DeleteAsync(flagName, cancellationToken);
     }
 
     private bool UseRedisProvider()
     {
         return string.Equals(_settings.Provider, "Redis", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// 当 Redis 功能开关实现缺失时输出警告。
+    /// </summary>
+    private void WarnWhenRedisMissing()
+    {
+        if (UseRedisProvider() && _redisFeatureFlagService == null)
+        {
+            _logger.LogWarning("缓存提供程序配置为 Redis，但未注册 Redis 功能开关实现，已回退到内存开关。");
+        }
     }
 }
 

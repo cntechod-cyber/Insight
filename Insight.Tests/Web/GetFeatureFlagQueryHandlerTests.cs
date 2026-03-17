@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 
@@ -12,7 +12,7 @@ public class GetFeatureFlagQueryHandlerTests
     {
         var featureFlagService = new Mock<IFeatureFlagService>();
         featureFlagService
-            .Setup(x => x.IsEnabledAsync("GeneralFeature", It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetStateAsync("GeneralFeature", It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         var handler = new GetFeatureFlagQueryHandler(featureFlagService.Object);
         var query = new GetFeatureFlagQuery
@@ -25,6 +25,25 @@ public class GetFeatureFlagQueryHandlerTests
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().NotBeNull();
         result.Value!.Enabled.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task Should_ReturnNullValue_When_FlagDoesNotExist()
+    {
+        var featureFlagService = new Mock<IFeatureFlagService>();
+        featureFlagService
+            .Setup(x => x.GetStateAsync("MissingFeature", It.IsAny<CancellationToken>()))
+            .ReturnsAsync((bool?)null);
+        var handler = new GetFeatureFlagQueryHandler(featureFlagService.Object);
+        var query = new GetFeatureFlagQuery
+        {
+            FlagName = "MissingFeature"
+        };
+
+        var result = await handler.HandleAsync(query, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().BeNull();
     }
 
     [Test]
@@ -43,5 +62,3 @@ public class GetFeatureFlagQueryHandlerTests
         result.ErrorCode.Should().Be("FEATURE_FLAG_REQUIRED");
     }
 }
-
-

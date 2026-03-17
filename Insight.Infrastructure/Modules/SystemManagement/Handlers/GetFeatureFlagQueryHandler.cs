@@ -45,9 +45,13 @@ public class GetFeatureFlagQueryHandler : IQueryHandler<GetFeatureFlagQuery, Fea
         }
 
         string normalizedFlag = query.FlagName.Trim();
-        bool enabled = await _featureFlagService.IsEnabledAsync(normalizedFlag, cancellationToken);
+        bool? enabled = await _featureFlagService.GetStateAsync(normalizedFlag, cancellationToken);
+        if (!enabled.HasValue)
+        {
+            return Result<FeatureFlagValue>.Success(null);
+        }
 
-        FeatureFlagValue value = new(normalizedFlag, enabled, _timeProvider.UtcNow);
+        FeatureFlagValue value = new(normalizedFlag, enabled.Value, _timeProvider.UtcNow);
         return Result<FeatureFlagValue>.Success(value);
     }
 }
