@@ -325,7 +325,7 @@ public class UserController : ControllerBase
         builder.AppendLine("UserId,DisplayName,Email,Status,Roles,CreatedAtUtc");
         foreach (UserSummary user in users)
         {
-            string roles = string.Join("|", user.Roles);
+            string roles = SanitizeSpreadsheetValue(string.Join("|", user.Roles));
             builder.Append(EscapeCsv(user.UserId)).Append(',')
                 .Append(EscapeCsv(user.DisplayName)).Append(',')
                 .Append(EscapeCsv(user.Email)).Append(',')
@@ -356,7 +356,7 @@ public class UserController : ControllerBase
 
         foreach (UserSummary user in users)
         {
-            string roles = string.Join("|", user.Roles);
+            string roles = SanitizeSpreadsheetValue(string.Join("|", user.Roles));
             builder.Append("<Row>");
             builder.Append($"<Cell><Data ss:Type=\"String\">{EscapeXml(user.UserId)}</Data></Cell>");
             builder.Append($"<Cell><Data ss:Type=\"String\">{EscapeXml(user.DisplayName)}</Data></Cell>");
@@ -532,24 +532,41 @@ public class UserController : ControllerBase
 
     private static string EscapeCsv(string? value)
     {
-        if (string.IsNullOrEmpty(value))
+        string sanitized = SanitizeSpreadsheetValue(value);
+        if (string.IsNullOrEmpty(sanitized))
         {
             return string.Empty;
         }
 
-        bool mustQuote = value.Contains(',') || value.Contains('"') || value.Contains('\r') || value.Contains('\n');
-        string escaped = value.Replace("\"", "\"\"");
+        bool mustQuote = sanitized.Contains(',') || sanitized.Contains('"') || sanitized.Contains('\r') || sanitized.Contains('\n');
+        string escaped = sanitized.Replace("\"", "\"\"");
         return mustQuote ? $"\"{escaped}\"" : escaped;
     }
 
     private static string EscapeXml(string? value)
+    {
+        string sanitized = SanitizeSpreadsheetValue(value);
+        if (string.IsNullOrEmpty(sanitized))
+        {
+            return string.Empty;
+        }
+
+        return SecurityElement.Escape(sanitized) ?? string.Empty;
+    }
+
+    private static string SanitizeSpreadsheetValue(string? value)
     {
         if (string.IsNullOrEmpty(value))
         {
             return string.Empty;
         }
 
-        return SecurityElement.Escape(value) ?? string.Empty;
+        return IsSpreadsheetFormulaPrefix(value[0]) ? $"'{value}" : value;
+    }
+
+    private static bool IsSpreadsheetFormulaPrefix(char value)
+    {
+        return value == '=' || value == '+' || value == '-' || value == '@';
     }
 }
 

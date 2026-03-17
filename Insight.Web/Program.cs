@@ -276,7 +276,6 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
         }
         else
         {
-            await dbContext.Database.EnsureCreatedAsync();
             pendingMigrations = Array.Empty<string>();
         }
 

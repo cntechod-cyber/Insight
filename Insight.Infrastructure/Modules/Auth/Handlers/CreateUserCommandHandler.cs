@@ -96,7 +96,7 @@ public sealed class CreateUserCommandHandler : ICommandHandler<CreateUserCommand
         }
 
         bool userExists = await _dbContext.UserAccounts.AnyAsync(
-            entity => entity.UserId == normalizedUserId,
+            entity => entity.UserId == normalizedUserId && !entity.IsDeleted,
             cancellationToken);
         if (userExists)
         {
@@ -104,11 +104,22 @@ public sealed class CreateUserCommandHandler : ICommandHandler<CreateUserCommand
         }
 
         bool emailExists = await _dbContext.UserAccounts.AnyAsync(
-            entity => entity.Email == normalizedEmail,
+            entity => entity.Email == normalizedEmail && !entity.IsDeleted,
             cancellationToken);
         if (emailExists)
         {
             return Result<UserSummary>.Fail("邮箱地址已存在。", "USER_EMAIL_CONFLICT");
+        }
+
+        UserAccount? deletedUserByUserId = await _dbContext.UserAccounts.FirstOrDefaultAsync(
+            entity => entity.UserId == normalizedUserId && entity.IsDeleted,
+            cancellationToken);
+        UserAccount? deletedUserByEmail = await _dbContext.UserAccounts.FirstOrDefaultAsync(
+            entity => entity.Email == normalizedEmail && entity.IsDeleted,
+            cancellationToken);
+        if (deletedUserByUserId != null && deletedUserByEmail != null && deletedUserByUserId.Id != deletedUserByEmail.Id)
+        {
+            return Result<UserSummary>.Fail("已删除用户数据存在冲突，无法重新创建。", "USER_RECREATE_CONFLICT");
         }
 
         int? targetDepartmentId = command.DepartmentId;
@@ -171,22 +182,32 @@ public sealed class CreateUserCommandHandler : ICommandHandler<CreateUserCommand
         }
 
         DateTime utcNow = _timeProvider.UtcNow;
-        UserAccount entity = new()
+        UserAccount? deletedCandidate = deletedUserByUserId ?? deletedUserByEmail;
+        UserAccount entity = deletedCandidate ?? new UserAccount();
+        entity.UserId = normalizedUserId;
+        entity.DisplayName = normalizedDisplayName;
+        entity.Email = normalizedEmail;
+        entity.PhoneNumber = command.PhoneNumber?.Trim();
+        entity.AvatarUrl = command.AvatarUrl?.Trim();
+        entity.DepartmentId = targetDepartmentId;
+        entity.Roles = SerializeRoles(normalizedRoles);
+        entity.Status = UserStatus.Active;
+        entity.PasswordHash = passwordHash;
+        entity.PasswordSalt = passwordSalt;
+        entity.IsDeleted = false;
+        entity.DeletedAt = null;
+        entity.UpdatedAt = utcNow;
+        entity.UpdatedBy = "system";
+        if (deletedCandidate == null)
         {
-            UserId = normalizedUserId,
-            DisplayName = normalizedDisplayName,
-            Email = normalizedEmail,
-            PhoneNumber = command.PhoneNumber?.Trim(),
-            AvatarUrl = command.AvatarUrl?.Trim(),
-            DepartmentId = targetDepartmentId,
-            Roles = SerializeRoles(normalizedRoles),
-            Status = UserStatus.Active,
-            PasswordHash = passwordHash,
-            PasswordSalt = passwordSalt,
-            CreatedAt = utcNow,
-            CreatedBy = "system"
-        };
-        await _userRepository.AddAsync(entity, cancellationToken);
+            entity.CreatedAt = utcNow;
+            entity.CreatedBy = "system";
+            await _userRepository.AddAsync(entity, cancellationToken);
+        }
+        else
+        {
+            await _userRepository.UpdateAsync(entity, cancellationToken);
+        }
 
         UserSummary summary = new(
             entity.UserId,

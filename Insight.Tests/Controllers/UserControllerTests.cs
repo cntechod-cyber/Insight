@@ -774,6 +774,74 @@ public class UserControllerTests
         string csv = Encoding.UTF8.GetString(file.FileContents);
         csv.Should().Contain("\"导出\"\"用户\nA\"");
     }
+
+    [Test]
+    public async Task Should_PrefixDangerousFormulaValues_When_ExportCsv()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetUserListQuery, IReadOnlyList<UserSummary>>(
+                It.IsAny<GetUserListQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[]
+            {
+                new UserSummary("=cmd", "+恶意用户", "@test.local", "-Active", new[] { "=admin" }, DateTime.UtcNow)
+            });
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    TraceIdentifier = "trace-user-export-formula-csv",
+                    Request = { QueryString = QueryString.Empty }
+                }
+            }
+        };
+
+        var result = await controller.ExportAsync(false, null, null, CancellationToken.None);
+
+        var file = result.Should().BeOfType<FileContentResult>().Subject;
+        string csv = Encoding.UTF8.GetString(file.FileContents);
+        csv.Should().Contain("'=cmd");
+        csv.Should().Contain("'+恶意用户");
+        csv.Should().Contain("'@test.local");
+        csv.Should().Contain("'-Active");
+        csv.Should().Contain("'=admin");
+    }
+
+    [Test]
+    public async Task Should_PrefixDangerousFormulaValues_When_ExportExcel()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetUserListQuery, IReadOnlyList<UserSummary>>(
+                It.IsAny<GetUserListQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[]
+            {
+                new UserSummary("u-500", "=导出用户", "safe@test.local", "Active", new[] { "@ops" }, DateTime.UtcNow)
+            });
+
+        var controller = new UserController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    TraceIdentifier = "trace-user-export-formula-excel",
+                    Request = { QueryString = new QueryString("?format=excel") }
+                }
+            }
+        };
+
+        var result = await controller.ExportAsync(false, null, null, CancellationToken.None);
+
+        var file = result.Should().BeOfType<FileContentResult>().Subject;
+        string xml = Encoding.UTF8.GetString(file.FileContents);
+        xml.Should().Contain("&apos;=导出用户");
+        xml.Should().Contain("&apos;@ops");
+    }
 }
 
 

@@ -389,6 +389,49 @@ public class CreateUserCommandHandlerTests
         entity.PasswordSalt.Should().NotBeNullOrWhiteSpace();
     }
 
+    [Test]
+    public async Task Should_RestoreDeletedUser_When_PreviousUserSoftDeleted()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+        await SeedRolesAsync(context);
+        await context.UserAccounts.AddAsync(new UserAccount
+        {
+            UserId = "u-recreate",
+            DisplayName = "已删除用户",
+            Email = "recreate@test.local",
+            Roles = "user",
+            IsDeleted = true,
+            DeletedAt = DateTime.UtcNow,
+            Status = UserStatus.Disabled,
+            CreatedAt = DateTime.UtcNow.AddDays(-1),
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var handler = new CreateUserCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
+
+        var result = await ExecuteWithTransactionAsync(context, handler, new CreateUserCommand
+        {
+            UserId = "u-recreate",
+            DisplayName = "重建用户",
+            Email = "recreate@test.local",
+            Roles = new[] { "user" }
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        context.ChangeTracker.Clear();
+        context.UserAccounts.Count(item => item.UserId == "u-recreate").Should().Be(1);
+        UserAccount restored = await context.UserAccounts.SingleAsync(item => item.UserId == "u-recreate");
+        restored.IsDeleted.Should().BeFalse();
+        restored.DisplayName.Should().Be("重建用户");
+        restored.Status.Should().Be(UserStatus.Active);
+    }
+
     private static async Task<Insight.Shared.Results.Interfaces.IResult<Insight.Application.Modules.UserManagement.Models.UserSummary>> ExecuteWithTransactionAsync(AppDbContext context, CreateUserCommandHandler handler, CreateUserCommand command, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
