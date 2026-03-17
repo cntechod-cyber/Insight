@@ -5,7 +5,7 @@ namespace Insight.Application.Modules.DepartmentManagement.Queries;
 /// <summary>
 /// 部门列表查询请求。
 /// </summary>
-public sealed class GetDepartmentListQuery : BaseQuery, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest
+public sealed class GetDepartmentListQuery : BaseQuery, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 是否包含禁用部门。
@@ -26,6 +26,11 @@ public sealed class GetDepartmentListQuery : BaseQuery, IAuthenticatedRequest, I
     /// 必需的权限集合。
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "departments.read" };
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "DepartmentManagement";
 }
 
 

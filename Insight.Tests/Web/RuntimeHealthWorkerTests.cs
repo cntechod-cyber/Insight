@@ -37,6 +37,7 @@ public class RuntimeHealthWorkerTests
         InMemoryComponentRecoveryRegistry componentRecoveryRegistry = new();
         ComponentRecoveryExecutor componentRecoveryExecutor = new(componentRecoveryRegistry);
         InMemorySystemSecurityDetectionStore detectionStore = new();
+        InMemoryRuntimeProtectionEventStore runtimeProtectionEventStore = new();
         Mock<ILogger<RuntimeHealthWorker>> logger = new();
         Mock<ISystemProtectionSignalSink> signalSink = new();
         signalSink
@@ -55,6 +56,7 @@ public class RuntimeHealthWorkerTests
             componentRecoveryExecutor,
             componentRecoveryRegistry,
             detectionStore,
+            runtimeProtectionEventStore,
             logger.Object,
             timeProvider,
             signalSink.Object);
@@ -69,6 +71,8 @@ public class RuntimeHealthWorkerTests
             Times.Once);
         detectionStore.GetRecent(new SystemSecurityDetectionQueryCriteria(1, 10, "runtime-health", null, null), out _)
             .Should().Contain(item => item.SignalName == "component_heartbeat_stalled" && item.Target == "AuditOutboxWorker");
+        runtimeProtectionEventStore.GetRecent(10)
+            .Should().Contain(item => item.Kind == RuntimeProtectionEventKind.AnomalyDetected && item.ComponentName == "AuditOutboxWorker");
     }
 
     /// <summary>
@@ -87,6 +91,7 @@ public class RuntimeHealthWorkerTests
         InMemoryComponentRecoveryRegistry componentRecoveryRegistry = new();
         ComponentRecoveryExecutor componentRecoveryExecutor = new(componentRecoveryRegistry);
         InMemorySystemSecurityDetectionStore detectionStore = new();
+        InMemoryRuntimeProtectionEventStore runtimeProtectionEventStore = new();
         Mock<ILogger<RuntimeHealthWorker>> logger = new();
         Mock<ISystemProtectionSignalSink> signalSink = new();
         signalSink
@@ -106,6 +111,7 @@ public class RuntimeHealthWorkerTests
             componentRecoveryExecutor,
             componentRecoveryRegistry,
             detectionStore,
+            runtimeProtectionEventStore,
             logger.Object,
             timeProvider,
             signalSink.Object);

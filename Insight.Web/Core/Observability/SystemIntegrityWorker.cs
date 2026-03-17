@@ -115,7 +115,7 @@ public sealed class SystemIntegrityWorker : BackgroundService
     /// <param name="hostEnvironment">宿主环境。</param>
     /// <param name="timeProvider">时间提供器。</param>
     /// <param name="systemProtectionSignalSink">系统保护信号接收接口。</param>
-    public SystemIntegrityWorker(IOptions<SystemIntegrityOptions> options, IConfiguration configuration, IServiceScopeFactory serviceScopeFactory, ILogger<SystemIntegrityWorker> logger, IHostEnvironment hostEnvironment, ISystemSecurityDetectionStore detectionStore, ISystemIntegrityPolicyStore policyStore, ITimeProvider? timeProvider = null, ISystemProtectionSignalSink? systemProtectionSignalSink = null, IRuntimeComponentHealthRegistry? runtimeComponentHealthRegistry = null)
+    public SystemIntegrityWorker(IOptions<SystemIntegrityOptions> options, IConfiguration configuration, IServiceScopeFactory serviceScopeFactory, ILogger<SystemIntegrityWorker> logger, IHostEnvironment hostEnvironment, ISystemSecurityDetectionStore detectionStore, ISystemIntegrityPolicyStore policyStore, ITimeProvider? timeProvider = null, ISystemProtectionSignalSink? systemProtectionSignalSink = null, IRuntimeComponentHealthRegistry? runtimeComponentHealthRegistry = null, IComponentRecoveryRegistry? componentRecoveryRegistry = null)
     {
         _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
@@ -127,6 +127,12 @@ public sealed class SystemIntegrityWorker : BackgroundService
         _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
         _systemProtectionSignalSink = systemProtectionSignalSink;
         _runtimeComponentHealthRegistry = runtimeComponentHealthRegistry;
+        componentRecoveryRegistry?.Register(new ComponentRecoveryRegistration(
+            "SystemIntegrityWorker",
+            ComponentRecoveryKind.RestartWorker,
+            "Platform",
+            _ => Task.FromResult("system integrity worker restart requested"),
+            _ => Task.FromResult(true)));
     }
 
     /// <summary>

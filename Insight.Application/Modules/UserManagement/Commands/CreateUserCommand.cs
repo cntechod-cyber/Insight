@@ -5,7 +5,7 @@ namespace Insight.Application.Modules.UserManagement.Commands;
 /// <summary>
 /// 创建用户命令。
 /// </summary>
-public sealed class CreateUserCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest
+public sealed class CreateUserCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 用户标识。
@@ -61,6 +61,11 @@ public sealed class CreateUserCommand : BaseCommand, IAuthenticatedRequest, IAut
     /// 执行该命令所需权限。
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "users.create" };
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "UserManagement";
 }
 
 

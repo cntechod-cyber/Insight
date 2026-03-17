@@ -87,7 +87,7 @@ public sealed class IntrusionDetectionWorker : BackgroundService
     /// <param name="logger">日志记录器。</param>
     /// <param name="timeProvider">时间提供器。</param>
     /// <param name="systemProtectionSignalSink">系统保护信号接收接口。</param>
-    public IntrusionDetectionWorker(IOptions<IntrusionDetectionOptions> options, IRequestObservationStore requestObservationStore, ILogger<IntrusionDetectionWorker> logger, ISystemSecurityDetectionStore detectionStore, IIntrusionDetectionPolicyStore policyStore, ITimeProvider? timeProvider = null, ISystemProtectionSignalSink? systemProtectionSignalSink = null, IRuntimeComponentHealthRegistry? runtimeComponentHealthRegistry = null)
+    public IntrusionDetectionWorker(IOptions<IntrusionDetectionOptions> options, IRequestObservationStore requestObservationStore, ILogger<IntrusionDetectionWorker> logger, ISystemSecurityDetectionStore detectionStore, IIntrusionDetectionPolicyStore policyStore, ITimeProvider? timeProvider = null, ISystemProtectionSignalSink? systemProtectionSignalSink = null, IRuntimeComponentHealthRegistry? runtimeComponentHealthRegistry = null, IComponentRecoveryRegistry? componentRecoveryRegistry = null)
     {
         _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
         _requestObservationStore = requestObservationStore ?? throw new ArgumentNullException(nameof(requestObservationStore));
@@ -97,6 +97,12 @@ public sealed class IntrusionDetectionWorker : BackgroundService
         _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
         _systemProtectionSignalSink = systemProtectionSignalSink;
         _runtimeComponentHealthRegistry = runtimeComponentHealthRegistry;
+        componentRecoveryRegistry?.Register(new ComponentRecoveryRegistration(
+            "IntrusionDetectionWorker",
+            ComponentRecoveryKind.RestartWorker,
+            "Platform",
+            _ => Task.FromResult("intrusion detection worker restart requested"),
+            _ => Task.FromResult(true)));
     }
 
     /// <summary>

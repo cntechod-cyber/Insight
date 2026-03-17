@@ -110,6 +110,32 @@ public class SystemControllerTests
     }
 
     [Test]
+    public async Task Should_ReturnOkApiResponse_When_RuntimeProtectionOverviewQueried()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        RuntimeProtectionOverview overview = new(
+            new SystemProtectionStateSnapshot(SystemProtectionMode.Normal, "normal", DateTime.UtcNow),
+            Array.Empty<ModuleProtectionStateSnapshot>(),
+            Array.Empty<RuntimeComponentHealthSnapshot>(),
+            Array.Empty<RuntimeProtectionEventEntry>(),
+            DateTime.UtcNow);
+        queryBus.Setup(x => x.SendAsync<GetRuntimeProtectionOverviewQuery, RuntimeProtectionOverview>(
+                It.IsAny<GetRuntimeProtectionOverviewQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(overview);
+
+        var controller = CreateController(commandBus, queryBus, "trace-runtime-overview");
+
+        var result = await controller.GetRuntimeProtectionOverviewAsync(20, CancellationToken.None);
+
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-runtime-overview");
+    }
+
+    [Test]
     public async Task Should_ReturnOkApiResponse_When_SecurityDetectionsQueried()
     {
         var commandBus = new Mock<ICommandBus>();

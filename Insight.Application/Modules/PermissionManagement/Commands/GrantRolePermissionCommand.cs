@@ -5,7 +5,7 @@ namespace Insight.Application.Modules.PermissionManagement.Commands;
 /// <summary>
 /// 授予角色权限命令。
 /// </summary>
-public sealed class GrantRolePermissionCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest
+public sealed class GrantRolePermissionCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 角色名称。
@@ -31,6 +31,11 @@ public sealed class GrantRolePermissionCommand : BaseCommand, IAuthenticatedRequ
     /// 执行该命令所需权限。
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "permissions.grant" };
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "PermissionManagement";
 }
 
 

@@ -1,6 +1,10 @@
-﻿using Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
+using Insight.Application.Core.Enums;
+using Insight.Application.Core.Interfaces;
+using Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
 using Insight.Infrastructure.Modules.AuditOutbox.Models;
 using Insight.Infrastructure.Modules.AuditOutbox.Options;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Text.Json;
@@ -12,6 +16,11 @@ namespace Insight.Infrastructure.Modules.SystemManagement.Services.Messaging;
 /// </summary>
 public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMessagePublisher
 {
+    /// <summary>
+    /// 组件名称。
+    /// </summary>
+    private const string ComponentName = "RabbitMqAuditOutboxMessagePublisher";
+
     /// <summary>
     /// RabbitMQ 发布执行器。
     /// </summary>
@@ -33,18 +42,37 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
     private readonly IRabbitMqPublisherTelemetry _telemetry;
 
     /// <summary>
+    /// 运行时组件健康注册表。
+    /// </summary>
+    private readonly IRuntimeComponentHealthRegistry? _runtimeComponentHealthRegistry;
+
+    /// <summary>
+    /// 时间提供器。
+    /// </summary>
+    private readonly ITimeProvider _timeProvider;
+
+    /// <summary>
+    /// 已发布消息总数。
+    /// </summary>
+    private long _publishedCount;
+
+    /// <summary>
     /// 初始化 RabbitMQ 审计消息发布器实例。
     /// </summary>
     /// <param name="publishExecutor">RabbitMQ 发布执行器。</param>
     /// <param name="options">消息队列配置项。</param>
     /// <param name="logger">日志记录器。</param>
     /// <param name="telemetry">发布遥测记录器。</param>
-    public RabbitMqAuditOutboxMessagePublisher(IRabbitMqPublishExecutor publishExecutor, IOptions<AuditMessageQueueOptions> options, ILogger<RabbitMqAuditOutboxMessagePublisher> logger, IRabbitMqPublisherTelemetry telemetry)
+    /// <param name="runtimeComponentHealthRegistry">运行时组件健康注册表。</param>
+    /// <param name="timeProvider">时间提供器。</param>
+    public RabbitMqAuditOutboxMessagePublisher(IRabbitMqPublishExecutor publishExecutor, IOptions<AuditMessageQueueOptions> options, ILogger<RabbitMqAuditOutboxMessagePublisher> logger, IRabbitMqPublisherTelemetry telemetry, IRuntimeComponentHealthRegistry? runtimeComponentHealthRegistry = null, ITimeProvider? timeProvider = null)
     {
         _publishExecutor = publishExecutor ?? throw new ArgumentNullException(nameof(publishExecutor));
         _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _telemetry = telemetry ?? throw new ArgumentNullException(nameof(telemetry));
+        _runtimeComponentHealthRegistry = runtimeComponentHealthRegistry;
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -57,6 +85,8 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
     {
         ArgumentNullException.ThrowIfNull(message);
         ValidateConfiguration();
+        DateTime startedAtUtc = _timeProvider.UtcNow;
+        _runtimeComponentHealthRegistry?.ReportHeartbeat(ComponentName, RuntimeComponentType.ExternalDependency, startedAtUtc, message.EventType);
         RabbitMqPublishRequest publishRequest = BuildPublishRequest(message);
         int retryCount = _options.PublishRetryCount > 0 ? _options.PublishRetryCount : 1;
         int initialDelayMilliseconds = _options.InitialRetryDelayMilliseconds > 0 ? _options.InitialRetryDelayMilliseconds : 100;
@@ -67,6 +97,9 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
             {
                 await _publishExecutor.PublishAsync(publishRequest, cancellationToken);
                 _telemetry.RecordPublishSuccess();
+                long progressValue = Interlocked.Increment(ref _publishedCount);
+                double latencyMs = (_timeProvider.UtcNow - startedAtUtc).TotalMilliseconds;
+                _runtimeComponentHealthRegistry?.ReportProgress(ComponentName, RuntimeComponentType.ExternalDependency, progressValue, _timeProvider.UtcNow, null, latencyMs, $"publish-attempt:{attempt}");
                 _logger.LogInformation(
                     "RabbitMQ publish succeeded. OutboxId={OutboxId}, Attempt={Attempt}",
                     message.OutboxId,
@@ -75,6 +108,7 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
             }
             catch (Exception ex)
             {
+                _runtimeComponentHealthRegistry?.ReportFailure(ComponentName, RuntimeComponentType.ExternalDependency, _timeProvider.UtcNow, ex.Message);
                 if (attempt >= retryCount)
                 {
                     _telemetry.RecordPublishFailure();
@@ -115,7 +149,7 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
             message.Payload,
             message.PublishedAtUtc,
             exception.Message,
-            global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow);
+            _timeProvider.UtcNow);
         byte[] deadLetterBody = JsonSerializer.SerializeToUtf8Bytes(deadLetterMessage);
         RabbitMqPublishRequest deadLetterRequest = new(
             _options.RabbitMqConnectionString,
@@ -139,6 +173,7 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
         }
         catch (Exception deadLetterException)
         {
+            _runtimeComponentHealthRegistry?.ReportFailure(ComponentName, RuntimeComponentType.ExternalDependency, _timeProvider.UtcNow, deadLetterException.Message);
             _telemetry.RecordDeadLetterFailure();
             _logger.LogError(
                 deadLetterException,
@@ -216,7 +251,3 @@ public sealed class RabbitMqAuditOutboxMessagePublisher : IRabbitMqAuditOutboxMe
             body);
     }
 }
-
-
-
-

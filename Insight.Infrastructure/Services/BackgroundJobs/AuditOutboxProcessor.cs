@@ -1,9 +1,13 @@
-﻿using Insight.Infrastructure.Core.Data;
+using Insight.Application.Core.Enums;
+using Insight.Application.Core.Interfaces;
+using Insight.Infrastructure.Core.Data;
 using Insight.Infrastructure.Modules.AuditOutbox.Options;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Insight.Shared.Cryptography;
 using Insight.Shared.Events.Interfaces;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -19,6 +23,11 @@ public class AuditOutboxProcessor
     /// 审计签名算法名称。
     /// </summary>
     private const string SignatureAlgorithm = "SHA256";
+
+    /// <summary>
+    /// 组件名称。
+    /// </summary>
+    private const string ComponentName = "AuditOutboxProcessor";
 
     /// <summary>
     /// 应用数据库上下文。
@@ -46,6 +55,21 @@ public class AuditOutboxProcessor
     private readonly IAuditOutboxMessagePublisher? _auditOutboxMessagePublisher;
 
     /// <summary>
+    /// 运行时组件健康注册表。
+    /// </summary>
+    private readonly IRuntimeComponentHealthRegistry? _runtimeComponentHealthRegistry;
+
+    /// <summary>
+    /// 时间提供器。
+    /// </summary>
+    private readonly ITimeProvider _timeProvider;
+
+    /// <summary>
+    /// 已处理记录总数。
+    /// </summary>
+    private long _processedCount;
+
+    /// <summary>
     /// 初始化审计 Outbox 处理器实例。
     /// </summary>
     /// <param name="dbContext">应用数据库上下文。</param>
@@ -53,13 +77,17 @@ public class AuditOutboxProcessor
     /// <param name="logger">日志记录器。</param>
     /// <param name="options">Outbox 配置选项。</param>
     /// <param name="auditOutboxMessagePublisher">审计 Outbox 消息发布器。</param>
-    public AuditOutboxProcessor(AppDbContext dbContext, IEventPublisher eventPublisher, ILogger<AuditOutboxProcessor> logger, IOptions<AuditOutboxOptions> options, IAuditOutboxMessagePublisher? auditOutboxMessagePublisher = null)
+    /// <param name="runtimeComponentHealthRegistry">运行时组件健康注册表。</param>
+    /// <param name="timeProvider">时间提供器。</param>
+    public AuditOutboxProcessor(AppDbContext dbContext, IEventPublisher eventPublisher, ILogger<AuditOutboxProcessor> logger, IOptions<AuditOutboxOptions> options, IAuditOutboxMessagePublisher? auditOutboxMessagePublisher = null, IRuntimeComponentHealthRegistry? runtimeComponentHealthRegistry = null, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _eventPublisher = eventPublisher ?? throw new ArgumentNullException(nameof(eventPublisher));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
         _auditOutboxMessagePublisher = auditOutboxMessagePublisher;
+        _runtimeComponentHealthRegistry = runtimeComponentHealthRegistry;
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
     }
 
     /// <summary>
@@ -69,7 +97,7 @@ public class AuditOutboxProcessor
     /// <returns>本次处理成功的记录数。</returns>
     public Task<int> ProcessBatchAsync(CancellationToken cancellationToken = default)
     {
-        var batchSize = _options.BatchSize > 0 ? _options.BatchSize : 100;
+        int batchSize = _options.BatchSize > 0 ? _options.BatchSize : 100;
         return ProcessBatchAsync(batchSize, cancellationToken);
     }
 
@@ -86,7 +114,9 @@ public class AuditOutboxProcessor
             throw new ArgumentOutOfRangeException(nameof(batchSize));
         }
 
-        var maxRetryCount = _options.MaxRetryCount > 0 ? _options.MaxRetryCount : 1;
+        DateTime startedAtUtc = _timeProvider.UtcNow;
+        _runtimeComponentHealthRegistry?.ReportHeartbeat(ComponentName, RuntimeComponentType.BackgroundWorker, startedAtUtc, $"batch-size:{batchSize}");
+        int maxRetryCount = _options.MaxRetryCount > 0 ? _options.MaxRetryCount : 1;
         List<AuditLogOutbox> candidates = await _dbContext.AuditLogOutboxes
             .Where(x => x.Status == OutboxStatus.Pending || (x.Status == OutboxStatus.Failed && x.RetryCount < maxRetryCount))
             .OrderBy(x => x.Id)
@@ -95,10 +125,11 @@ public class AuditOutboxProcessor
 
         if (candidates.Count == 0)
         {
+            _runtimeComponentHealthRegistry?.ReportProgress(ComponentName, RuntimeComponentType.BackgroundWorker, _processedCount, _timeProvider.UtcNow, 0, 0d, "no-pending-outbox");
             return 0;
         }
 
-        var now = global::Insight.Shared.Time.Implementations.SystemTimeProvider.Instance.UtcNow;
+        DateTime now = _timeProvider.UtcNow;
         foreach (AuditLogOutbox candidate in candidates)
         {
             candidate.Status = OutboxStatus.Processing;
@@ -107,7 +138,7 @@ public class AuditOutboxProcessor
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        var processedCount = 0;
+        int processedCount = 0;
         string previousChainHash = await _dbContext.SecurityAuditLogs
             .OrderByDescending(x => x.Id)
             .Select(x => x.ChainHash)
@@ -145,6 +176,7 @@ public class AuditOutboxProcessor
             }
             catch (Exception ex)
             {
+                _runtimeComponentHealthRegistry?.ReportFailure(ComponentName, RuntimeComponentType.BackgroundWorker, _timeProvider.UtcNow, ex.Message);
                 item.RetryCount++;
                 item.Status = item.RetryCount >= maxRetryCount ? OutboxStatus.DeadLetter : OutboxStatus.Failed;
                 item.LastError = ex.Message.Length <= 1024 ? ex.Message : ex.Message[..1024];
@@ -154,6 +186,9 @@ public class AuditOutboxProcessor
         }
 
         await _dbContext.SaveChangesAsync(cancellationToken);
+        _processedCount += processedCount;
+        double latencyMs = (_timeProvider.UtcNow - startedAtUtc).TotalMilliseconds;
+        _runtimeComponentHealthRegistry?.ReportProgress(ComponentName, RuntimeComponentType.BackgroundWorker, _processedCount, _timeProvider.UtcNow, candidates.Count - processedCount, latencyMs, $"processed:{processedCount}");
         return processedCount;
     }
 
@@ -186,7 +221,3 @@ public class AuditOutboxProcessor
         };
     }
 }
-
-
-
-

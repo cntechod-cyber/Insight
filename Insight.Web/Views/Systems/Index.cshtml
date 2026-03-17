@@ -10,6 +10,81 @@
     </section>
 
     <section class="section-block">
+        <div class="card insight-panel">
+            <div class="card-body">
+                <div class="panel-toolbar mb-3">
+                    <h2 class="h5 mb-0">运行时保护总览</h2>
+                    <button id="loadRuntimeProtectionOverview" class="btn btn-outline-primary btn-sm" type="button">刷新</button>
+                </div>
+                <div class="row g-3">
+                    <div class="col-lg-3">
+                        <div class="border rounded-3 p-3 h-100">
+                            <div class="text-body-secondary small mb-1">系统保护</div>
+                            <div id="runtimeSystemProtectionValue" class="fw-semibold">-</div>
+                            <div id="runtimeOverviewGeneratedAt" class="small text-body-secondary mt-2">-</div>
+                        </div>
+                    </div>
+                    <div class="col-lg-9">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="border rounded-3 p-3 h-100">
+                                    <div class="text-body-secondary small mb-1">模块保护数</div>
+                                    <div id="runtimeModuleProtectionCount" class="fw-semibold">0</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="border rounded-3 p-3 h-100">
+                                    <div class="text-body-secondary small mb-1">异常组件数</div>
+                                    <div id="runtimeUnhealthyComponentCount" class="fw-semibold">0</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="border rounded-3 p-3 h-100">
+                                    <div class="text-body-secondary small mb-1">最近恢复事件</div>
+                                    <div id="runtimeRecoveryEventCount" class="fw-semibold">0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-xl-4">
+                        <h3 class="h6 mb-2">模块保护</h3>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead><tr><th>模块</th><th>模式</th><th>时间</th></tr></thead>
+                                <tbody id="runtimeModuleProtectionTableBody">
+                                    <tr><td colspan="3" class="text-body-secondary text-center py-3">暂无数据</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="col-xl-5">
+                        <h3 class="h6 mb-2">组件状态</h3>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead><tr><th>组件</th><th>类型</th><th>状态</th><th>心跳</th></tr></thead>
+                                <tbody id="runtimeComponentTableBody">
+                                    <tr><td colspan="4" class="text-body-secondary text-center py-3">暂无数据</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="col-xl-3">
+                        <h3 class="h6 mb-2">恢复与退出记录</h3>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead><tr><th>事件</th><th>组件</th><th>时间</th></tr></thead>
+                                <tbody id="runtimeEventTableBody">
+                                    <tr><td colspan="3" class="text-body-secondary text-center py-3">暂无数据</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section-block">
         <div class="row g-3">
             <div class="col-lg-6">
                 <div class="card insight-panel h-100">
@@ -483,6 +558,59 @@
                     .filter(item => item.startUtc !== "Invalid Date" && item.endUtc !== "Invalid Date");
             }
 
+            function renderRuntimeProtectionOverview(payload) {
+                const data = payload.data || {};
+                const moduleProtections = data.moduleProtections || [];
+                const components = data.components || [];
+                const events = data.events || [];
+
+                document.getElementById("runtimeSystemProtectionValue").textContent = `${data.systemProtection?.mode || "-"} / ${data.systemProtection?.reason || "-"}`;
+                document.getElementById("runtimeOverviewGeneratedAt").textContent = formatDateTime(data.generatedAtUtc);
+                document.getElementById("runtimeModuleProtectionCount").textContent = moduleProtections.filter(item => item.mode && item.mode !== "Normal").length.toString();
+                document.getElementById("runtimeUnhealthyComponentCount").textContent = components.filter(item => item.state && item.state !== "Healthy").length.toString();
+                document.getElementById("runtimeRecoveryEventCount").textContent = events.filter(item => item.kind && item.kind.indexOf("Recovery") >= 0).length.toString();
+
+                const moduleBody = document.getElementById("runtimeModuleProtectionTableBody");
+                moduleBody.innerHTML = "";
+                const activeModules = moduleProtections.filter(item => item.mode && item.mode !== "Normal");
+                if (!activeModules.length) {
+                    moduleBody.appendChild(createEmptyRow(3, "暂无激活的模块保护"));
+                } else {
+                    activeModules.forEach(item => {
+                        const row = document.createElement("tr");
+                        row.innerHTML = `<td>${item.moduleName || "-"}</td><td>${item.mode || "-"}</td><td>${formatDateTime(item.updatedAtUtc)}</td>`;
+                        moduleBody.appendChild(row);
+                    });
+                }
+
+                const componentBody = document.getElementById("runtimeComponentTableBody");
+                componentBody.innerHTML = "";
+                if (!components.length) {
+                    componentBody.appendChild(createEmptyRow(4, "暂无组件数据"));
+                } else {
+                    components
+                        .slice()
+                        .sort((left, right) => (left.componentName || "").localeCompare(right.componentName || ""))
+                        .forEach(item => {
+                            const row = document.createElement("tr");
+                            row.innerHTML = `<td>${item.componentName || "-"}</td><td>${item.componentType || "-"}</td><td>${item.state || "-"}</td><td>${formatDateTime(item.lastHeartbeatUtc)}</td>`;
+                            componentBody.appendChild(row);
+                        });
+                }
+
+                const eventBody = document.getElementById("runtimeEventTableBody");
+                eventBody.innerHTML = "";
+                if (!events.length) {
+                    eventBody.appendChild(createEmptyRow(3, "暂无恢复或退出记录"));
+                } else {
+                    events.slice(0, 10).forEach(item => {
+                        const row = document.createElement("tr");
+                        row.innerHTML = `<td>${item.kind || "-"}</td><td>${item.componentName || "-"}</td><td>${formatDateTime(item.occurredAtUtc)}</td>`;
+                        eventBody.appendChild(row);
+                    });
+                }
+            }
+
             function renderProtectionMode(payload) {
                 const data = payload.data || {};
                 document.getElementById("protectionModeValue").textContent = data.mode || "-";
@@ -572,6 +700,10 @@
 
             async function loadProtectionMode() {
                 renderProtectionMode(await fetchJson("/api/v1/system/protection-mode"));
+            }
+
+            async function loadRuntimeProtectionOverview() {
+                renderRuntimeProtectionOverview(await fetchJson("/api/v1/system/runtime-protection-overview?eventLimit=20"));
             }
 
             async function loadProtectionHistory() {
@@ -697,6 +829,7 @@
             }
 
             document.getElementById("loadProtectionMode").addEventListener("click", () => loadProtectionMode());
+            document.getElementById("loadRuntimeProtectionOverview").addEventListener("click", () => loadRuntimeProtectionOverview());
             document.getElementById("loadProtectionHistory").addEventListener("click", () => loadProtectionHistory());
             document.getElementById("recoverSystem").addEventListener("click", () => recoverSystem());
             document.getElementById("submitProtectionMode").addEventListener("click", () => switchProtectionMode());
@@ -714,6 +847,7 @@
             document.querySelectorAll("[data-add-simple-row]").forEach(button => button.addEventListener("click", () => addSimpleRow(button.dataset.addSimpleRow)));
 
             document.getElementById("recoverIdempotencyKey").value = uuid();
+            loadRuntimeProtectionOverview();
             loadProtectionMode();
             loadProtectionHistory();
             loadSecurityDetections();

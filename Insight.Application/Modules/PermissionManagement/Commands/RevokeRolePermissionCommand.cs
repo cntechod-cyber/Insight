@@ -5,7 +5,7 @@ namespace Insight.Application.Modules.PermissionManagement.Commands;
 /// <summary>
 /// 撤销角色权限命令，封装角色权限撤销所需参数与权限要求。
 /// </summary>
-public sealed class RevokeRolePermissionCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest
+public sealed class RevokeRolePermissionCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 要撤销权限的角色名称。
@@ -31,6 +31,11 @@ public sealed class RevokeRolePermissionCommand : BaseCommand, IAuthenticatedReq
     /// 获取执行请求所需权限集合。
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "permissions.revoke" };
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "PermissionManagement";
 }
 
 

@@ -5,7 +5,7 @@ namespace Insight.Application.Modules.UserManagement.Commands;
 /// <summary>
 /// 删除用户命令，封装用户删除所需参数与权限要求。
 /// </summary>
-public sealed class DeleteUserCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest
+public sealed class DeleteUserCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 要删除的用户标识。
@@ -26,6 +26,11 @@ public sealed class DeleteUserCommand : BaseCommand, IAuthenticatedRequest, IAut
     /// 获取执行请求所需权限集合。
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "users.delete" };
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "UserManagement";
 }
 
 

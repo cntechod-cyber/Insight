@@ -6,7 +6,7 @@ namespace Insight.Application.Modules.PermissionManagement.Commands;
 /// <summary>
 /// 新增或更新权限资源命令。
 /// </summary>
-public sealed class UpsertPermissionResourceCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest
+public sealed class UpsertPermissionResourceCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 资源唯一键。
@@ -57,6 +57,11 @@ public sealed class UpsertPermissionResourceCommand : BaseCommand, IAuthenticate
     /// 必需的权限集合。
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "permissions.grant" };
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "PermissionManagement";
 }
 
 

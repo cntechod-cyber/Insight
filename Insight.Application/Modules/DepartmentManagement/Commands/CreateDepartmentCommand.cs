@@ -5,7 +5,7 @@ namespace Insight.Application.Modules.DepartmentManagement.Commands;
 /// <summary>
 /// 创建部门命令。
 /// </summary>
-public sealed class CreateDepartmentCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest
+public sealed class CreateDepartmentCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 部门编码。
@@ -36,6 +36,11 @@ public sealed class CreateDepartmentCommand : BaseCommand, IAuthenticatedRequest
     /// 必需的权限集合。
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "departments.write" };
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "DepartmentManagement";
 }
 
 

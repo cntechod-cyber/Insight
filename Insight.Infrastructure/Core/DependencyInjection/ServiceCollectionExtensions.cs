@@ -76,6 +76,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISystemProtectionSignalSink, SystemProtectionSignalCoordinator>();
         services.AddSingleton<ISystemProtectionModeExecutor, RulesBasedSystemProtectionModeExecutor>();
         services.AddSingleton<IRuntimeComponentHealthRegistry, InMemoryRuntimeComponentHealthRegistry>();
+        services.AddSingleton<IRuntimeProtectionEventStore, InMemoryRuntimeProtectionEventStore>();
         services.AddSingleton<IModuleProtectionStateStore, InMemoryModuleProtectionStateStore>();
         services.AddSingleton<IComponentRecoveryRegistry, InMemoryComponentRecoveryRegistry>();
         services.AddSingleton<IComponentRecoveryExecutor, ComponentRecoveryExecutor>();

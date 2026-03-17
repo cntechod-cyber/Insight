@@ -5,7 +5,7 @@ namespace Insight.Application.Modules.RoleManagement.Commands;
 /// <summary>
 /// 删除角色命令，封装角色删除所需参数与权限要求。
 /// </summary>
-public sealed class DeleteRoleCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest
+public sealed class DeleteRoleCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 要删除的角色名称。
@@ -26,6 +26,11 @@ public sealed class DeleteRoleCommand : BaseCommand, IAuthenticatedRequest, IAut
     /// 获取执行请求所需权限集合。
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "roles.delete" };
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "RoleManagement";
 }
 
 

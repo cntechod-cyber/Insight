@@ -40,6 +40,18 @@ public sealed class InMemoryModuleProtectionStateStore : IModuleProtectionStateS
     }
 
     /// <summary>
+    /// 获取全部模块保护状态。
+    /// </summary>
+    /// <returns>模块保护状态快照集合。</returns>
+    public IReadOnlyCollection<ModuleProtectionStateSnapshot> GetAll()
+    {
+        lock (_syncRoot)
+        {
+            return _states.Values.ToArray();
+        }
+    }
+
+    /// <summary>
     /// 设置模块保护模式。
     /// </summary>
     /// <param name="moduleName">模块名称。</param>

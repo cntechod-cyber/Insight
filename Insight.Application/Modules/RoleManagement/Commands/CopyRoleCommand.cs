@@ -5,7 +5,7 @@ namespace Insight.Application.Modules.RoleManagement.Commands;
 /// <summary>
 /// 复制角色命令。
 /// </summary>
-public sealed class CopyRoleCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest
+public sealed class CopyRoleCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 源角色名称。
@@ -36,6 +36,11 @@ public sealed class CopyRoleCommand : BaseCommand, IAuthenticatedRequest, IAutho
     /// 获取执行请求所需权限集合。
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "roles.copy" };
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "RoleManagement";
 }
 
 

@@ -6,7 +6,7 @@ namespace Insight.Application.Modules.UserManagement.Commands;
 /// <summary>
 /// 批量导入用户命令。
 /// </summary>
-public sealed class ImportUsersCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest
+public sealed class ImportUsersCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 导入用户列表。
@@ -27,6 +27,11 @@ public sealed class ImportUsersCommand : BaseCommand, IAuthenticatedRequest, IAu
     /// 必需的权限集合。
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "users.update" };
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "UserManagement";
 }
 
 

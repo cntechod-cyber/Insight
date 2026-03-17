@@ -5,7 +5,7 @@ namespace Insight.Application.Modules.UserManagement.Commands;
 /// <summary>
 /// 更新用户命令，封装用户更新所需参数与权限要求。
 /// </summary>
-public sealed class UpdateUserCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest
+public sealed class UpdateUserCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 要更新的用户标识。
@@ -56,6 +56,11 @@ public sealed class UpdateUserCommand : BaseCommand, IAuthenticatedRequest, IAut
     /// 获取执行请求所需权限集合。
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "users.update" };
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "UserManagement";
 }
 
 

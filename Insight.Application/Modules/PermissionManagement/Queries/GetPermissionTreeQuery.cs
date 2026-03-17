@@ -9,7 +9,8 @@ public sealed class GetPermissionTreeQuery :
     BaseQuery,
     IAuthenticatedRequest,
     IAuthorizedRequest,
-    IRequiredPermissionRequest
+    IRequiredPermissionRequest,
+    IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 获取一个值，指示当前请求是否需要认证。
@@ -25,6 +26,11 @@ public sealed class GetPermissionTreeQuery :
     /// 获取执行请求所需权限集合。
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "permissions.read" };
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "PermissionManagement";
 }
 
 

@@ -10,7 +10,8 @@ public sealed class BatchGrantRolePermissionsCommand :
     BaseCommand,
     IAuthenticatedRequest,
     IAuthorizedRequest,
-    IRequiredPermissionRequest
+    IRequiredPermissionRequest,
+    IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 角色名称。
@@ -51,6 +52,11 @@ public sealed class BatchGrantRolePermissionsCommand :
     /// 获取执行请求所需权限集合。
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "permissions.grant" };
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "PermissionManagement";
 }
 
 

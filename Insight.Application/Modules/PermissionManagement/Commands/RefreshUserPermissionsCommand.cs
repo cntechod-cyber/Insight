@@ -9,7 +9,8 @@ public sealed class RefreshUserPermissionsCommand :
     BaseCommand,
     IAuthenticatedRequest,
     IAuthorizedRequest,
-    IRequiredPermissionRequest
+    IRequiredPermissionRequest,
+    IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 用户标识。
@@ -30,6 +31,11 @@ public sealed class RefreshUserPermissionsCommand :
     /// 获取执行请求所需权限集合。
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "permissions.refresh" };
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "PermissionManagement";
 }
 
 

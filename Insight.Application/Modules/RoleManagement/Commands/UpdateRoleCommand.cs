@@ -5,7 +5,7 @@ namespace Insight.Application.Modules.RoleManagement.Commands;
 /// <summary>
 /// 更新角色命令，封装角色更新所需参数与权限要求。
 /// </summary>
-public sealed class UpdateRoleCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest
+public sealed class UpdateRoleCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 要更新的角色名称。
@@ -41,6 +41,11 @@ public sealed class UpdateRoleCommand : BaseCommand, IAuthenticatedRequest, IAut
     /// 获取执行请求所需权限集合。
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "roles.update" };
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "RoleManagement";
 }
 
 

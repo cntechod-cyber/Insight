@@ -5,7 +5,7 @@ namespace Insight.Application.Modules.RoleManagement.Queries;
 /// <summary>
 /// 按角色查询用户列表请求模型。
 /// </summary>
-public sealed class GetRoleUsersQuery : BaseQuery, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest
+public sealed class GetRoleUsersQuery : BaseQuery, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 角色名称。
@@ -36,6 +36,11 @@ public sealed class GetRoleUsersQuery : BaseQuery, IAuthenticatedRequest, IAutho
     /// 获取执行请求所需权限集合。
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "roles.read" };
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "RoleManagement";
 }
 
 

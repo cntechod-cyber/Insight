@@ -51,6 +51,11 @@ public sealed class RuntimeHealthWorker : BackgroundService
     private readonly ISystemSecurityDetectionStore _detectionStore;
 
     /// <summary>
+    /// 运行时保护事件存储接口。
+    /// </summary>
+    private readonly IRuntimeProtectionEventStore _runtimeProtectionEventStore;
+
+    /// <summary>
     /// 日志记录器。
     /// </summary>
     private readonly ILogger<RuntimeHealthWorker> _logger;
@@ -80,10 +85,11 @@ public sealed class RuntimeHealthWorker : BackgroundService
     /// <param name="componentRecoveryExecutor">组件恢复执行器。</param>
     /// <param name="componentRecoveryRegistry">组件恢复注册表。</param>
     /// <param name="detectionStore">系统安全检测事件存储接口。</param>
+    /// <param name="runtimeProtectionEventStore">运行时保护事件存储接口。</param>
     /// <param name="logger">日志记录器。</param>
     /// <param name="timeProvider">时间提供器。</param>
     /// <param name="systemProtectionSignalSink">系统保护信号接收接口。</param>
-    public RuntimeHealthWorker(IOptions<RuntimeHealthOptions> options, IRuntimeComponentHealthRegistry runtimeComponentHealthRegistry, IModuleProtectionStateStore moduleProtectionStateStore, ISystemProtectionStateStore systemProtectionStateStore, IComponentRecoveryExecutor componentRecoveryExecutor, IComponentRecoveryRegistry componentRecoveryRegistry, ISystemSecurityDetectionStore detectionStore, ILogger<RuntimeHealthWorker> logger, ITimeProvider? timeProvider = null, ISystemProtectionSignalSink? systemProtectionSignalSink = null)
+    public RuntimeHealthWorker(IOptions<RuntimeHealthOptions> options, IRuntimeComponentHealthRegistry runtimeComponentHealthRegistry, IModuleProtectionStateStore moduleProtectionStateStore, ISystemProtectionStateStore systemProtectionStateStore, IComponentRecoveryExecutor componentRecoveryExecutor, IComponentRecoveryRegistry componentRecoveryRegistry, ISystemSecurityDetectionStore detectionStore, IRuntimeProtectionEventStore runtimeProtectionEventStore, ILogger<RuntimeHealthWorker> logger, ITimeProvider? timeProvider = null, ISystemProtectionSignalSink? systemProtectionSignalSink = null)
     {
         _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
         _runtimeComponentHealthRegistry = runtimeComponentHealthRegistry ?? throw new ArgumentNullException(nameof(runtimeComponentHealthRegistry));
@@ -92,9 +98,16 @@ public sealed class RuntimeHealthWorker : BackgroundService
         _componentRecoveryExecutor = componentRecoveryExecutor ?? throw new ArgumentNullException(nameof(componentRecoveryExecutor));
         _componentRecoveryRegistry = componentRecoveryRegistry ?? throw new ArgumentNullException(nameof(componentRecoveryRegistry));
         _detectionStore = detectionStore ?? throw new ArgumentNullException(nameof(detectionStore));
+        _runtimeProtectionEventStore = runtimeProtectionEventStore ?? throw new ArgumentNullException(nameof(runtimeProtectionEventStore));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
         _systemProtectionSignalSink = systemProtectionSignalSink;
+        _componentRecoveryRegistry.Register(new ComponentRecoveryRegistration(
+            "RuntimeHealthWorker",
+            ComponentRecoveryKind.RestartWorker,
+            "Platform",
+            _ => Task.FromResult("runtime health worker restart requested"),
+            _ => Task.FromResult(true)));
     }
 
     /// <summary>
@@ -191,28 +204,34 @@ public sealed class RuntimeHealthWorker : BackgroundService
     private async Task HandleComponentAnomalyAsync(RuntimeComponentHealthSnapshot snapshot, string signalName, string reason, CancellationToken cancellationToken)
     {
         RecordDetection(signalName, reason, snapshot.ComponentName);
+        RecordRuntimeEvent(RuntimeProtectionEventKind.AnomalyDetected, snapshot.ComponentName, ResolveModuleName(snapshot.ComponentName), $"{signalName}: {reason}");
         if (!TryLogAlert($"runtime-health:{signalName}:{snapshot.ComponentName}", signalName, reason))
         {
             return;
         }
 
+        RecordRuntimeEvent(RuntimeProtectionEventKind.RecoveryAttempted, snapshot.ComponentName, ResolveModuleName(snapshot.ComponentName), $"attempting recovery for {signalName}");
         ComponentRecoveryResult? recoveryResult = await _componentRecoveryExecutor.TryRecoverAsync(snapshot.ComponentName, cancellationToken);
         if (recoveryResult is { Succeeded: true, Verified: true })
         {
             _runtimeComponentHealthRegistry.UpdateState(snapshot.ComponentName, RuntimeComponentState.Healthy);
             RecordDetection("component_recovered", recoveryResult.Detail, snapshot.ComponentName);
+            RecordRuntimeEvent(RuntimeProtectionEventKind.RecoverySucceeded, snapshot.ComponentName, recoveryResult.ModuleName, recoveryResult.Detail);
             RestoreProtectionForRecovery(recoveryResult);
             return;
         }
 
+        RecordRuntimeEvent(RuntimeProtectionEventKind.RecoveryFailed, snapshot.ComponentName, ResolveModuleName(snapshot.ComponentName), $"recovery verification failed for {signalName}");
         ComponentRecoveryRegistration? registration = _componentRecoveryRegistry.Get(snapshot.ComponentName);
         string moduleName = registration?.ModuleName ?? ResolveModuleName(snapshot.ComponentName);
         if (!string.IsNullOrWhiteSpace(moduleName) && !string.Equals(moduleName, "Platform", StringComparison.OrdinalIgnoreCase))
         {
             _moduleProtectionStateStore.SetMode(moduleName, ModuleProtectionMode.ReadOnlyDegraded, $"runtime-health:{signalName}:{snapshot.ComponentName}", _timeProvider.UtcNow, "runtime-health-worker");
+            RecordRuntimeEvent(RuntimeProtectionEventKind.ModuleProtectionActivated, snapshot.ComponentName, moduleName, $"module entered read-only degraded because of {signalName}");
             return;
         }
 
+        RecordRuntimeEvent(RuntimeProtectionEventKind.SystemProtectionEscalated, snapshot.ComponentName, moduleName, $"escalated to system protection because of {signalName}");
         await ReportProtectionSignalAsync(signalName, reason, snapshot.ComponentName, cancellationToken);
     }
 
@@ -231,6 +250,7 @@ public sealed class RuntimeHealthWorker : BackgroundService
                 && moduleSnapshot.Reason.StartsWith("runtime-health:", StringComparison.OrdinalIgnoreCase))
             {
                 _moduleProtectionStateStore.SetMode(moduleName, ModuleProtectionMode.Normal, $"auto-recovered:{snapshot.ComponentName}", _timeProvider.UtcNow, "runtime-health-worker");
+                RecordRuntimeEvent(RuntimeProtectionEventKind.ModuleProtectionRestored, snapshot.ComponentName, moduleName, "module protection restored automatically");
             }
         }
 
@@ -239,6 +259,7 @@ public sealed class RuntimeHealthWorker : BackgroundService
             && systemSnapshot.Reason.StartsWith("auto-protection:runtime-health:", StringComparison.OrdinalIgnoreCase))
         {
             _systemProtectionStateStore.SetMode(SystemProtectionMode.Normal, $"auto-recovered:{snapshot.ComponentName}", _timeProvider.UtcNow, "runtime-health-worker");
+            RecordRuntimeEvent(RuntimeProtectionEventKind.SystemProtectionRestored, snapshot.ComponentName, moduleName, "system protection restored automatically");
         }
     }
 
@@ -251,6 +272,7 @@ public sealed class RuntimeHealthWorker : BackgroundService
         if (!string.IsNullOrWhiteSpace(recoveryResult.ModuleName) && !string.Equals(recoveryResult.ModuleName, "Platform", StringComparison.OrdinalIgnoreCase))
         {
             _moduleProtectionStateStore.SetMode(recoveryResult.ModuleName, ModuleProtectionMode.Normal, $"component-recovered:{recoveryResult.ComponentName}", _timeProvider.UtcNow, "runtime-health-worker");
+            RecordRuntimeEvent(RuntimeProtectionEventKind.ModuleProtectionRestored, recoveryResult.ComponentName, recoveryResult.ModuleName, "module protection restored after successful recovery");
             return;
         }
 
@@ -259,6 +281,7 @@ public sealed class RuntimeHealthWorker : BackgroundService
             && systemSnapshot.Reason.StartsWith("auto-protection:runtime-health:", StringComparison.OrdinalIgnoreCase))
         {
             _systemProtectionStateStore.SetMode(SystemProtectionMode.Normal, $"component-recovered:{recoveryResult.ComponentName}", _timeProvider.UtcNow, "runtime-health-worker");
+            RecordRuntimeEvent(RuntimeProtectionEventKind.SystemProtectionRestored, recoveryResult.ComponentName, recoveryResult.ModuleName, "system protection restored after successful recovery");
         }
     }
 
@@ -277,6 +300,23 @@ public sealed class RuntimeHealthWorker : BackgroundService
             target,
             false,
             null,
+            _timeProvider.UtcNow));
+    }
+
+    /// <summary>
+    /// 记录运行时保护事件。
+    /// </summary>
+    /// <param name="kind">事件类型。</param>
+    /// <param name="componentName">组件名称。</param>
+    /// <param name="moduleName">模块名称。</param>
+    /// <param name="detail">事件明细。</param>
+    private void RecordRuntimeEvent(RuntimeProtectionEventKind kind, string componentName, string? moduleName, string detail)
+    {
+        _runtimeProtectionEventStore.Record(new RuntimeProtectionEventEntry(
+            kind,
+            componentName,
+            string.IsNullOrWhiteSpace(moduleName) ? null : moduleName,
+            detail,
             _timeProvider.UtcNow));
     }
 

@@ -5,7 +5,7 @@ namespace Insight.Application.Modules.UserManagement.Queries;
 /// <summary>
 /// 根据用户标识查询用户信息请求模型。
 /// </summary>
-public sealed class GetUserByUserIdQuery : BaseQuery, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest
+public sealed class GetUserByUserIdQuery : BaseQuery, IAuthenticatedRequest, IAuthorizedRequest, IRequiredPermissionRequest, IModuleProtectionAwareRequest
 {
     /// <summary>
     /// 用户标识。
@@ -26,6 +26,11 @@ public sealed class GetUserByUserIdQuery : BaseQuery, IAuthenticatedRequest, IAu
     /// 执行该查询所需权限。
     /// </summary>
     public IReadOnlyCollection<string> RequiredPermissions { get; } = new[] { "users.read" };
+
+    /// <summary>
+    /// 所属模块名称。
+    /// </summary>
+    public string ModuleName => "UserManagement";
 }
 
 

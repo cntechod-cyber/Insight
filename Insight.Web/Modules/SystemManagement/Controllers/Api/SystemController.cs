@@ -84,6 +84,21 @@ public class SystemController : ControllerBase
     }
 
     /// <summary>
+    /// 查询运行时保护总览快照。
+    /// </summary>
+    /// <param name="eventLimit">最近事件数量上限。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>运行时保护总览。</returns>
+    [HttpGet("runtime-protection-overview")]
+    public async Task<IActionResult> GetRuntimeProtectionOverviewAsync([FromQuery] int eventLimit = 20, CancellationToken cancellationToken = default)
+    {
+        RuntimeProtectionOverview? overview = await _queryBus.SendAsync<GetRuntimeProtectionOverviewQuery, RuntimeProtectionOverview>(
+            new GetRuntimeProtectionOverviewQuery { EventLimit = eventLimit },
+            cancellationToken);
+        return this.OkApiResponse(overview);
+    }
+
+    /// <summary>
     /// 查询最近的系统安全检测事件。
     /// </summary>
     /// <param name="page">页码，从 1 开始。</param>
