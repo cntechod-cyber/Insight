@@ -6,6 +6,7 @@ namespace Insight.Web.Modules.Home.Controllers.Pages;
 /// <summary>
 /// 首页控制器。
 /// </summary>
+[ApiExplorerSettings(IgnoreApi = true)]
 public class HomeController : Controller
 {
     /// <summary>

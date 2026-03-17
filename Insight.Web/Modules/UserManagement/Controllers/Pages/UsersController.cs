@@ -5,6 +5,7 @@ namespace Insight.Web.Modules.UserManagement.Controllers.Pages;
 /// <summary>
 /// 用户管理页面控制器。
 /// </summary>
+[ApiExplorerSettings(IgnoreApi = true)]
 [Route("pages/users")]
 public sealed class UsersController : Controller
 {

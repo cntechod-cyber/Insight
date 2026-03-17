@@ -5,6 +5,7 @@ namespace Insight.Web.Modules.SystemManagement.Controllers.Pages;
 /// <summary>
 /// 系统运维页面控制器。
 /// </summary>
+[ApiExplorerSettings(IgnoreApi = true)]
 [Route("pages/systems")]
 public sealed class SystemsController : Controller
 {

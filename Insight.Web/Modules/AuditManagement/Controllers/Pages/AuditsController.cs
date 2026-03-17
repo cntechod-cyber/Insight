@@ -5,6 +5,7 @@ namespace Insight.Web.Modules.AuditManagement.Controllers.Pages;
 /// <summary>
 /// 审计日志页面控制器。
 /// </summary>
+[ApiExplorerSettings(IgnoreApi = true)]
 [Route("pages/audits")]
 public sealed class AuditsController : Controller
 {

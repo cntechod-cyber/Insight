@@ -5,6 +5,7 @@ namespace Insight.Web.Modules.Auth.Controllers.Pages;
 /// <summary>
 /// 登录页面控制器。
 /// </summary>
+[ApiExplorerSettings(IgnoreApi = true)]
 [Route("pages/login")]
 public sealed class LoginController : Controller
 {
