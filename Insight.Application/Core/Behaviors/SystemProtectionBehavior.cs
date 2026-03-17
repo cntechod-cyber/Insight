@@ -1,4 +1,5 @@
 ﻿using Insight.Application.Core.Enums;
+using Insight.Application.Core.Exceptions;
 using Insight.Application.Core.Interfaces;
 using Insight.Application.Core.Messaging.Commands;
 using Insight.Application.Core.Messaging.Queries;
@@ -9,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace Insight.Application.Core.Behaviors;
 
 /// <summary>
-/// 系统保护行为，用于在总线中感知保护状态并预留执行器联动入口。
+/// 系统保护行为，用于在总线中感知保护状态并执行保护模式决策。
 /// </summary>
 /// <typeparam name="TRequest">请求类型。</typeparam>
 /// <typeparam name="TResponse">响应类型。</typeparam>
@@ -84,13 +85,16 @@ public class SystemProtectionBehavior<TRequest, TResponse> : IPipelineBehavior<T
             SystemProtectionExecutionDecision decision = await _modeExecutor.EvaluateAsync(context, cancellationToken);
             if (decision.ShouldBlock)
             {
-                _logger.LogInformation(
-                    "SystemProtectionBehavior observed would-block decision for {RequestType}, Mode={Mode}, OperationKind={OperationKind}, ErrorCode={ErrorCode}, Reason={Reason}. Interception remains disabled.",
+                _logger.LogWarning(
+                    "SystemProtectionBehavior blocked request {RequestType}, Mode={Mode}, OperationKind={OperationKind}, ErrorCode={ErrorCode}, Reason={Reason}.",
                     context.RequestType,
                     context.Snapshot.Mode,
                     context.OperationKind,
                     decision.ErrorCode,
                     decision.Reason);
+                throw new global::Insight.Application.Core.Exceptions.ApplicationException(
+                    string.IsNullOrWhiteSpace(decision.Reason) ? "当前系统保护模式不允许该操作。" : decision.Reason!,
+                    string.IsNullOrWhiteSpace(decision.ErrorCode) ? "BUSINESS_RULE_VIOLATION" : decision.ErrorCode!);
             }
         }
 

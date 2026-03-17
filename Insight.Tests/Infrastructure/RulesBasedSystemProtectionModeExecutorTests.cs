@@ -32,7 +32,7 @@ public class RulesBasedSystemProtectionModeExecutorTests
         SystemProtectionExecutionDecision decision = await executor.EvaluateAsync(context, CancellationToken.None);
 
         decision.ShouldBlock.Should().BeTrue();
-        decision.ErrorCode.Should().Be("SYSTEM_PROTECTION_READONLYDEGRADED");
+        decision.ErrorCode.Should().Be("SYSTEM_READ_ONLY_DEGRADED");
     }
 
     /// <summary>

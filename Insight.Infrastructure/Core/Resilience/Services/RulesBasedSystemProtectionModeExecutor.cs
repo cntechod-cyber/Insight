@@ -1,4 +1,4 @@
-using Insight.Application.Core.Enums;
+﻿using Insight.Application.Core.Enums;
 using Insight.Application.Core.Interfaces;
 using Insight.Application.Core.Models;
 using Insight.Models.Enums;
@@ -46,7 +46,7 @@ public sealed class RulesBasedSystemProtectionModeExecutor : ISystemProtectionMo
         }
 
         string reason = BuildReason(context.Snapshot.Mode, context.OperationKind);
-        string errorCode = $"SYSTEM_PROTECTION_{context.Snapshot.Mode.ToString().ToUpperInvariant()}";
+        string errorCode = BuildErrorCode(context.Snapshot.Mode);
         _logger.LogDebug(
             "rules based protection executor evaluated request as blocked. request_type={RequestType}, mode={Mode}, operation_kind={OperationKind}, reason={Reason}",
             context.RequestType,
@@ -98,6 +98,23 @@ public sealed class RulesBasedSystemProtectionModeExecutor : ISystemProtectionMo
             SystemProtectionMode.EmergencyLocked => $"紧急锁定模式下仅允许恢复与控制操作，当前 {operationKind} 不允许执行。",
             SystemProtectionMode.Rollback => $"回滚模式下仅允许只读、控制与认证操作，当前 {operationKind} 不允许执行。",
             _ => $"当前保护模式 {mode} 不允许 {operationKind} 操作。"
+        };
+    }
+
+    /// <summary>
+    /// 构建阻断错误码。
+    /// </summary>
+    /// <param name="mode">系统保护模式。</param>
+    /// <returns>错误码。</returns>
+    private static string BuildErrorCode(SystemProtectionMode mode)
+    {
+        return mode switch
+        {
+            SystemProtectionMode.ReadOnlyDegraded => "SYSTEM_READ_ONLY_DEGRADED",
+            SystemProtectionMode.Recovery => "SYSTEM_RECOVERY_MODE",
+            SystemProtectionMode.EmergencyLocked => "SYSTEM_EMERGENCY_LOCKED",
+            SystemProtectionMode.Rollback => "SYSTEM_ROLLBACK_MODE",
+            _ => "BUSINESS_RULE_VIOLATION"
         };
     }
 }

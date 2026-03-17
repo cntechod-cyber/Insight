@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Core.Behaviors;
 using Insight.Application.Core.Enums;
 using Insight.Application.Core.Interfaces;
@@ -26,21 +26,21 @@ public class SystemProtectionBehaviorTests
     [Test]
     public async Task Should_InvokeExecutorAndContinue_When_ProtectionStateExists()
     {
-        var logger = new Mock<ILogger<SystemProtectionBehavior<RecoverSystemCommand, string>>>();
-        var stateStore = new Mock<ISystemProtectionStateStore>();
-        var modeExecutor = new Mock<ISystemProtectionModeExecutor>();
+        Mock<ILogger<SystemProtectionBehavior<RecoverSystemCommand, string>>> logger = new();
+        Mock<ISystemProtectionStateStore> stateStore = new();
+        Mock<ISystemProtectionModeExecutor> modeExecutor = new();
         SystemProtectionExecutionContext? capturedContext = null;
-        stateStore.Setup(x => x.GetCurrent())
+        stateStore.Setup(item => item.GetCurrent())
             .Returns(new SystemProtectionStateSnapshot(
                 SystemProtectionMode.ReadOnlyDegraded,
                 "watchdog heartbeat missing",
                 DateTime.UtcNow));
-        modeExecutor.Setup(x => x.EvaluateAsync(It.IsAny<SystemProtectionExecutionContext>(), It.IsAny<CancellationToken>()))
+        modeExecutor.Setup(item => item.EvaluateAsync(It.IsAny<SystemProtectionExecutionContext>(), It.IsAny<CancellationToken>()))
             .Callback<SystemProtectionExecutionContext, CancellationToken>((context, _) => capturedContext = context)
             .ReturnsAsync(SystemProtectionExecutionDecision.Allow());
 
-        var behavior = new SystemProtectionBehavior<RecoverSystemCommand, string>(logger.Object, stateStore.Object, modeExecutor.Object);
-        var request = new RecoverSystemCommand
+        SystemProtectionBehavior<RecoverSystemCommand, string> behavior = new(logger.Object, stateStore.Object, modeExecutor.Object);
+        RecoverSystemCommand request = new()
         {
             AdminKey = "admin-key",
             RecoveryToken = "INSIGHT-RECOVER-KEY",
@@ -55,51 +55,56 @@ public class SystemProtectionBehaviorTests
         capturedContext!.OperationKind.Should().Be(SystemProtectionOperationKind.Recovery);
         capturedContext.RequestId.Should().Be(request.RequestId);
         capturedContext.Snapshot.Mode.Should().Be(SystemProtectionMode.ReadOnlyDegraded);
-        modeExecutor.Verify(x => x.EvaluateAsync(It.IsAny<SystemProtectionExecutionContext>(), It.IsAny<CancellationToken>()), Times.Once);
+        modeExecutor.Verify(item => item.EvaluateAsync(It.IsAny<SystemProtectionExecutionContext>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     /// <summary>
-    /// 测试系统保护行为在执行器给出阻断决策时仍暂不拦截。
+    /// 测试系统保护行为在执行器给出阻断决策时会抛出业务异常。
     /// </summary>
     [Test]
-    public async Task Should_NotIntercept_When_ExecutorReturnsBlockDecision()
+    public async Task Should_ThrowApplicationException_When_ExecutorReturnsBlockDecision()
     {
-        var logger = new Mock<ILogger<SystemProtectionBehavior<RecoverSystemCommand, string>>>();
-        var stateStore = new Mock<ISystemProtectionStateStore>();
-        var modeExecutor = new Mock<ISystemProtectionModeExecutor>();
-        stateStore.Setup(x => x.GetCurrent())
+        Mock<ILogger<SystemProtectionBehavior<RecoverSystemCommand, string>>> logger = new();
+        Mock<ISystemProtectionStateStore> stateStore = new();
+        Mock<ISystemProtectionModeExecutor> modeExecutor = new();
+        stateStore.Setup(item => item.GetCurrent())
             .Returns(new SystemProtectionStateSnapshot(
                 SystemProtectionMode.EmergencyLocked,
                 "manual lock",
                 DateTime.UtcNow));
-        modeExecutor.Setup(x => x.EvaluateAsync(It.IsAny<SystemProtectionExecutionContext>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(SystemProtectionExecutionDecision.Block("blocked", "SYSTEM_PROTECTION_BLOCKED"));
+        modeExecutor.Setup(item => item.EvaluateAsync(It.IsAny<SystemProtectionExecutionContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(SystemProtectionExecutionDecision.Block("blocked", "SYSTEM_EMERGENCY_LOCKED"));
 
-        var behavior = new SystemProtectionBehavior<RecoverSystemCommand, string>(logger.Object, stateStore.Object, modeExecutor.Object);
+        SystemProtectionBehavior<RecoverSystemCommand, string> behavior = new(logger.Object, stateStore.Object, modeExecutor.Object);
         RequestHandlerDelegate<string> next = () => Task.FromResult("still-ok");
 
-        string result = await behavior.Handle(new RecoverSystemCommand(), next, CancellationToken.None);
+        Func<Task> action = async () => _ = await behavior.Handle(new RecoverSystemCommand(), next, CancellationToken.None);
 
-        result.Should().Be("still-ok");
+        global::Insight.Application.Core.Exceptions.ApplicationException exception =
+            (await action.Should().ThrowAsync<global::Insight.Application.Core.Exceptions.ApplicationException>()).Which;
+        exception.ErrorCode.Should().Be("SYSTEM_EMERGENCY_LOCKED");
     }
 
+    /// <summary>
+    /// 测试登录请求会被识别为认证操作。
+    /// </summary>
     [Test]
     public async Task Should_ClassifyLoginRequestAsAuthentication()
     {
-        var logger = new Mock<ILogger<SystemProtectionBehavior<LoginUserCommand, string>>>();
-        var stateStore = new Mock<ISystemProtectionStateStore>();
-        var modeExecutor = new Mock<ISystemProtectionModeExecutor>();
+        Mock<ILogger<SystemProtectionBehavior<LoginUserCommand, string>>> logger = new();
+        Mock<ISystemProtectionStateStore> stateStore = new();
+        Mock<ISystemProtectionModeExecutor> modeExecutor = new();
         SystemProtectionExecutionContext? capturedContext = null;
-        stateStore.Setup(x => x.GetCurrent())
+        stateStore.Setup(item => item.GetCurrent())
             .Returns(new SystemProtectionStateSnapshot(
                 SystemProtectionMode.Recovery,
                 "manual recovery",
                 DateTime.UtcNow));
-        modeExecutor.Setup(x => x.EvaluateAsync(It.IsAny<SystemProtectionExecutionContext>(), It.IsAny<CancellationToken>()))
+        modeExecutor.Setup(item => item.EvaluateAsync(It.IsAny<SystemProtectionExecutionContext>(), It.IsAny<CancellationToken>()))
             .Callback<SystemProtectionExecutionContext, CancellationToken>((context, _) => capturedContext = context)
             .ReturnsAsync(SystemProtectionExecutionDecision.Allow());
 
-        var behavior = new SystemProtectionBehavior<LoginUserCommand, string>(logger.Object, stateStore.Object, modeExecutor.Object);
+        SystemProtectionBehavior<LoginUserCommand, string> behavior = new(logger.Object, stateStore.Object, modeExecutor.Object);
 
         string result = await behavior.Handle(new LoginUserCommand(), () => Task.FromResult("ok"), CancellationToken.None);
 

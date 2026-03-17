@@ -1,4 +1,4 @@
-namespace Insight.Infrastructure.Core.Resilience.Options;
+﻿namespace Insight.Infrastructure.Core.Resilience.Options;
 
 /// <summary>
 /// 系统保护自动化配置选项。
@@ -29,4 +29,14 @@ public sealed class SystemProtectionAutomationOptions
     /// 默认最小触发阈值。
     /// </summary>
     public int DefaultThreshold { get; set; } = 3;
+
+    /// <summary>
+    /// 允许触发保护模式变更建议的信号来源。
+    /// </summary>
+    public string[] AllowedSignalSources { get; set; } =
+    {
+        "operational-alerting",
+        "system-integrity",
+        "intrusion-detection"
+    };
 }

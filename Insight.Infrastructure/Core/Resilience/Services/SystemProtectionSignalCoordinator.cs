@@ -1,4 +1,4 @@
-using Insight.Application.Core.Interfaces;
+﻿using Insight.Application.Core.Interfaces;
 using Insight.Application.Core.Models;
 using Insight.Infrastructure.Core.Resilience.Options;
 using Insight.Shared.Time.Implementations;
@@ -50,11 +50,7 @@ public sealed class SystemProtectionSignalCoordinator : ISystemProtectionSignalS
     /// <param name="options">系统保护自动化配置选项。</param>
     /// <param name="logger">日志记录器。</param>
     /// <param name="timeProvider">时间提供器。</param>
-    public SystemProtectionSignalCoordinator(
-        ISystemProtectionStateStore stateStore,
-        IOptions<SystemProtectionAutomationOptions> options,
-        ILogger<SystemProtectionSignalCoordinator> logger,
-        ITimeProvider? timeProvider = null)
+    public SystemProtectionSignalCoordinator(ISystemProtectionStateStore stateStore, IOptions<SystemProtectionAutomationOptions> options, ILogger<SystemProtectionSignalCoordinator> logger, ITimeProvider? timeProvider = null)
     {
         _stateStore = stateStore ?? throw new ArgumentNullException(nameof(stateStore));
         _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
@@ -76,6 +72,7 @@ public sealed class SystemProtectionSignalCoordinator : ISystemProtectionSignalS
             throw new ArgumentNullException(nameof(signal));
         }
 
+        int threshold = ResolveThreshold(signal);
         if (!_options.Enabled)
         {
             return Task.FromResult(new SystemProtectionCoordinationDecision(
@@ -84,10 +81,25 @@ public sealed class SystemProtectionSignalCoordinator : ISystemProtectionSignalS
                 signal.SuggestedMode,
                 "system protection automation disabled",
                 0,
-                ResolveThreshold(signal)));
+                threshold));
         }
 
-        int threshold = ResolveThreshold(signal);
+        if (!IsModeChangeEligible(signal.Source))
+        {
+            _logger.LogInformation(
+                "system protection signal ignored for mode-change coordination. source={Source}, signal={SignalName}, reason={Reason}",
+                signal.Source,
+                signal.Name,
+                signal.Reason);
+            return Task.FromResult(new SystemProtectionCoordinationDecision(
+                false,
+                false,
+                signal.SuggestedMode,
+                $"signal source {signal.Source} is not eligible for mode changes",
+                0,
+                threshold));
+        }
+
         int observedCount = RecordSignal(signal);
         bool shouldRecommend = observedCount >= threshold;
         bool shouldApply = shouldRecommend && _options.AutoApplyModeChanges;
@@ -128,6 +140,22 @@ public sealed class SystemProtectionSignalCoordinator : ISystemProtectionSignalS
             reason,
             observedCount,
             threshold));
+    }
+
+    /// <summary>
+    /// 判断信号来源是否允许参与保护模式变更。
+    /// </summary>
+    /// <param name="source">信号来源。</param>
+    /// <returns>是否允许参与保护模式变更。</returns>
+    private bool IsModeChangeEligible(string source)
+    {
+        if (string.IsNullOrWhiteSpace(source))
+        {
+            return false;
+        }
+
+        return _options.AllowedSignalSources.Any(item =>
+            string.Equals(item, source, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>

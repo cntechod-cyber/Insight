@@ -35,9 +35,9 @@ public class SystemProtectionSignalCoordinatorTests
         var logger = new Mock<ILogger<SystemProtectionSignalCoordinator>>();
         var coordinator = new SystemProtectionSignalCoordinator(stateStore.Object, options, logger.Object);
 
-        await coordinator.ReportAsync(new SystemProtectionSignal("rate-limit", "rate_limit_exceeded", "too many requests", SystemProtectionMode.ReadOnlyDegraded, 3, DateTime.UtcNow));
-        await coordinator.ReportAsync(new SystemProtectionSignal("rate-limit", "rate_limit_exceeded", "too many requests", SystemProtectionMode.ReadOnlyDegraded, 3, DateTime.UtcNow));
-        SystemProtectionCoordinationDecision decision = await coordinator.ReportAsync(new SystemProtectionSignal("rate-limit", "rate_limit_exceeded", "too many requests", SystemProtectionMode.ReadOnlyDegraded, 3, DateTime.UtcNow));
+        await coordinator.ReportAsync(new SystemProtectionSignal("operational-alerting", "readiness_unhealthy_rate", "service unhealthy", SystemProtectionMode.ReadOnlyDegraded, 3, DateTime.UtcNow));
+        await coordinator.ReportAsync(new SystemProtectionSignal("operational-alerting", "readiness_unhealthy_rate", "service unhealthy", SystemProtectionMode.ReadOnlyDegraded, 3, DateTime.UtcNow));
+        SystemProtectionCoordinationDecision decision = await coordinator.ReportAsync(new SystemProtectionSignal("operational-alerting", "readiness_unhealthy_rate", "service unhealthy", SystemProtectionMode.ReadOnlyDegraded, 3, DateTime.UtcNow));
 
         decision.ShouldRecommend.Should().BeTrue();
         decision.ShouldApply.Should().BeFalse();
@@ -76,5 +76,35 @@ public class SystemProtectionSignalCoordinatorTests
                 It.IsAny<DateTime>(),
                 "system-protection-coordinator"),
             Times.Once);
+    }
+
+    /// <summary>
+    /// 测试登录信号即使达到阈值也不会触发系统保护模式变更。
+    /// </summary>
+    [Test]
+    public async Task Should_NotRecommendMode_When_SignalSourceIsLogin()
+    {
+        var stateStore = new Mock<ISystemProtectionStateStore>();
+        stateStore.Setup(x => x.GetCurrent())
+            .Returns(new SystemProtectionStateSnapshot(SystemProtectionMode.Normal, "normal", DateTime.UtcNow));
+        var options = Options.Create(new SystemProtectionAutomationOptions
+        {
+            Enabled = true,
+            AutoApplyModeChanges = true,
+            SignalWindowSeconds = 300,
+            DefaultThreshold = 1
+        });
+        var logger = new Mock<ILogger<SystemProtectionSignalCoordinator>>();
+        var coordinator = new SystemProtectionSignalCoordinator(stateStore.Object, options, logger.Object);
+
+        SystemProtectionCoordinationDecision decision = await coordinator.ReportAsync(
+            new SystemProtectionSignal("login", "anomalous_login", "login challenge required", SystemProtectionMode.ReadOnlyDegraded, 1, DateTime.UtcNow));
+
+        decision.ShouldRecommend.Should().BeFalse();
+        decision.ShouldApply.Should().BeFalse();
+        decision.Reason.Should().Contain("not eligible");
+        stateStore.Verify(
+            x => x.SetMode(It.IsAny<SystemProtectionMode>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<string?>()),
+            Times.Never);
     }
 }
