@@ -1,6 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-
-namespace Insight.Tests.Web;
+﻿namespace Insight.Tests.Web;
 
 /// <summary>
 /// 始终返回未获取状态的分布式锁实现。

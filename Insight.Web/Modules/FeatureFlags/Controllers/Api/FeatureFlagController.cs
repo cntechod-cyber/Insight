@@ -1,6 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.FeatureFlags.Models;
-using Insight.Application.Core.Messaging.Queries;
+﻿using Insight.Application.Modules.FeatureFlags.Models;
 using Insight.Web.Core.Extensions;
 using Microsoft.AspNetCore.Mvc;
 

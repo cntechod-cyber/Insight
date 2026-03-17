@@ -1,10 +1,8 @@
-﻿using System.Management;
+﻿using Microsoft.Extensions.Logging;
+using System.Management;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
-using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.FeatureFlags.Models;
-using Microsoft.Extensions.Logging;
 
 namespace Insight.Infrastructure.Modules.SystemManagement.Services;
 

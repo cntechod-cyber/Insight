@@ -1,7 +1,6 @@
 ﻿using FluentAssertions;
 using Insight.Application.Modules.UserManagement.Queries;
 using Insight.Infrastructure.Core.Data;
-using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Insight.Tests.Web;

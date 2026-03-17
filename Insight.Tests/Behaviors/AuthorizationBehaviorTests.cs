@@ -2,8 +2,6 @@
 // @description 授权行为单元测试。
 
 using FluentAssertions;
-using Insight.Application.Core.Behaviors;
-using Insight.Application.Core.Interfaces;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;

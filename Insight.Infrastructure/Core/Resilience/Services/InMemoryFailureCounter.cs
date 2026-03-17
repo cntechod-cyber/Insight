@@ -1,5 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 
 namespace Insight.Infrastructure.Core.Resilience.Services;
 

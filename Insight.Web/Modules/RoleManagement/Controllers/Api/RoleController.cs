@@ -1,10 +1,8 @@
-﻿using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.RoleManagement.Commands;
+﻿using Insight.Application.Modules.RoleManagement.Commands;
 using Insight.Application.Modules.RoleManagement.Models;
 using Insight.Application.Modules.RoleManagement.Queries;
 using Insight.Shared.Pagination.Interfaces;
 using Insight.Web.Core.Extensions;
-using Insight.Web.Modules.Auth.Requests;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Insight.Web.Modules.RoleManagement.Controllers.Api;

@@ -1,5 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-using Insight.Infrastructure.Core.Data;
+﻿using Insight.Infrastructure.Core.Data;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
 

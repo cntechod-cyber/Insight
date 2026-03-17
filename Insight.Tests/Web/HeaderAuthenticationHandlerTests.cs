@@ -1,7 +1,7 @@
 ﻿using FluentAssertions;
 using Insight.Infrastructure.Core.Data;
-using Insight.Web.Services.Authentication;
 using Insight.Web.Core.Observability;
+using Insight.Web.Services.Authentication;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;

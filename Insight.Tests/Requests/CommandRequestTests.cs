@@ -1,6 +1,4 @@
 ﻿using FluentAssertions;
-using Insight.Application.Core.Messaging.Commands;
-using Insight.Application.Core.Interfaces;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Application.Modules.RoleManagement.Commands;

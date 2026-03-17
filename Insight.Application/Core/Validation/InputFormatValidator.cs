@@ -21,15 +21,15 @@ public static class InputFormatValidator
         }
 
         string candidate = fingerprint.Trim();
-        
+
         // 检查是否为系统生成的十六进制格式（恰好 16 字符，全为十六进制字符）
         bool isHexFormat = candidate.Length == 16 && candidate.All(ch => char.IsAsciiHexDigit(ch));
-        
+
         // 检查是否为用户自定义格式（8-128 字符，不能全部是十六进制字符）
         bool isCustomFormat = candidate.Length >= 8 && candidate.Length <= 128
             && candidate.All(ch => char.IsLetterOrDigit(ch) || ch == '-' || ch == '_' || ch == ':')
             && !candidate.All(ch => char.IsAsciiHexDigit(ch));
-        
+
         return isHexFormat || isCustomFormat;
     }
 

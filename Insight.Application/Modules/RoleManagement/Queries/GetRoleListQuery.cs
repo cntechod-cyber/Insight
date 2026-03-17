@@ -1,5 +1,4 @@
 ﻿using Insight.Application.Core.Interfaces;
-using Insight.Application.Core.Messaging.Queries;
 
 namespace Insight.Application.Modules.RoleManagement.Queries;
 

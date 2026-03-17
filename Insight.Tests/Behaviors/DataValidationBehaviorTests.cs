@@ -2,8 +2,6 @@
 // @description 数据验证行为单元测试。
 
 using FluentAssertions;
-using Insight.Application.Core.Behaviors;
-using Insight.Application.Core.Interfaces;
 using Insight.Application.Core.Validation.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;

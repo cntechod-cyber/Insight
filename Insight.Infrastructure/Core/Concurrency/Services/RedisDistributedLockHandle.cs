@@ -1,5 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-using StackExchange.Redis;
+﻿using StackExchange.Redis;
 
 namespace Insight.Infrastructure.Core.Concurrency.Services;
 

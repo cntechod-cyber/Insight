@@ -1,6 +1,5 @@
 ﻿using FluentAssertions;
 using Insight.Application.Modules.Auth.Events;
-using Insight.Infrastructure.Modules.SystemManagement.Services;
 using Insight.Shared.Cache.Interfaces;
 using Insight.Shared.Events.Interfaces;
 using Moq;

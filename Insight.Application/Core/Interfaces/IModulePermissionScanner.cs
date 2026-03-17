@@ -1,5 +1,4 @@
-﻿using Insight.Application.Modules.FeatureFlags.Models;
-using System.Reflection;
+﻿using System.Reflection;
 
 namespace Insight.Application.Core.Interfaces;
 

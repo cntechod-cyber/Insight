@@ -1,7 +1,6 @@
 ﻿using FluentAssertions;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Web.Core.Extensions;
-using Insight.Web.Modules.Auth.Requests;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;

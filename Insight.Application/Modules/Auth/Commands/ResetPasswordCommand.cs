@@ -1,6 +1,4 @@
-﻿using Insight.Application.Core.Messaging.Commands;
-
-namespace Insight.Application.Modules.Auth.Commands;
+﻿namespace Insight.Application.Modules.Auth.Commands;
 
 /// <summary>
 /// 重置密码命令。

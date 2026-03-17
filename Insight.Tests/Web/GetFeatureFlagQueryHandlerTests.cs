@@ -1,7 +1,4 @@
 ﻿using FluentAssertions;
-using Insight.Application.Core.Interfaces;
-using Insight.Application.Core.Messaging.Queries;
-using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Moq;
 using NUnit.Framework;
 

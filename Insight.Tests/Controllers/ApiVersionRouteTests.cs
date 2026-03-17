@@ -1,5 +1,4 @@
 ﻿using FluentAssertions;
-using Insight.Web.Modules.AuditManagement.Controllers.Api;
 using Microsoft.AspNetCore.Mvc;
 using NUnit.Framework;
 

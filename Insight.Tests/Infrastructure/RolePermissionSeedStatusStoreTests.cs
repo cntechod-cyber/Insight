@@ -1,6 +1,4 @@
 ﻿using FluentAssertions;
-using Insight.Application.Core.Interfaces;
-using Insight.Infrastructure.Modules.SystemManagement.Services;
 using NUnit.Framework;
 
 namespace Insight.Tests.Infrastructure;

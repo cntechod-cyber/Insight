@@ -1,5 +1,4 @@
 ﻿using FluentAssertions;
-using Insight.Application.Core.Interfaces;
 using Insight.Infrastructure.Core.DependencyInjection;
 using Insight.Shared.Cache.Interfaces;
 using Microsoft.Extensions.Configuration;

@@ -1,9 +1,7 @@
-﻿using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.DepartmentManagement.Commands;
+﻿using Insight.Application.Modules.DepartmentManagement.Commands;
 using Insight.Application.Modules.DepartmentManagement.Models;
 using Insight.Application.Modules.DepartmentManagement.Queries;
 using Insight.Web.Core.Extensions;
-using Insight.Web.Modules.Auth.Requests;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Insight.Web.Modules.DepartmentManagement.Controllers.Api;

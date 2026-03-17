@@ -1,13 +1,7 @@
-﻿using Insight.Application.Core.Interfaces;
-using Insight.Infrastructure.Core.Data;
+﻿using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Core.Repositories;
 using Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
 using Insight.Infrastructure.Modules.AuditOutbox.Options;
-using Insight.Infrastructure.Core.Repositories;
-using Insight.Infrastructure.Modules.SystemManagement.Services;
-using Insight.Infrastructure.Modules.SystemManagement.Services.BackgroundJobs;
-using Insight.Infrastructure.Modules.SystemManagement.Services.Messaging;
-using Insight.Infrastructure.Modules.SystemManagement.Services;
-using Insight.Infrastructure.Modules.SystemManagement.Services.Transaction;
 using Insight.Shared.Cache.Implementations;
 using Insight.Shared.Cache.Interfaces;
 using Insight.Shared.Time.Implementations;

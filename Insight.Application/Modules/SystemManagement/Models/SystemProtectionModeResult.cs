@@ -1,6 +1,4 @@
-﻿using Insight.Application.Modules.FeatureFlags.Models;
-
-using Insight.Models.Enums;
+﻿using Insight.Models.Enums;
 
 namespace Insight.Application.Modules.SystemManagement.Models;
 

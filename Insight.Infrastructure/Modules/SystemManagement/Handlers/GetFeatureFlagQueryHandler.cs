@@ -1,8 +1,4 @@
-﻿using System;
-using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.FeatureFlags.Models;
-using Insight.Application.Core.Messaging.Queries;
-using Insight.Shared.Results.Interfaces;
+﻿using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
 using Insight.Shared.Time.Implementations;
 using Insight.Shared.Time.Interfaces;

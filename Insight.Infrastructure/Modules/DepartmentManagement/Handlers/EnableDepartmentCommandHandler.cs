@@ -1,5 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.DepartmentManagement.Commands;
+﻿using Insight.Application.Modules.DepartmentManagement.Commands;
 using Insight.Infrastructure.Core.Data;
 using Insight.Models.Entities;
 using Insight.Shared.Repositories.Interfaces;

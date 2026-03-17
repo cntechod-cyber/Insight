@@ -1,6 +1,4 @@
 ﻿using FluentAssertions;
-using Insight.Web.Modules.AuditManagement.Controllers.Pages;
-using Insight.Web.Modules.Auth.Requests;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NUnit.Framework;

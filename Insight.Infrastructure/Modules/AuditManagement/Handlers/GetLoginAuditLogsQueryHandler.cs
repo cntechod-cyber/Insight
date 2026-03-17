@@ -1,5 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.AuditManagement.Models;
+﻿using Insight.Application.Modules.AuditManagement.Models;
 using Insight.Application.Modules.AuditManagement.Queries;
 using Insight.Infrastructure.Core.Data;
 using Insight.Models.Entities;

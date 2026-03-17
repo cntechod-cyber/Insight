@@ -1,5 +1,4 @@
-﻿using Insight.Infrastructure.Modules.AuditOutbox.Options;
-using Insight.Shared.Cache.Implementations;
+﻿using Insight.Shared.Cache.Implementations;
 using Insight.Shared.Cache.Interfaces;
 using Microsoft.Extensions.Logging;
 

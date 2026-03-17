@@ -1,5 +1,4 @@
-﻿using Insight.Application.Modules.FeatureFlags.Models.Outbox;
-using Insight.Shared.Events.Interfaces;
+﻿using Insight.Shared.Events.Interfaces;
 using Microsoft.Extensions.Logging;
 
 namespace Insight.Infrastructure.Modules.SystemManagement.Services.EventHandlers;

@@ -1,10 +1,6 @@
-﻿using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.FeatureFlags.Models;
-using Insight.Application.Modules.PermissionManagement.Commands;
-using Insight.Application.Modules.PermissionManagement.Models;
+﻿using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Queries;
 using Insight.Web.Core.Extensions;
-using Insight.Web.Modules.Auth.Requests;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Insight.Web.Modules.PermissionManagement.Controllers.Api;

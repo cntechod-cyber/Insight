@@ -1,6 +1,4 @@
 ﻿using FluentAssertions;
-using Insight.Infrastructure.Modules.AuditOutbox.Options;
-using Insight.Infrastructure.Modules.SystemManagement.Services;
 using Insight.Shared.Cache.Implementations;
 using Insight.Shared.Cache.Interfaces;
 using Microsoft.Extensions.Caching.Memory;

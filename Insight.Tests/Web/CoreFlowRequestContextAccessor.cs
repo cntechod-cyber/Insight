@@ -1,6 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-
-namespace Insight.Tests.Web;
+﻿namespace Insight.Tests.Web;
 
 public sealed class CoreFlowRequestContextAccessor : IRequestContextAccessor
 {

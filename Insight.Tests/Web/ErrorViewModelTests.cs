@@ -2,7 +2,6 @@
 // @description 错误视图模型单元测试。
 
 using FluentAssertions;
-using Insight.Web.Modules.Auth.Requests;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;

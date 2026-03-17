@@ -1,18 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using FluentAssertions;
-using NUnit.Framework;
-using Insight.Application.Core.Interfaces;
+﻿using FluentAssertions;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Infrastructure.Core.Data;
-using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
-using Insight.Shared.Results.Interfaces;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Moq;
+using NUnit.Framework;
 
 namespace Insight.Tests.Infrastructure;
 
@@ -37,7 +30,7 @@ public class ForceLogoutUserCommandHandlerTests
             CreatedBy = "system"
         };
         context.UserAccounts.Add(user);
-        
+
         var session1 = new UserSession
         {
             UserId = "user001",
@@ -73,7 +66,7 @@ public class ForceLogoutUserCommandHandlerTests
         // Assert
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().BeTrue();
-        
+
         context.UserSessions.First(s => s.TokenHash == "hash1").RevokedAtUtc.Should().NotBeNull();
         context.UserSessions.First(s => s.TokenHash == "hash2").RevokedAtUtc.Should().NotBeNull();
         sessionVersionStoreMock.Verify(x => x.RefreshAsync("user001", "ForceLogout", It.IsAny<CancellationToken>()), Times.Once);
@@ -137,7 +130,7 @@ public class ForceLogoutUserCommandHandlerTests
             CreatedBy = "system"
         };
         context.UserAccounts.Add(user);
-        
+
         var activeSession = new UserSession
         {
             UserId = "user001",

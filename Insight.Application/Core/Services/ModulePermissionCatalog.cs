@@ -1,6 +1,4 @@
-﻿using Insight.Application.Modules.FeatureFlags.Models;
-
-namespace Insight.Application.Core.Services;
+﻿namespace Insight.Application.Core.Services;
 
 /// <summary>
 /// 模块权限目录占位实现。

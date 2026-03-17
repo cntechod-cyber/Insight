@@ -1,5 +1,4 @@
-﻿using Insight.Infrastructure.Modules.SystemManagement.Services;
-using Moq;
+﻿using Moq;
 using NUnit.Framework;
 using StackExchange.Redis;
 

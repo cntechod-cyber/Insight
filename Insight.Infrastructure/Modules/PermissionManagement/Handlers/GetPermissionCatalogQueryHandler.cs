@@ -1,6 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.FeatureFlags.Models;
-using Insight.Application.Modules.PermissionManagement.Queries;
+﻿using Insight.Application.Modules.PermissionManagement.Queries;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
 

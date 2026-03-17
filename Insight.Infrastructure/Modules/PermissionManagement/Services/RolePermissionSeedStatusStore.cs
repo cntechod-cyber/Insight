@@ -1,6 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-
-namespace Insight.Infrastructure.Modules.PermissionManagement.Services;
+﻿namespace Insight.Infrastructure.Modules.PermissionManagement.Services;
 
 /// <summary>
 /// 角色权限种子状态存储实现。

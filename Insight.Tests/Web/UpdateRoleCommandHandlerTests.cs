@@ -1,7 +1,6 @@
 ﻿using FluentAssertions;
 using Insight.Application.Modules.RoleManagement.Commands;
 using Insight.Infrastructure.Core.Data;
-using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;

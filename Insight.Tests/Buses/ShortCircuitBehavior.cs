@@ -1,5 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-using Insight.Tests.Behaviors;
+﻿using Insight.Tests.Behaviors;
 
 namespace Insight.Tests.Buses;
 

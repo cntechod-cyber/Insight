@@ -1,6 +1,4 @@
-﻿using Insight.Application.Modules.FeatureFlags.Models;
-
-namespace Insight.Application.Modules.SystemManagement.Interfaces;
+﻿namespace Insight.Application.Modules.SystemManagement.Interfaces;
 
 /// <summary>
 /// 服务器硬件检测器接口，用于采集和验证服务器硬件信息。

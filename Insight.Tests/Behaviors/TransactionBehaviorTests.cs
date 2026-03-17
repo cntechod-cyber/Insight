@@ -2,9 +2,6 @@
 // @description 事务行为单元测试。
 
 using FluentAssertions;
-using Insight.Application.Core.Behaviors;
-using Insight.Application.Core.Messaging.Commands;
-using Insight.Application.Core.Interfaces;
 using Insight.Infrastructure.Core.Data;
 using Insight.Infrastructure.Modules.SystemManagement.Services.Transaction;
 using Insight.Models.Entities;

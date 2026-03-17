@@ -1,5 +1,4 @@
-﻿using Insight.Application.Core.Messaging.Commands;
-using Insight.Application.Core.Interfaces;
+﻿using Insight.Application.Core.Interfaces;
 using Insight.Application.Modules.PermissionManagement.Enums;
 
 namespace Insight.Application.Modules.PermissionManagement.Commands;

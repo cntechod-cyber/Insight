@@ -1,5 +1,4 @@
 ﻿using FluentAssertions;
-using Insight.Application.Core.Interfaces;
 using Insight.Application.Core.Services;
 using Insight.Tests.Behaviors;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,6 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-
-namespace Insight.Tests.Infrastructure;
+﻿namespace Insight.Tests.Infrastructure;
 
 /// <summary>
 /// 基础设施测试用分布式锁句柄。

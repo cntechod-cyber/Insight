@@ -1,19 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using FluentAssertions;
-using Moq;
-using NUnit.Framework;
-using Insight.Application.Core.Interfaces;
+﻿using FluentAssertions;
 using Insight.Application.Modules.DepartmentManagement.Commands;
 using Insight.Application.Modules.DepartmentManagement.Models;
 using Insight.Application.Modules.DepartmentManagement.Queries;
 using Insight.Shared.Results.Models;
-using Insight.Web.Modules.AuditManagement.Controllers.Api;
-using Insight.Web.Modules.Auth.Requests;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+using NUnit.Framework;
 
 namespace Insight.Tests.Controllers;
 

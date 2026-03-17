@@ -1,9 +1,7 @@
 ﻿using FluentAssertions;
-using Insight.Application.Core.Interfaces;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Options;
 using Insight.Infrastructure.Core.Data;
-using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Insight.Shared.Cryptography;

@@ -1,5 +1,4 @@
 ﻿using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.FeatureFlags.Models;
 
 namespace Insight.Application.Modules.UserManagement.Permissions;
 

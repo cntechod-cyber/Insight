@@ -2,7 +2,6 @@
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Models;
 using Insight.Web.Core.Extensions;
-using Insight.Web.Modules.Auth.Requests;
 using Insight.Web.Services.Notifications.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using System.Text.Json;

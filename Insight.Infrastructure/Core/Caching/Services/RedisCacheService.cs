@@ -1,5 +1,4 @@
-﻿using Insight.Infrastructure.Modules.AuditOutbox.Options;
-using Insight.Shared.Cache.Interfaces;
+﻿using Insight.Shared.Cache.Interfaces;
 using StackExchange.Redis;
 using System.Text.Json;
 

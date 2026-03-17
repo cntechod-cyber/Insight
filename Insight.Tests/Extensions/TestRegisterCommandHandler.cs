@@ -1,7 +1,6 @@
 ﻿// @file test-register-command-handler.cs
 // @description 应用服务注册测试命令处理器。
 
-using Insight.Application.Core.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
 

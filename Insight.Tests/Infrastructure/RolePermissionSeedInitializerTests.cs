@@ -1,9 +1,6 @@
 ﻿using FluentAssertions;
-using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.FeatureFlags.Models;
 using Insight.Application.Core.Services;
 using Insight.Infrastructure.Core.Data;
-using Insight.Infrastructure.Modules.SystemManagement.Services;
 using Insight.Models.Entities;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;

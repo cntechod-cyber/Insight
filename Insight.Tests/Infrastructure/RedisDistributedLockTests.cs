@@ -1,6 +1,4 @@
 ﻿using FluentAssertions;
-using Insight.Infrastructure.Modules.AuditOutbox.Options;
-using Insight.Infrastructure.Modules.SystemManagement.Services;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;

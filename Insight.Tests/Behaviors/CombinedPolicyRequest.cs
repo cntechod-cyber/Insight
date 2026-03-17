@@ -1,6 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-
-namespace Insight.Tests.Behaviors;
+﻿namespace Insight.Tests.Behaviors;
 
 /// <summary>
 /// 组合策略测试请求，声明角色与权限双重要求。

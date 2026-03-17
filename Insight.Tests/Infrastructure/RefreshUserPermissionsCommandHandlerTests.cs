@@ -1,8 +1,6 @@
 ﻿using FluentAssertions;
-using Insight.Application.Core.Interfaces;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Infrastructure.Core.Data;
-using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using Moq;

@@ -1,9 +1,7 @@
-﻿using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.UserManagement.Commands;
+﻿using Insight.Application.Modules.UserManagement.Commands;
 using Insight.Application.Modules.UserManagement.Models;
 using Insight.Application.Modules.UserManagement.Queries;
 using Insight.Web.Core.Extensions;
-using Insight.Web.Modules.Auth.Requests;
 using Microsoft.AspNetCore.Mvc;
 using System.Security;
 using System.Text;

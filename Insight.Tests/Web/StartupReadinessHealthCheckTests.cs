@@ -1,10 +1,8 @@
 ﻿using FluentAssertions;
-using Insight.Application.Core.Interfaces;
 using Insight.Infrastructure.Core.Data;
-using Insight.Infrastructure.Modules.SystemManagement.Services;
 using Insight.Shared.Cache.Interfaces;
-using Insight.Web.Services.HealthChecks;
 using Insight.Web.Core.Observability;
+using Insight.Web.Services.HealthChecks;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;

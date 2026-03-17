@@ -1,5 +1,4 @@
 ﻿using FluentAssertions;
-using Insight.Application.Modules.FeatureFlags.Models;
 using Insight.Application.Core.Services;
 using NUnit.Framework;
 

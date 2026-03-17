@@ -1,6 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.FeatureFlags.Models.Outbox;
-using Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
+﻿using Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
 using Insight.Infrastructure.Modules.AuditOutbox.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;

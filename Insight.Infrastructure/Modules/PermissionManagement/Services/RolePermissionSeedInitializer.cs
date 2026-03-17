@@ -1,6 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.FeatureFlags.Models;
-using Insight.Application.Modules.PermissionManagement.Enums;
+﻿using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Infrastructure.Core.Data;
 using Insight.Models.Entities;
 using Insight.Models.Enums;

@@ -1,5 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.FeatureFlags.Models.Outbox;
+﻿using Insight.Application.Modules.FeatureFlags.Models.Outbox;
 using Insight.Infrastructure.Modules.SystemManagement.Services.BackgroundJobs;
 using Microsoft.Extensions.Logging;
 using Moq;

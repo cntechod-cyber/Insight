@@ -1,10 +1,8 @@
-﻿using System.Net.NetworkInformation;
+﻿using Microsoft.Extensions.Logging;
+using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
-using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.FeatureFlags.Models;
-using Microsoft.Extensions.Logging;
 
 namespace Insight.Infrastructure.Modules.SystemManagement.Services;
 

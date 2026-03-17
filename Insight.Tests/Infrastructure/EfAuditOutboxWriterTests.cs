@@ -1,6 +1,5 @@
 ﻿using FluentAssertions;
 using Insight.Infrastructure.Core.Data;
-using Insight.Infrastructure.Modules.SystemManagement.Services;
 using Insight.Models.Enums;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;

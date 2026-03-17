@@ -1,5 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.Auth.Events;
+﻿using Insight.Application.Modules.Auth.Events;
 using Insight.Shared.Cache.Interfaces;
 using Insight.Shared.Events.Interfaces;
 

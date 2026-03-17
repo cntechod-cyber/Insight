@@ -1,13 +1,8 @@
 ﻿using FluentAssertions;
-using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.FeatureFlags.Models;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Enums;
-using Insight.Application.Modules.PermissionManagement.Models;
 using Insight.Application.Modules.PermissionManagement.Queries;
 using Insight.Shared.Results.Models;
-using Insight.Web.Modules.AuditManagement.Controllers.Api;
-using Insight.Web.Modules.Auth.Requests;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;

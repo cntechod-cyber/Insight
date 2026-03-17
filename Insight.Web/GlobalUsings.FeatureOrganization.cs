@@ -1,15 +1,15 @@
 global using Insight.Application.Core.Messaging.Commands;
 global using Insight.Application.Core.Messaging.Queries;
-global using Insight.Application.Modules.FeatureFlags.Queries;
 global using Insight.Application.Modules.FeatureFlags.Interfaces;
+global using Insight.Application.Modules.FeatureFlags.Queries;
 global using Insight.Application.Modules.PermissionManagement.Interfaces;
 global using Insight.Application.Modules.PermissionManagement.Models;
 global using Insight.Application.Modules.SystemManagement.Commands;
 global using Insight.Application.Modules.SystemManagement.Models;
 global using Insight.Application.Modules.SystemManagement.Queries;
-global using Insight.Web.Core.Models;
 global using Insight.Infrastructure.Modules.Auth.Services;
 global using Insight.Infrastructure.Modules.PermissionManagement.Services;
+global using Insight.Web.Core.Models;
 global using Insight.Web.Modules.Auth.Requests;
 global using Insight.Web.Modules.DepartmentManagement.Requests;
 global using Insight.Web.Modules.PermissionManagement.Requests;

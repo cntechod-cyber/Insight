@@ -3,7 +3,6 @@ using Insight.Infrastructure.Modules.AuditOutbox.Options;
 using Insight.Models.Enums;
 using Insight.Shared.Time.Implementations;
 using Insight.Shared.Time.Interfaces;
-using Insight.Web.Core.Observability;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;

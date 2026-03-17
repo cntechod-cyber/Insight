@@ -1,7 +1,6 @@
 ﻿using FluentAssertions;
 using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Infrastructure.Core.Data;
-using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Moq;

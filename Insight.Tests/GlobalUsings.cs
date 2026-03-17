@@ -2,7 +2,6 @@ global using Insight.Application.Core.Models;
 global using Insight.Application.Modules.AuditOutbox.Interfaces;
 global using Insight.Application.Modules.FeatureFlags.Interfaces;
 global using Insight.Application.Modules.FeatureFlags.Queries;
-global using Insight.Application.Modules.PermissionManagement.Interfaces;
 global using Insight.Application.Modules.SystemManagement.Queries;
 global using Insight.Application.Modules.SystemManagement.Validation;
 global using Insight.Infrastructure.Core.Caching.Options;

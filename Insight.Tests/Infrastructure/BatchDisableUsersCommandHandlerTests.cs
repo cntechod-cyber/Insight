@@ -1,18 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using FluentAssertions;
-using NUnit.Framework;
+﻿using FluentAssertions;
 using Insight.Application.Modules.UserManagement.Commands;
 using Insight.Infrastructure.Core.Data;
-using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
-using Insight.Shared.Results.Interfaces;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using NUnit.Framework;
 
 namespace Insight.Tests.Infrastructure;
 
@@ -61,7 +54,7 @@ public class BatchDisableUsersCommandHandlerTests
         // Assert
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().Be(2);
-        
+
         context.UserAccounts.First(u => u.UserId == "user001").Status.Should().Be(UserStatus.Disabled);
         context.UserAccounts.First(u => u.UserId == "user002").Status.Should().Be(UserStatus.Disabled);
     }

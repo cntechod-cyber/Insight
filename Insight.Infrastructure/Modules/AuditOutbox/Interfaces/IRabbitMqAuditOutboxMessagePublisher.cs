@@ -1,6 +1,4 @@
-﻿using Insight.Application.Modules.FeatureFlags.Models.Outbox;
-
-namespace Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
+﻿namespace Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
 
 /// <summary>
 /// RabbitMQ 审计 Outbox 消息发布器接口。

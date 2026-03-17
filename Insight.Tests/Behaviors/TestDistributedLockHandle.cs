@@ -1,6 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-
-namespace Insight.Tests.Behaviors;
+﻿namespace Insight.Tests.Behaviors;
 
 /// <summary>
 /// 测试用分布式锁句柄。

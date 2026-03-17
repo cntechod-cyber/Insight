@@ -1,24 +1,16 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Net;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using FluentAssertions;
-using Moq;
-using NUnit.Framework;
-using Insight.Application.Core.Interfaces;
+﻿using FluentAssertions;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Events;
 using Insight.Application.Modules.Auth.Models;
 using Insight.Shared.Results.Models;
-using Insight.Web.Modules.AuditManagement.Controllers.Api;
 using Insight.Web.Modules.Auth.Requests;
 using Insight.Web.Services.Notifications.Interfaces;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+using NUnit.Framework;
+using System.Net;
+using System.Text;
 
 namespace Insight.Tests.Controllers;
 

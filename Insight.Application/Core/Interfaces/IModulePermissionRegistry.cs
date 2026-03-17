@@ -1,6 +1,4 @@
-﻿using Insight.Application.Modules.FeatureFlags.Models;
-
-namespace Insight.Application.Core.Interfaces;
+﻿namespace Insight.Application.Core.Interfaces;
 
 /// <summary>
 /// 模块权限注册表接口。

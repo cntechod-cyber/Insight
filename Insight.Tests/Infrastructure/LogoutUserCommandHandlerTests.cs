@@ -1,16 +1,11 @@
-﻿using System;
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using FluentAssertions;
-using NUnit.Framework;
+﻿using FluentAssertions;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Infrastructure.Core.Data;
-using Insight.Infrastructure.Modules.UserManagement.Handlers;
 using Insight.Models.Entities;
 using Insight.Shared.Cryptography;
-using Insight.Shared.Results.Interfaces;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using NUnit.Framework;
 
 namespace Insight.Tests.Infrastructure;
 
@@ -49,7 +44,7 @@ public class LogoutUserCommandHandlerTests
         // Assert
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().BeTrue();
-        
+
         var updatedSession = context.UserSessions.First(s => s.TokenHash == tokenHash);
         updatedSession.RevokedAtUtc.Should().NotBeNull();
     }

@@ -2,9 +2,6 @@
 // @description 限流行为单元测试。
 
 using FluentAssertions;
-using Insight.Application.Core.Behaviors;
-using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.FeatureFlags.Models;
 using Insight.Shared.Cache.Interfaces;
 using Microsoft.Extensions.Logging;
 using Moq;

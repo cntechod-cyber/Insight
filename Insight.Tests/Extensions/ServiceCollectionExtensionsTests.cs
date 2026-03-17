@@ -3,7 +3,6 @@
 
 using FluentAssertions;
 using Insight.Application.Core.DependencyInjection;
-using Insight.Application.Core.Interfaces;
 using Insight.Application.Core.Validation.Interfaces;
 using Insight.Shared.Events.Interfaces;
 using Microsoft.Extensions.DependencyInjection;

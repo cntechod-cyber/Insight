@@ -1,6 +1,5 @@
 ﻿using FluentAssertions;
 using Insight.Infrastructure.Core.Data;
-using Insight.Infrastructure.Modules.SystemManagement.Services;
 using Insight.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;

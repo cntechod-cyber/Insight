@@ -1,5 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.RoleManagement.Commands;
+﻿using Insight.Application.Modules.RoleManagement.Commands;
 using Insight.Application.Modules.RoleManagement.Models;
 using Insight.Infrastructure.Core.Data;
 using Insight.Models.Entities;

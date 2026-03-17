@@ -1,6 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-
-namespace Insight.Infrastructure.Core.Concurrency.Services;
+﻿namespace Insight.Infrastructure.Core.Concurrency.Services;
 
 /// <summary>
 /// 内存分布式锁句柄。

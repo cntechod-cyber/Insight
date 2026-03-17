@@ -1,6 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
-
-namespace Insight.Web.Modules.UserManagement.Requests;
+﻿namespace Insight.Web.Modules.UserManagement.Requests;
 
 /// <summary>
 /// Excel 导入用户请求。

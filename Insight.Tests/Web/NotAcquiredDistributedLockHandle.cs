@@ -1,6 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-
-namespace Insight.Tests.Web;
+﻿namespace Insight.Tests.Web;
 
 /// <summary>
 /// 未获取锁的测试句柄。

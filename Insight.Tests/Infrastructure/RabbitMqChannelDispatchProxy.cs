@@ -1,4 +1,3 @@
-using RabbitMQ.Client;
 using System.Reflection;
 
 namespace Insight.Tests.Infrastructure;

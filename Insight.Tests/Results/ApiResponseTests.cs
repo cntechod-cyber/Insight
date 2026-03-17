@@ -1,4 +1,3 @@
-using System;
 using FluentAssertions;
 using Insight.Shared.Results.Models;
 using NUnit.Framework;

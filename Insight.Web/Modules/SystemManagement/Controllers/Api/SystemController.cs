@@ -1,10 +1,5 @@
-﻿using Insight.Application.Core.Messaging.Commands;
-using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.FeatureFlags.Models;
-using Insight.Application.Core.Messaging.Queries;
-using Insight.Models.Enums;
+﻿using Insight.Models.Enums;
 using Insight.Web.Core.Extensions;
-using Insight.Web.Modules.Auth.Requests;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

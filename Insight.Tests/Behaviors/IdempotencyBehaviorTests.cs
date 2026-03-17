@@ -2,8 +2,6 @@
 // @description 幂等性行为单元测试。
 
 using FluentAssertions;
-using Insight.Application.Core.Behaviors;
-using Insight.Application.Core.Interfaces;
 using Insight.Shared.Cache.Interfaces;
 using Microsoft.Extensions.Logging;
 using Moq;

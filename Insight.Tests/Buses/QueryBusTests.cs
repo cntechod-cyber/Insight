@@ -2,7 +2,6 @@
 // @description 查询总线单元测试。
 
 using FluentAssertions;
-using Insight.Application.Core.Interfaces;
 using Insight.Application.Core.Services;
 using Insight.Shared.Results.Interfaces;
 using Microsoft.Extensions.DependencyInjection;

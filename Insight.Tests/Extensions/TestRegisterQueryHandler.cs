@@ -1,7 +1,6 @@
 ﻿// @file test-register-query-handler.cs
 // @description 应用服务注册测试查询处理器。
 
-using Insight.Application.Core.Interfaces;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
 

@@ -1,5 +1,4 @@
-﻿using Insight.Web.Modules.Auth.Requests;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 
 namespace Insight.Web.Modules.Home.Controllers.Pages;

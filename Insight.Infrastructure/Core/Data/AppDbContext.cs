@@ -102,7 +102,8 @@ namespace Insight.Infrastructure.Core.Data
         /// </summary>
         /// <param name="modelBuilder">模型构建器</param>
         protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {            modelBuilder.Entity<HardwareProfile>(builder =>
+        {
+            modelBuilder.Entity<HardwareProfile>(builder =>
             {
                 builder.HasKey(entity => entity.Id);
                 builder.Property(entity => entity.Fingerprint).IsRequired().HasMaxLength(128);

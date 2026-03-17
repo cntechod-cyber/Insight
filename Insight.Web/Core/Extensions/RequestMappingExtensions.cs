@@ -1,13 +1,10 @@
-﻿using Insight.Application.Core.Messaging.Commands;
-using Insight.Application.Modules.PermissionManagement.Commands;
+﻿using Insight.Application.Modules.PermissionManagement.Commands;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Application.Modules.PermissionManagement.Queries;
 using Insight.Application.Modules.RoleManagement.Commands;
 using Insight.Application.Modules.RoleManagement.Queries;
 using Insight.Application.Modules.UserManagement.Commands;
 using Insight.Application.Modules.UserManagement.Queries;
-using Insight.Application.Core.Messaging.Queries;
-using Insight.Web.Modules.Auth.Requests;
 
 namespace Insight.Web.Core.Extensions;
 
