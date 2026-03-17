@@ -75,6 +75,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISystemProtectionStateStore, DbSystemProtectionStateStore>();
         services.AddSingleton<ISystemProtectionSignalSink, SystemProtectionSignalCoordinator>();
         services.AddSingleton<ISystemProtectionModeExecutor, RulesBasedSystemProtectionModeExecutor>();
+        services.AddSingleton<ISystemSecurityDetectionStore, InMemorySystemSecurityDetectionStore>();
         services.AddSingleton<IRolePermissionSeedStatusStore, RolePermissionSeedStatusStore>();
         services.AddScoped<RolePermissionSeedInitializer>();
         services.AddScoped<UserIdentitySeedInitializer>();

@@ -6,6 +6,8 @@ using Insight.Infrastructure.Core.Data;
 using Insight.Infrastructure.Core.DependencyInjection;
 using Insight.Web.Core.Extensions;
 using Insight.Web.Core.Observability;
+using Insight.Web.Core.Observability.Interfaces;
+using Insight.Web.Core.Observability.Services;
 using Insight.Web.Core.Security;
 using Insight.Web.Services.Authentication;
 using Insight.Web.Services.Context;
@@ -64,6 +66,9 @@ builder.Services.AddSingleton(openTelemetryOptions);
 AlertingOptions alertingOptions = new();
 builder.Configuration.GetSection(AlertingOptions.SectionName).Bind(alertingOptions);
 builder.Services.AddSingleton(alertingOptions);
+builder.Services.Configure<SystemIntegrityOptions>(builder.Configuration.GetSection(SystemIntegrityOptions.SectionName));
+builder.Services.Configure<IntrusionDetectionOptions>(builder.Configuration.GetSection(IntrusionDetectionOptions.SectionName));
+builder.Services.AddSingleton<IRequestObservationStore, InMemoryRequestObservationStore>();
 if (openTelemetryOptions.Enabled)
 {
     var openTelemetryBuilder = builder.Services.AddOpenTelemetry();
@@ -184,6 +189,8 @@ builder.Services.AddAuthorization();
 builder.Services.AddApplicationServices(typeof(ICommandBus).Assembly, typeof(AppDbContext).Assembly, typeof(Insight.Web.Modules.Auth.Controllers.Api.AuthController).Assembly);
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddHostedService<OperationalAlertingWorker>();
+builder.Services.AddHostedService<SystemIntegrityWorker>();
+builder.Services.AddHostedService<IntrusionDetectionWorker>();
 // 添加管道行为服务
 // 认证行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthenticationBehavior<,>));
@@ -313,6 +320,7 @@ if (app.Environment.IsDevelopment())
 }
 // 添加路由中间件
 app.UseRouting();
+app.UseMiddleware<IntrusionDetectionTelemetryMiddleware>();
 app.UseApiVersioningMiddleware();
 app.UseRateLimiter();
 // 添加 HTTP 头认证中间件

@@ -1,4 +1,6 @@
-﻿using Insight.Models.Enums;
+using Insight.Application.Modules.SystemManagement.Models;
+using Insight.Application.Modules.SystemManagement.Queries;
+using Insight.Models.Enums;
 using Insight.Web.Core.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -81,6 +83,22 @@ public class SystemController : ControllerBase
     }
 
     /// <summary>
+    /// 查询最近的系统安全检测事件。
+    /// </summary>
+    /// <param name="limit">返回条数上限。</param>
+    /// <param name="detector">检测器筛选条件。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>系统安全检测事件列表。</returns>
+    [HttpGet("security-detections")]
+    public async Task<IActionResult> GetSecurityDetectionsAsync([FromQuery] int limit = 20, [FromQuery] string? detector = null, CancellationToken cancellationToken = default)
+    {
+        IReadOnlyCollection<SystemSecurityDetectionEntry>? detections = await _queryBus.SendAsync<GetSystemSecurityDetectionsQuery, IReadOnlyCollection<SystemSecurityDetectionEntry>>(
+            new GetSystemSecurityDetectionsQuery { Limit = limit, Detector = detector },
+            cancellationToken);
+        return this.OkApiResponse(detections);
+    }
+
+    /// <summary>
     /// 切换到紧急锁定模式。
     /// </summary>
     /// <param name="request">保护模式请求。</param>
@@ -150,6 +168,12 @@ public class SystemController : ControllerBase
         return this.ToCommandActionResult<SystemProtectionModeResult>(result, "normal mode failed");
     }
 
+    /// <summary>
+    /// 构建保护模式切换命令。
+    /// </summary>
+    /// <param name="request">保护模式请求。</param>
+    /// <param name="mode">目标保护模式。</param>
+    /// <returns>保护模式切换命令。</returns>
     private static SetSystemProtectionModeCommand BuildProtectionModeCommand(SystemProtectionModeRequest request, SystemProtectionMode mode)
     {
         SetSystemProtectionModeCommand baseCommand = request.ToCommand();
@@ -161,5 +185,3 @@ public class SystemController : ControllerBase
         };
     }
 }
-
-
