@@ -1,5 +1,6 @@
 using Insight.Application.Core.Interfaces;
 using Insight.Application.Core.Models;
+using Insight.Application.Core.Enums;
 using Insight.Application.Modules.SystemManagement.Interfaces;
 using Insight.Application.Modules.SystemManagement.Models;
 using Insight.Models.Enums;
@@ -69,6 +70,16 @@ public sealed class IntrusionDetectionWorker : BackgroundService
     private readonly Dictionary<string, DateTime> _lastAlertUtcById = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// 运行时组件健康注册表。
+    /// </summary>
+    private readonly IRuntimeComponentHealthRegistry? _runtimeComponentHealthRegistry;
+
+    /// <summary>
+    /// 已完成评估次数。
+    /// </summary>
+    private long _completedEvaluations;
+
+    /// <summary>
     /// 初始化入侵检测后台服务实例。
     /// </summary>
     /// <param name="options">入侵检测配置选项。</param>
@@ -76,7 +87,7 @@ public sealed class IntrusionDetectionWorker : BackgroundService
     /// <param name="logger">日志记录器。</param>
     /// <param name="timeProvider">时间提供器。</param>
     /// <param name="systemProtectionSignalSink">系统保护信号接收接口。</param>
-    public IntrusionDetectionWorker(IOptions<IntrusionDetectionOptions> options, IRequestObservationStore requestObservationStore, ILogger<IntrusionDetectionWorker> logger, ISystemSecurityDetectionStore detectionStore, IIntrusionDetectionPolicyStore policyStore, ITimeProvider? timeProvider = null, ISystemProtectionSignalSink? systemProtectionSignalSink = null)
+    public IntrusionDetectionWorker(IOptions<IntrusionDetectionOptions> options, IRequestObservationStore requestObservationStore, ILogger<IntrusionDetectionWorker> logger, ISystemSecurityDetectionStore detectionStore, IIntrusionDetectionPolicyStore policyStore, ITimeProvider? timeProvider = null, ISystemProtectionSignalSink? systemProtectionSignalSink = null, IRuntimeComponentHealthRegistry? runtimeComponentHealthRegistry = null)
     {
         _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
         _requestObservationStore = requestObservationStore ?? throw new ArgumentNullException(nameof(requestObservationStore));
@@ -85,6 +96,7 @@ public sealed class IntrusionDetectionWorker : BackgroundService
         _policyStore = policyStore ?? throw new ArgumentNullException(nameof(policyStore));
         _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
         _systemProtectionSignalSink = systemProtectionSignalSink;
+        _runtimeComponentHealthRegistry = runtimeComponentHealthRegistry;
     }
 
     /// <summary>
@@ -128,6 +140,8 @@ public sealed class IntrusionDetectionWorker : BackgroundService
     /// <returns>表示异步操作的任务。</returns>
     public async Task ExecuteOnceAsync(CancellationToken cancellationToken = default)
     {
+        DateTime startedAtUtc = _timeProvider.UtcNow;
+        _runtimeComponentHealthRegistry?.ReportHeartbeat("IntrusionDetectionWorker", RuntimeComponentType.BackgroundWorker, startedAtUtc, "evaluation-started");
         if (!_options.Enabled)
         {
             return;
@@ -143,6 +157,9 @@ public sealed class IntrusionDetectionWorker : BackgroundService
         await EvaluateRequestBurstAsync(observations, cancellationToken);
         await EvaluateSensitiveProbeAsync(observations, cancellationToken);
         await EvaluateAbnormalSourceIpAsync(observations, cancellationToken);
+        long progressValue = Interlocked.Increment(ref _completedEvaluations);
+        double latencyMs = (_timeProvider.UtcNow - startedAtUtc).TotalMilliseconds;
+        _runtimeComponentHealthRegistry?.ReportProgress("IntrusionDetectionWorker", RuntimeComponentType.BackgroundWorker, progressValue, _timeProvider.UtcNow, observations.Count, latencyMs, "evaluation-completed");
     }
 
     /// <summary>

@@ -37,6 +37,7 @@ public sealed class SystemProtectionAutomationOptions
     {
         "operational-alerting",
         "system-integrity",
-        "intrusion-detection"
+        "intrusion-detection",
+        "runtime-health"
     };
 }

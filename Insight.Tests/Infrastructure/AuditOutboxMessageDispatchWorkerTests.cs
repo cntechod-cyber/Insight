@@ -1,25 +1,38 @@
-﻿using Insight.Application.Modules.FeatureFlags.Models.Outbox;
+using FluentAssertions;
+using Insight.Application.Modules.FeatureFlags.Models.Outbox;
+using Insight.Infrastructure.Core.Resilience.Services;
 using Insight.Infrastructure.Modules.SystemManagement.Services.BackgroundJobs;
+using Insight.Shared.Time.Implementations;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
 
 namespace Insight.Tests.Infrastructure;
 
+/// <summary>
+/// 审计 Outbox 消息分发后台服务测试。
+/// </summary>
 [TestFixture]
 public class AuditOutboxMessageDispatchWorkerTests
 {
+    /// <summary>
+    /// 测试消息分发时会写日志并上报运行时健康信息。
+    /// </summary>
     [Test]
-    public async Task Should_LogMessage_When_Dispatched()
+    public async Task Should_LogMessageAndRegisterRecovery_When_Dispatched()
     {
-        var consumer = new Mock<IAuditOutboxMessageConsumer>();
+        Mock<IAuditOutboxMessageConsumer> consumer = new();
         consumer.Setup(x => x.ConsumeAsync(It.IsAny<CancellationToken>()))
             .Returns(GetMessages());
-        var logger = new Mock<ILogger<AuditOutboxMessageDispatchWorker>>();
-        var worker = new AuditOutboxMessageDispatchWorker(consumer.Object, logger.Object);
+        Mock<ILogger<AuditOutboxMessageDispatchWorker>> logger = new();
+        FrozenTimeProvider timeProvider = new();
+        timeProvider.Freeze(new DateTime(2026, 3, 17, 2, 0, 0, DateTimeKind.Utc));
+        InMemoryRuntimeComponentHealthRegistry runtimeRegistry = new();
+        InMemoryComponentRecoveryRegistry recoveryRegistry = new();
+        AuditOutboxMessageDispatchWorker worker = new(consumer.Object, logger.Object, runtimeRegistry, recoveryRegistry, timeProvider);
         var method = typeof(AuditOutboxMessageDispatchWorker).GetMethod("ExecuteAsync", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
 
-        var task = (Task)method!.Invoke(worker, new object[] { CancellationToken.None })!;
+        Task task = (Task)method!.Invoke(worker, new object[] { CancellationToken.None })!;
         await task;
 
         logger.Verify(
@@ -30,14 +43,17 @@ public class AuditOutboxMessageDispatchWorkerTests
                 It.IsAny<Exception>(),
                 It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
             Times.Once);
+        runtimeRegistry.GetSnapshots().Should().ContainSingle(item => item.ComponentName == "AuditOutboxMessageDispatchWorker");
+        recoveryRegistry.Get("AuditOutboxMessageDispatchWorker").Should().NotBeNull();
     }
 
+    /// <summary>
+    /// 构造一条测试消息流。
+    /// </summary>
+    /// <returns>测试消息流。</returns>
     private static async IAsyncEnumerable<AuditOutboxMessage> GetMessages()
     {
         yield return new AuditOutboxMessage(1, "evt", "{}", DateTime.UtcNow);
         await Task.CompletedTask;
     }
-
 }
-
-

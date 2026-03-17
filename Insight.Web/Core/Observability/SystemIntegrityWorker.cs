@@ -1,5 +1,6 @@
 using Insight.Application.Core.Interfaces;
 using Insight.Application.Core.Models;
+using Insight.Application.Core.Enums;
 using Insight.Infrastructure.Core.Data;
 using Insight.Application.Modules.SystemManagement.Interfaces;
 using Insight.Application.Modules.SystemManagement.Models;
@@ -18,6 +19,7 @@ namespace Insight.Web.Core.Observability;
 /// </summary>
 public sealed class SystemIntegrityWorker : BackgroundService
 {
+
     /// <summary>
     /// 审计日志签名算法名称。
     /// </summary>
@@ -94,6 +96,16 @@ public sealed class SystemIntegrityWorker : BackgroundService
     private bool _baselineInitialized;
 
     /// <summary>
+    /// 运行时组件健康注册表。
+    /// </summary>
+    private readonly IRuntimeComponentHealthRegistry? _runtimeComponentHealthRegistry;
+
+    /// <summary>
+    /// 已完成评估次数。
+    /// </summary>
+    private long _completedEvaluations;
+
+    /// <summary>
     /// 初始化系统完整性检测后台服务实例。
     /// </summary>
     /// <param name="options">系统完整性配置选项。</param>
@@ -103,7 +115,7 @@ public sealed class SystemIntegrityWorker : BackgroundService
     /// <param name="hostEnvironment">宿主环境。</param>
     /// <param name="timeProvider">时间提供器。</param>
     /// <param name="systemProtectionSignalSink">系统保护信号接收接口。</param>
-    public SystemIntegrityWorker(IOptions<SystemIntegrityOptions> options, IConfiguration configuration, IServiceScopeFactory serviceScopeFactory, ILogger<SystemIntegrityWorker> logger, IHostEnvironment hostEnvironment, ISystemSecurityDetectionStore detectionStore, ISystemIntegrityPolicyStore policyStore, ITimeProvider? timeProvider = null, ISystemProtectionSignalSink? systemProtectionSignalSink = null)
+    public SystemIntegrityWorker(IOptions<SystemIntegrityOptions> options, IConfiguration configuration, IServiceScopeFactory serviceScopeFactory, ILogger<SystemIntegrityWorker> logger, IHostEnvironment hostEnvironment, ISystemSecurityDetectionStore detectionStore, ISystemIntegrityPolicyStore policyStore, ITimeProvider? timeProvider = null, ISystemProtectionSignalSink? systemProtectionSignalSink = null, IRuntimeComponentHealthRegistry? runtimeComponentHealthRegistry = null)
     {
         _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
@@ -114,6 +126,7 @@ public sealed class SystemIntegrityWorker : BackgroundService
         _policyStore = policyStore ?? throw new ArgumentNullException(nameof(policyStore));
         _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
         _systemProtectionSignalSink = systemProtectionSignalSink;
+        _runtimeComponentHealthRegistry = runtimeComponentHealthRegistry;
     }
 
     /// <summary>
@@ -148,6 +161,7 @@ public sealed class SystemIntegrityWorker : BackgroundService
                 break;
             }
         }
+
     }
 
     /// <summary>
@@ -157,6 +171,8 @@ public sealed class SystemIntegrityWorker : BackgroundService
     /// <returns>表示异步操作的任务。</returns>
     public async Task ExecuteOnceAsync(CancellationToken cancellationToken = default)
     {
+        DateTime startedAtUtc = _timeProvider.UtcNow;
+        _runtimeComponentHealthRegistry?.ReportHeartbeat("SystemIntegrityWorker", RuntimeComponentType.BackgroundWorker, startedAtUtc, "evaluation-started");
         if (!_options.Enabled)
         {
             return;
@@ -200,6 +216,10 @@ public sealed class SystemIntegrityWorker : BackgroundService
                 await HandleIntegritySignalAsync("protected_table_changed", $"检测到关键表 {item.Key} 的数据指纹发生变化。", item.Key, $"system_integrity.table:{item.Key}", cancellationToken);
             }
         }
+
+        long progressValue = Interlocked.Increment(ref _completedEvaluations);
+        double latencyMs = (_timeProvider.UtcNow - startedAtUtc).TotalMilliseconds;
+        _runtimeComponentHealthRegistry?.ReportProgress("SystemIntegrityWorker", RuntimeComponentType.BackgroundWorker, progressValue, _timeProvider.UtcNow, null, latencyMs, "evaluation-completed");
     }
 
     /// <summary>

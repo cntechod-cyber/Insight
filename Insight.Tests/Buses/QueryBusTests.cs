@@ -1,9 +1,11 @@
-﻿// @file query-bus-tests.cs
-// @description 查询总线单元测试。
-
 using FluentAssertions;
+using Insight.Application.Core.Enums;
+using Insight.Application.Core.Interfaces;
 using Insight.Application.Core.Services;
+using Insight.Infrastructure.Core.Resilience.Services;
 using Insight.Shared.Results.Interfaces;
+using Insight.Shared.Time.Implementations;
+using Insight.Tests.Modules.Orders.Queries;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using NUnit.Framework;
@@ -22,17 +24,17 @@ public class QueryBusTests
     [Test]
     public async Task Should_ReturnValue_When_QueryResultIsSuccess()
     {
-        var services = new ServiceCollection();
-        var handler = new Mock<IQueryHandler<TestQuery, string>>();
+        ServiceCollection services = new();
+        Mock<IQueryHandler<TestQuery, string>> handler = new();
         handler
             .Setup(h => h.HandleAsync(It.IsAny<TestQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Insight.Shared.Results.Models.Result<string>.Success("value"));
         services.AddSingleton(handler.Object);
         services.AddTransient<IQueryBus, QueryBus>();
 
-        var provider = services.BuildServiceProvider();
-        var bus = provider.GetRequiredService<IQueryBus>();
-        var result = await bus.SendAsync<TestQuery, string>(new TestQuery(), CancellationToken.None);
+        ServiceProvider provider = services.BuildServiceProvider();
+        IQueryBus bus = provider.GetRequiredService<IQueryBus>();
+        string? result = await bus.SendAsync<TestQuery, string>(new TestQuery(), CancellationToken.None);
 
         result.Should().Be("value");
     }
@@ -43,17 +45,17 @@ public class QueryBusTests
     [Test]
     public async Task Should_ThrowException_When_QueryResultFailed()
     {
-        var services = new ServiceCollection();
-        var handler = new Mock<IQueryHandler<TestQuery, string>>();
+        ServiceCollection services = new();
+        Mock<IQueryHandler<TestQuery, string>> handler = new();
         handler
             .Setup(h => h.HandleAsync(It.IsAny<TestQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Insight.Shared.Results.Models.Result<string>.Fail("failed", "ERROR"));
         services.AddSingleton(handler.Object);
         services.AddTransient<IQueryBus, QueryBus>();
 
-        var provider = services.BuildServiceProvider();
-        var bus = provider.GetRequiredService<IQueryBus>();
-        var action = async () => await bus.SendAsync<TestQuery, string>(new TestQuery(), CancellationToken.None);
+        ServiceProvider provider = services.BuildServiceProvider();
+        IQueryBus bus = provider.GetRequiredService<IQueryBus>();
+        Func<Task> action = async () => await bus.SendAsync<TestQuery, string>(new TestQuery(), CancellationToken.None);
 
         await action.Should().ThrowAsync<Insight.Application.Core.Exceptions.ApplicationException>();
     }
@@ -64,17 +66,17 @@ public class QueryBusTests
     [Test]
     public async Task Should_ReturnDefault_When_QueryResultIsNull()
     {
-        var services = new ServiceCollection();
-        var handler = new Mock<IQueryHandler<TestQuery, string>>();
+        ServiceCollection services = new();
+        Mock<IQueryHandler<TestQuery, string>> handler = new();
         handler
             .Setup(h => h.HandleAsync(It.IsAny<TestQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Insight.Shared.Results.Interfaces.IResult<string>)null!);
+            .ReturnsAsync((IResult<string>)null!);
         services.AddSingleton(handler.Object);
         services.AddTransient<IQueryBus, QueryBus>();
 
-        var provider = services.BuildServiceProvider();
-        var bus = provider.GetRequiredService<IQueryBus>();
-        var result = await bus.SendAsync<TestQuery, string>(new TestQuery(), CancellationToken.None);
+        ServiceProvider provider = services.BuildServiceProvider();
+        IQueryBus bus = provider.GetRequiredService<IQueryBus>();
+        string? result = await bus.SendAsync<TestQuery, string>(new TestQuery(), CancellationToken.None);
 
         result.Should().BeNull();
     }
@@ -85,36 +87,39 @@ public class QueryBusTests
     [Test]
     public async Task Should_ThrowException_When_QueryIsNull()
     {
-        var services = new ServiceCollection();
+        ServiceCollection services = new();
         services.AddTransient<IQueryBus, QueryBus>();
-        var provider = services.BuildServiceProvider();
-        var bus = provider.GetRequiredService<IQueryBus>();
+        ServiceProvider provider = services.BuildServiceProvider();
+        IQueryBus bus = provider.GetRequiredService<IQueryBus>();
 
-        var action = async () => await bus.SendAsync<TestQuery, string>(null!, CancellationToken.None);
+        Func<Task> action = async () => await bus.SendAsync<TestQuery, string>(null!, CancellationToken.None);
         await action.Should().ThrowAsync<ArgumentNullException>();
     }
 
+    /// <summary>
+    /// 测试查询总线会通过管道调度器执行请求。
+    /// </summary>
     [Test]
     public async Task Should_UsePipelineDispatcher_When_DispatcherProvided()
     {
-        var services = new ServiceCollection();
-        var handler = new Mock<IQueryHandler<TestQuery, string>>();
+        ServiceCollection services = new();
+        Mock<IQueryHandler<TestQuery, string>> handler = new();
         handler
             .Setup(h => h.HandleAsync(It.IsAny<TestQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Insight.Shared.Results.Models.Result<string>.Success("value"));
         services.AddSingleton(handler.Object);
 
-        var provider = services.BuildServiceProvider();
-        var dispatcher = new Mock<IPipelineDispatcher>();
+        ServiceProvider provider = services.BuildServiceProvider();
+        Mock<IPipelineDispatcher> dispatcher = new();
         dispatcher
             .Setup(x => x.DispatchAsync<TestQuery, IResult<string>>(
                 It.IsAny<TestQuery>(),
                 It.IsAny<Func<CancellationToken, Task<IResult<string>>>>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(Insight.Shared.Results.Models.Result<string>.Success("value"));
-        var bus = new QueryBus(provider, dispatcher.Object);
+        QueryBus bus = new(provider, dispatcher.Object);
 
-        var result = await bus.SendAsync<TestQuery, string>(new TestQuery(), CancellationToken.None);
+        string? result = await bus.SendAsync<TestQuery, string>(new TestQuery(), CancellationToken.None);
 
         result.Should().Be("value");
         dispatcher.Verify(x => x.DispatchAsync<TestQuery, IResult<string>>(
@@ -123,12 +128,46 @@ public class QueryBusTests
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    /// <summary>
+    /// 测试服务提供器为空时抛出异常。
+    /// </summary>
     [Test]
     public void Should_ThrowException_When_ServiceProviderIsNull()
     {
-        var action = () => new QueryBus(null!);
+        Action action = () => _ = new QueryBus(null!);
         action.Should().Throw<ArgumentNullException>();
     }
+
+    /// <summary>
+    /// 测试查询总线会为总线和模块上报运行时健康进度。
+    /// </summary>
+    [Test]
+    public async Task Should_ReportRuntimeHealthForBusAndModule_When_ModuleQueryHandled()
+    {
+        ServiceCollection services = new();
+        Mock<IQueryHandler<OrdersModuleQuery, string>> handler = new();
+        handler
+            .Setup(h => h.HandleAsync(It.IsAny<OrdersModuleQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Insight.Shared.Results.Models.Result<string>.Success("value"));
+        services.AddSingleton(handler.Object);
+
+        ServiceProvider provider = services.BuildServiceProvider();
+        FrozenTimeProvider timeProvider = new();
+        timeProvider.Freeze(new DateTime(2026, 3, 17, 4, 0, 0, DateTimeKind.Utc));
+        InMemoryRuntimeComponentHealthRegistry runtimeRegistry = new();
+        IRuntimeComponentHealthRegistry registry = runtimeRegistry;
+        QueryBus bus = new(provider, null, registry, timeProvider);
+
+        string? result = await bus.SendAsync<OrdersModuleQuery, string>(new OrdersModuleQuery(), CancellationToken.None);
+
+        result.Should().Be("value");
+        runtimeRegistry.GetSnapshots().Should().Contain(item =>
+            item.ComponentName == "QueryBus"
+            && item.ComponentType == RuntimeComponentType.BusPipeline
+            && item.State == RuntimeComponentState.Healthy);
+        runtimeRegistry.GetSnapshots().Should().Contain(item =>
+            item.ComponentName == "Module:Orders"
+            && item.ComponentType == RuntimeComponentType.Module
+            && item.State == RuntimeComponentState.Healthy);
+    }
 }
-
-

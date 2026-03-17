@@ -1,4 +1,9 @@
-﻿using Insight.Shared.Cache.Interfaces;
+using Insight.Application.Core.Enums;
+using Insight.Application.Core.Interfaces;
+using Insight.Application.Core.Models;
+using Insight.Shared.Cache.Interfaces;
+using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using StackExchange.Redis;
 using System.Text.Json;
 
@@ -10,6 +15,11 @@ namespace Insight.Infrastructure.Core.Caching.Services;
 public sealed class RedisCacheService : IRedisCacheService
 {
     /// <summary>
+    /// 组件名称。
+    /// </summary>
+    private const string ComponentName = "RedisCacheService";
+
+    /// <summary>
     /// Redis 连接复用器。
     /// </summary>
     private readonly IConnectionMultiplexer _connectionMultiplexer;
@@ -20,14 +30,46 @@ public sealed class RedisCacheService : IRedisCacheService
     private readonly CachingProviderSettings _settings;
 
     /// <summary>
+    /// 运行时组件健康注册表。
+    /// </summary>
+    private readonly IRuntimeComponentHealthRegistry? _runtimeComponentHealthRegistry;
+
+    /// <summary>
+    /// 组件恢复注册表。
+    /// </summary>
+    private readonly IComponentRecoveryRegistry? _componentRecoveryRegistry;
+
+    /// <summary>
+    /// 时间提供器。
+    /// </summary>
+    private readonly ITimeProvider _timeProvider;
+
+    /// <summary>
+    /// 已执行缓存操作数。
+    /// </summary>
+    private long _operationCount;
+
+    /// <summary>
     /// 初始化 Redis 缓存服务实例。
     /// </summary>
     /// <param name="connectionMultiplexer">Redis 连接复用器。</param>
     /// <param name="settings">缓存配置。</param>
-    public RedisCacheService(IConnectionMultiplexer connectionMultiplexer, CachingProviderSettings settings)
+    /// <param name="runtimeComponentHealthRegistry">运行时组件健康注册表。</param>
+    /// <param name="componentRecoveryRegistry">组件恢复注册表。</param>
+    /// <param name="timeProvider">时间提供器。</param>
+    public RedisCacheService(IConnectionMultiplexer connectionMultiplexer, CachingProviderSettings settings, IRuntimeComponentHealthRegistry? runtimeComponentHealthRegistry = null, IComponentRecoveryRegistry? componentRecoveryRegistry = null, ITimeProvider? timeProvider = null)
     {
         _connectionMultiplexer = connectionMultiplexer ?? throw new ArgumentNullException(nameof(connectionMultiplexer));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        _runtimeComponentHealthRegistry = runtimeComponentHealthRegistry;
+        _componentRecoveryRegistry = componentRecoveryRegistry;
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
+        _componentRecoveryRegistry?.Register(new ComponentRecoveryRegistration(
+            ComponentName,
+            ComponentRecoveryKind.RebuildConnection,
+            "Platform",
+            RecoverConnectionAsync,
+            VerifyConnectionAsync));
     }
 
     /// <summary>
@@ -41,13 +83,23 @@ public sealed class RedisCacheService : IRedisCacheService
     {
         ValidateKey(key);
         cancellationToken.ThrowIfCancellationRequested();
-        RedisValue value = await _connectionMultiplexer.GetDatabase().StringGetAsync(key);
-        if (value.IsNullOrEmpty)
+        DateTime startedAtUtc = _timeProvider.UtcNow;
+        try
         {
-            return default;
-        }
+            RedisValue value = await _connectionMultiplexer.GetDatabase().StringGetAsync(key);
+            ReportSuccess(startedAtUtc, "get");
+            if (value.IsNullOrEmpty)
+            {
+                return default;
+            }
 
-        return JsonSerializer.Deserialize<T>(value.ToString());
+            return JsonSerializer.Deserialize<T>(value.ToString());
+        }
+        catch (Exception ex)
+        {
+            ReportFailure(ex);
+            throw;
+        }
     }
 
     /// <summary>
@@ -63,12 +115,23 @@ public sealed class RedisCacheService : IRedisCacheService
     {
         ValidateKey(key);
         cancellationToken.ThrowIfCancellationRequested();
-        string payload = JsonSerializer.Serialize(value);
-        IDatabase database = _connectionMultiplexer.GetDatabase();
-        await database.StringSetAsync(key, payload);
-        if (expiry.HasValue)
+        DateTime startedAtUtc = _timeProvider.UtcNow;
+        try
         {
-            await database.KeyExpireAsync(key, expiry.Value);
+            string payload = JsonSerializer.Serialize(value);
+            IDatabase database = _connectionMultiplexer.GetDatabase();
+            await database.StringSetAsync(key, payload);
+            if (expiry.HasValue)
+            {
+                await database.KeyExpireAsync(key, expiry.Value);
+            }
+
+            ReportSuccess(startedAtUtc, "set");
+        }
+        catch (Exception ex)
+        {
+            ReportFailure(ex);
+            throw;
         }
     }
 
@@ -82,7 +145,17 @@ public sealed class RedisCacheService : IRedisCacheService
     {
         ValidateKey(key);
         cancellationToken.ThrowIfCancellationRequested();
-        await _connectionMultiplexer.GetDatabase().KeyDeleteAsync(key);
+        DateTime startedAtUtc = _timeProvider.UtcNow;
+        try
+        {
+            await _connectionMultiplexer.GetDatabase().KeyDeleteAsync(key);
+            ReportSuccess(startedAtUtc, "remove");
+        }
+        catch (Exception ex)
+        {
+            ReportFailure(ex);
+            throw;
+        }
     }
 
     /// <summary>
@@ -95,7 +168,18 @@ public sealed class RedisCacheService : IRedisCacheService
     {
         ValidateKey(key);
         cancellationToken.ThrowIfCancellationRequested();
-        return await _connectionMultiplexer.GetDatabase().KeyExistsAsync(key);
+        DateTime startedAtUtc = _timeProvider.UtcNow;
+        try
+        {
+            bool exists = await _connectionMultiplexer.GetDatabase().KeyExistsAsync(key);
+            ReportSuccess(startedAtUtc, "exists");
+            return exists;
+        }
+        catch (Exception ex)
+        {
+            ReportFailure(ex);
+            throw;
+        }
     }
 
     /// <summary>
@@ -114,7 +198,48 @@ public sealed class RedisCacheService : IRedisCacheService
             throw new InvalidOperationException("Redis 连接字符串未配置。");
         }
     }
+
+    /// <summary>
+    /// 上报成功。
+    /// </summary>
+    /// <param name="startedAtUtc">开始时间。</param>
+    /// <param name="detail">明细。</param>
+    private void ReportSuccess(DateTime startedAtUtc, string detail)
+    {
+        long progressValue = Interlocked.Increment(ref _operationCount);
+        double latencyMs = (_timeProvider.UtcNow - startedAtUtc).TotalMilliseconds;
+        _runtimeComponentHealthRegistry?.ReportProgress(ComponentName, RuntimeComponentType.ExternalDependency, progressValue, _timeProvider.UtcNow, null, latencyMs, detail);
+    }
+
+    /// <summary>
+    /// 上报失败。
+    /// </summary>
+    /// <param name="exception">异常对象。</param>
+    private void ReportFailure(Exception exception)
+    {
+        _runtimeComponentHealthRegistry?.ReportFailure(ComponentName, RuntimeComponentType.ExternalDependency, _timeProvider.UtcNow, exception.Message);
+    }
+
+    /// <summary>
+    /// 执行连接恢复。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>恢复结果描述。</returns>
+    private Task<string> RecoverConnectionAsync(CancellationToken cancellationToken)
+    {
+        _ = cancellationToken;
+        _connectionMultiplexer.GetDatabase().Ping();
+        return Task.FromResult("redis ping executed");
+    }
+
+    /// <summary>
+    /// 验证连接恢复结果。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>是否验证成功。</returns>
+    private Task<bool> VerifyConnectionAsync(CancellationToken cancellationToken)
+    {
+        _ = cancellationToken;
+        return Task.FromResult(_connectionMultiplexer.IsConnected);
+    }
 }
-
-
-

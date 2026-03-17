@@ -1,5 +1,6 @@
 ﻿using Insight.Application.Core.Interfaces;
 using Insight.Application.Core.Models;
+using Insight.Application.Core.Enums;
 using Insight.Infrastructure.Core.Data;
 using Insight.Infrastructure.Modules.AuditOutbox.Options;
 using Insight.Models.Enums;
@@ -78,6 +79,16 @@ public sealed class OperationalAlertingWorker : BackgroundService
     private readonly Dictionary<string, DateTime> _lastAlertUtcById = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// 运行时组件健康注册表。
+    /// </summary>
+    private readonly IRuntimeComponentHealthRegistry? _runtimeComponentHealthRegistry;
+
+    /// <summary>
+    /// 已完成评估次数。
+    /// </summary>
+    private long _completedEvaluations;
+
+    /// <summary>
     /// 初始化运行时告警评估后台服务实例。
     /// </summary>
     /// <param name="alertingOptions">告警配置选项。</param>
@@ -87,7 +98,7 @@ public sealed class OperationalAlertingWorker : BackgroundService
     /// <param name="logger">日志记录器。</param>
     /// <param name="timeProvider">时间提供器。</param>
     /// <param name="systemProtectionSignalSink">系统保护信号接收接口。</param>
-    public OperationalAlertingWorker(IOptions<AlertingOptions> alertingOptions, IOptions<AuditMessageQueueOptions> auditMessageQueueOptions, HealthCheckService healthCheckService, IServiceScopeFactory serviceScopeFactory, ILogger<OperationalAlertingWorker> logger, ITimeProvider? timeProvider = null, ISystemProtectionSignalSink? systemProtectionSignalSink = null)
+    public OperationalAlertingWorker(IOptions<AlertingOptions> alertingOptions, IOptions<AuditMessageQueueOptions> auditMessageQueueOptions, HealthCheckService healthCheckService, IServiceScopeFactory serviceScopeFactory, ILogger<OperationalAlertingWorker> logger, ITimeProvider? timeProvider = null, ISystemProtectionSignalSink? systemProtectionSignalSink = null, IRuntimeComponentHealthRegistry? runtimeComponentHealthRegistry = null)
     {
         _alertingOptions = alertingOptions?.Value ?? throw new ArgumentNullException(nameof(alertingOptions));
         _auditMessageQueueOptions = auditMessageQueueOptions?.Value ?? throw new ArgumentNullException(nameof(auditMessageQueueOptions));
@@ -96,6 +107,7 @@ public sealed class OperationalAlertingWorker : BackgroundService
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
         _systemProtectionSignalSink = systemProtectionSignalSink;
+        _runtimeComponentHealthRegistry = runtimeComponentHealthRegistry;
     }
 
     /// <summary>
@@ -138,6 +150,8 @@ public sealed class OperationalAlertingWorker : BackgroundService
     /// <returns>表示异步操作的任务。</returns>
     public async Task ExecuteOnceAsync(CancellationToken cancellationToken = default)
     {
+        DateTime startedAtUtc = _timeProvider.UtcNow;
+        _runtimeComponentHealthRegistry?.ReportHeartbeat("OperationalAlertingWorker", RuntimeComponentType.BackgroundWorker, startedAtUtc, "evaluation-started");
         if (!_alertingOptions.Enabled)
         {
             return;
@@ -145,6 +159,9 @@ public sealed class OperationalAlertingWorker : BackgroundService
 
         await EvaluateReadinessFailureRateAsync(cancellationToken);
         await EvaluateRabbitMqPublishFailureRateAsync(cancellationToken);
+        long progressValue = Interlocked.Increment(ref _completedEvaluations);
+        double latencyMs = (_timeProvider.UtcNow - startedAtUtc).TotalMilliseconds;
+        _runtimeComponentHealthRegistry?.ReportProgress("OperationalAlertingWorker", RuntimeComponentType.BackgroundWorker, progressValue, _timeProvider.UtcNow, null, latencyMs, "evaluation-completed");
     }
 
     /// <summary>

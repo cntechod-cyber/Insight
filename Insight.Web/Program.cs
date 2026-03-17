@@ -68,6 +68,7 @@ builder.Configuration.GetSection(AlertingOptions.SectionName).Bind(alertingOptio
 builder.Services.AddSingleton(alertingOptions);
 builder.Services.Configure<SystemIntegrityOptions>(builder.Configuration.GetSection(SystemIntegrityOptions.SectionName));
 builder.Services.Configure<IntrusionDetectionOptions>(builder.Configuration.GetSection(IntrusionDetectionOptions.SectionName));
+builder.Services.Configure<RuntimeHealthOptions>(builder.Configuration.GetSection(RuntimeHealthOptions.SectionName));
 builder.Services.AddSingleton<IRequestObservationStore, InMemoryRequestObservationStore>();
 builder.Services.AddSingleton<global::Insight.Application.Modules.SystemManagement.Interfaces.ISystemIntegrityPolicyStore, JsonSystemIntegrityPolicyStore>();
 builder.Services.AddSingleton<global::Insight.Application.Modules.SystemManagement.Interfaces.IIntrusionDetectionPolicyStore, JsonIntrusionDetectionPolicyStore>();
@@ -193,11 +194,14 @@ builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddHostedService<OperationalAlertingWorker>();
 builder.Services.AddHostedService<SystemIntegrityWorker>();
 builder.Services.AddHostedService<IntrusionDetectionWorker>();
+builder.Services.AddHostedService<RuntimeHealthWorker>();
 // 添加管道行为服务
 // 认证行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthenticationBehavior<,>));
 // 授权行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
+// 模块保护行为
+builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ModuleProtectionBehavior<,>));
 // 系统保护行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(SystemProtectionBehavior<,>));
 //
