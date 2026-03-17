@@ -14,9 +14,10 @@ public class HttpClientIpAccessorTests
     {
         DefaultHttpContext context = new();
         context.Request.Headers["X-Forwarded-For"] = "203.0.113.10, 10.0.0.2";
+        context.Connection.RemoteIpAddress = IPAddress.Parse("127.0.0.2");
         var accessor = new HttpClientIpAccessor(new HttpContextAccessor { HttpContext = context });
 
-        accessor.ClientIp.Should().Be("203.0.113.10");
+        accessor.ClientIp.Should().Be("127.0.0.2");
     }
 
     [Test]
@@ -24,9 +25,10 @@ public class HttpClientIpAccessorTests
     {
         DefaultHttpContext context = new();
         context.Request.Headers["X-Real-IP"] = "198.51.100.6";
+        context.Connection.RemoteIpAddress = IPAddress.Parse("127.0.0.3");
         var accessor = new HttpClientIpAccessor(new HttpContextAccessor { HttpContext = context });
 
-        accessor.ClientIp.Should().Be("198.51.100.6");
+        accessor.ClientIp.Should().Be("127.0.0.3");
     }
 
     [Test]

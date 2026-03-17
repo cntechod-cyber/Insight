@@ -49,4 +49,9 @@ public sealed class AuthSecurityOptions
     /// 验证码有效期（分钟）。
     /// </summary>
     public int CaptchaExpiresMinutes { get; set; } = 5;
+
+    /// <summary>
+    /// 是否在接口响应中返回敏感认证凭据（仅建议本地调试开启）。
+    /// </summary>
+    public bool ExposeSensitiveAuthArtifactsInResponse { get; set; } = false;
 }

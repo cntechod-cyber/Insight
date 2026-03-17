@@ -66,28 +66,31 @@ public sealed class RequestLoginChallengeCommandHandler : ICommandHandler<Reques
         bool userExists = await _dbContext.UserAccounts.AnyAsync(
             item => item.UserId == userId && !item.IsDeleted,
             cancellationToken);
+        DateTime now = _timeProvider.UtcNow;
+        DateTime expiresAtUtc = now.AddMinutes(_options.CaptchaExpiresMinutes);
         if (!userExists)
         {
-            return Result<LoginChallengeResult>.Fail("用户不存在。", "USER_NOT_FOUND");
+            // 防止通过该接口枚举用户是否存在。
+            return Result<LoginChallengeResult>.Success(new LoginChallengeResult(userId, string.Empty, string.Empty, expiresAtUtc));
         }
 
         string code = RandomNumberGenerator.GetInt32(100000, 999999).ToString();
         string token = CreateToken();
         string tokenHash = HashHelper.Sha256(token);
         string codeHash = HashHelper.Sha256(code);
-        DateTime now = _timeProvider.UtcNow;
         LoginChallenge entity = new()
         {
             UserId = userId,
             TokenHash = tokenHash,
             CodeHash = codeHash,
-            ExpiresAtUtc = now.AddMinutes(_options.CaptchaExpiresMinutes),
+            ExpiresAtUtc = expiresAtUtc,
             CreatedAt = now,
             CreatedBy = "system"
         };
         await _challengeRepository.AddAsync(entity, cancellationToken);
 
-        return Result<LoginChallengeResult>.Success(new LoginChallengeResult(userId, token, code, entity.ExpiresAtUtc));
+        string codeForResponse = _options.ExposeSensitiveAuthArtifactsInResponse ? code : string.Empty;
+        return Result<LoginChallengeResult>.Success(new LoginChallengeResult(userId, token, codeForResponse, entity.ExpiresAtUtc));
     }
 
     private static string CreateToken()

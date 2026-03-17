@@ -44,6 +44,12 @@ namespace Insight.Web.Core.Middleware
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Unhandled exception caught by GlobalExceptionMiddleware");
+                if (context.Response.HasStarted)
+                {
+                    _logger.LogWarning("Response has already started, skip rewriting error response.");
+                    throw;
+                }
+
                 var (statusCode, response) = MapException(ex, context.TraceIdentifier);
                 context.Response.StatusCode = statusCode;
                 context.Response.ContentType = "application/json";

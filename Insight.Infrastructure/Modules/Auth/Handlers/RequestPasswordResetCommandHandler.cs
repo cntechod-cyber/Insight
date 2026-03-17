@@ -63,15 +63,17 @@ public sealed class RequestPasswordResetCommandHandler : ICommandHandler<Request
         }
 
         string userId = command.UserId.Trim();
+        DateTime now = _timeProvider.UtcNow;
+        DateTime expiresAtUtc = now.AddMinutes(_options.ResetTokenMinutes);
         bool userExists = await _dbContext.UserAccounts.AnyAsync(
             item => item.UserId == userId && !item.IsDeleted,
             cancellationToken);
         if (!userExists)
         {
-            return Result<PasswordResetTokenResult>.Fail("用户不存在。", "USER_NOT_FOUND");
+            // 防止通过该接口枚举用户是否存在。
+            return Result<PasswordResetTokenResult>.Success(new PasswordResetTokenResult(userId, string.Empty, expiresAtUtc));
         }
 
-        DateTime now = _timeProvider.UtcNow;
         string token = CreateToken();
         string tokenHash = HashHelper.Sha256(token);
         PasswordResetToken entity = new()
@@ -79,13 +81,14 @@ public sealed class RequestPasswordResetCommandHandler : ICommandHandler<Request
             UserId = userId,
             TokenHash = tokenHash,
             TokenSalt = string.Empty,
-            ExpiresAtUtc = now.AddMinutes(_options.ResetTokenMinutes),
+            ExpiresAtUtc = expiresAtUtc,
             CreatedAt = now,
             CreatedBy = "system"
         };
         await _resetTokenRepository.AddAsync(entity, cancellationToken);
 
-        return Result<PasswordResetTokenResult>.Success(new PasswordResetTokenResult(userId, token, entity.ExpiresAtUtc));
+        string tokenForResponse = _options.ExposeSensitiveAuthArtifactsInResponse ? token : string.Empty;
+        return Result<PasswordResetTokenResult>.Success(new PasswordResetTokenResult(userId, tokenForResponse, entity.ExpiresAtUtc));
     }
 
     private static string CreateToken()

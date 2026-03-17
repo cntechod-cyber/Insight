@@ -26,26 +26,21 @@ public class GatewayRateLimitingIntegrationTests
     }
 
     [Test]
-    public async Task Should_UseIpPartition_When_DifferentIpsCallSameEndpoint()
+    public async Task Should_NotBypassRateLimit_When_ClientSpoofsDifferentForwardedHeaders()
     {
         await using var factory = CreateFactory();
-        using var clientA = factory.CreateClient();
-        using var clientB = factory.CreateClient();
-        clientA.DefaultRequestHeaders.Add("X-Forwarded-For", "203.0.113.11");
-        clientB.DefaultRequestHeaders.Add("X-Forwarded-For", "203.0.113.12");
+        using var client = factory.CreateClient();
+        List<System.Net.HttpStatusCode> statuses = [];
 
-        Task<System.Net.HttpStatusCode>[] callsA = Enumerable.Range(0, 60)
-            .Select(async _ => (await clientA.GetAsync("/api/v1/system/status")).StatusCode)
-            .ToArray();
-        System.Net.HttpStatusCode[] statusesA = await Task.WhenAll(callsA);
+        foreach (int i in Enumerable.Range(0, 70))
+        {
+            string spoofedIp = $"203.0.113.{(i % 50) + 1}";
+            client.DefaultRequestHeaders.Remove("X-Forwarded-For");
+            client.DefaultRequestHeaders.Add("X-Forwarded-For", spoofedIp);
+            statuses.Add((await client.GetAsync("/api/v1/system/status")).StatusCode);
+        }
 
-        Task<System.Net.HttpStatusCode>[] callsB = Enumerable.Range(0, 10)
-            .Select(async _ => (await clientB.GetAsync("/api/v1/system/status")).StatusCode)
-            .ToArray();
-        System.Net.HttpStatusCode[] statusesB = await Task.WhenAll(callsB);
-
-        statusesA.Should().Contain(System.Net.HttpStatusCode.TooManyRequests);
-        statusesB.Should().NotContain(System.Net.HttpStatusCode.TooManyRequests);
+        statuses.Should().Contain(System.Net.HttpStatusCode.TooManyRequests);
     }
 
     private static WebApplicationFactory<Program> CreateFactory()

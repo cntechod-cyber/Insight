@@ -12,10 +12,11 @@ public class ClientIpResolverTests
     {
         var context = new DefaultHttpContext();
         context.Request.Headers["X-Forwarded-For"] = "1.2.3.4, 5.6.7.8";
+        context.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("10.0.0.1");
 
         string? result = Resolve(context);
 
-        result.Should().Be("1.2.3.4");
+        result.Should().Be("10.0.0.1");
     }
 
     [Test]
@@ -23,10 +24,11 @@ public class ClientIpResolverTests
     {
         var context = new DefaultHttpContext();
         context.Request.Headers["X-Real-IP"] = "9.9.9.9";
+        context.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("10.0.0.2");
 
         string? result = Resolve(context);
 
-        result.Should().Be("9.9.9.9");
+        result.Should().Be("10.0.0.2");
     }
 
     [Test]
@@ -46,10 +48,11 @@ public class ClientIpResolverTests
         var context = new DefaultHttpContext();
         context.Request.Headers["X-Forwarded-For"] = " ";
         context.Request.Headers["X-Real-IP"] = "8.8.8.8";
+        context.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("10.0.0.3");
 
         string? result = Resolve(context);
 
-        result.Should().Be("8.8.8.8");
+        result.Should().Be("10.0.0.3");
     }
 
     private static string? Resolve(HttpContext context)

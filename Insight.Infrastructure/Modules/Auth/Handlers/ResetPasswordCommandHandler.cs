@@ -1,5 +1,6 @@
 ﻿using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Options;
+using Insight.Application.Modules.PermissionManagement.Interfaces;
 using Insight.Infrastructure.Core.Data;
 using Insight.Models.Entities;
 using Insight.Shared.Cryptography;
@@ -35,6 +36,17 @@ public sealed class ResetPasswordCommandHandler : ICommandHandler<ResetPasswordC
     /// 密码重置令牌仓储。
     /// </summary>
     private readonly IRepository<PasswordResetToken, int> _resetTokenRepository;
+    /// <summary>
+    /// 用户会话仓储。
+    /// </summary>
+    private readonly IRepository<UserSession, int> _sessionRepository;
+    /// <summary>
+    /// 用户权限会话版本存储。
+    /// </summary>
+    private readonly IUserPermissionSessionVersionStore _sessionVersionStore;
+    /// <summary>
+    /// 时间提供器。
+    /// </summary>
     private readonly ITimeProvider _timeProvider;
 
     /// <summary>
@@ -42,15 +54,18 @@ public sealed class ResetPasswordCommandHandler : ICommandHandler<ResetPasswordC
     /// </summary>
     /// <param name="dbContext">数据库上下文。</param>
     /// <param name="unitOfWork">工作单元。</param>
+    /// <param name="sessionVersionStore">用户权限会话版本存储。</param>
     /// <param name="options">认证安全配置。</param>
-    public ResetPasswordCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IOptions<AuthSecurityOptions>? options = null, ITimeProvider? timeProvider = null)
+    public ResetPasswordCommandHandler(AppDbContext dbContext, IUnitOfWork unitOfWork, IUserPermissionSessionVersionStore sessionVersionStore, IOptions<AuthSecurityOptions>? options = null, ITimeProvider? timeProvider = null)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _options = options?.Value ?? new AuthSecurityOptions();
+        _sessionVersionStore = sessionVersionStore ?? throw new ArgumentNullException(nameof(sessionVersionStore));
         _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
         var resolvedUnitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _userRepository = resolvedUnitOfWork.GetRepository<UserAccount, int>();
         _resetTokenRepository = resolvedUnitOfWork.GetRepository<PasswordResetToken, int>();
+        _sessionRepository = resolvedUnitOfWork.GetRepository<UserSession, int>();
     }
 
     /// <summary>
@@ -105,9 +120,19 @@ public sealed class ResetPasswordCommandHandler : ICommandHandler<ResetPasswordC
 
         await _userRepository.UpdateAsync(user, cancellationToken);
         await _resetTokenRepository.UpdateAsync(token, cancellationToken);
+
+        List<UserSession> activeSessions = await _dbContext.UserSessions
+            .Where(item => item.UserId == userId && item.RevokedAtUtc == null && item.ExpiresAtUtc > now)
+            .ToListAsync(cancellationToken);
+        foreach (UserSession session in activeSessions)
+        {
+            session.RevokedAtUtc = now;
+            session.UpdatedAt = now;
+            session.UpdatedBy = "system";
+            await _sessionRepository.UpdateAsync(session, cancellationToken);
+        }
+
+        await _sessionVersionStore.RefreshAsync(userId, "PasswordReset", cancellationToken);
         return Result<bool>.Success(true);
     }
 }
-
-
-

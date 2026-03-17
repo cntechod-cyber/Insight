@@ -12,25 +12,12 @@ internal static class ClientIpResolver
     /// <returns>客户端 IP 字符串。</returns>
     internal static string? Resolve(HttpContext context)
     {
-        if (context.Request.Headers.TryGetValue("X-Forwarded-For", out var forwardedFor))
+        if (context == null)
         {
-            string[] items = forwardedFor.ToString()
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            if (items.Length > 0 && !string.IsNullOrWhiteSpace(items[0]))
-            {
-                return items[0];
-            }
+            return null;
         }
 
-        if (context.Request.Headers.TryGetValue("X-Real-IP", out var realIp))
-        {
-            string value = realIp.ToString();
-            if (!string.IsNullOrWhiteSpace(value))
-            {
-                return value;
-            }
-        }
-
+        // 为避免被伪造请求头绕过限流，默认仅信任连接层远端地址。
         return context.Connection.RemoteIpAddress?.ToString();
     }
 }
