@@ -54,8 +54,8 @@ public class CoreFlowIntegrationTests
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(RateLimitBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(DataValidationBehavior<,>));
-        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuditBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(IdempotencyBehavior<,>));
+        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuditBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>));
 
         await using var provider = services.BuildServiceProvider();
@@ -79,10 +79,13 @@ public class CoreFlowIntegrationTests
         object result = await commandBus.SendAsync<RecoverSystemCommand, SystemRecoverResult>(command, CancellationToken.None);
         var typedResult = result.Should().BeAssignableTo<IResult<SystemRecoverResult>>().Subject;
         typedResult.IsSuccess.Should().BeTrue();
+        object duplicateResult = await commandBus.SendAsync<RecoverSystemCommand, SystemRecoverResult>(command, CancellationToken.None);
+        var typedDuplicateResult = duplicateResult.Should().BeAssignableTo<IResult<SystemRecoverResult>>().Subject;
+        typedDuplicateResult.IsSuccess.Should().BeTrue();
 
         AppDbContext dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         dbContext.HardwareProfiles.Should().ContainSingle(x => x.Fingerprint == "flow-hw-001");
-        dbContext.AuditLogOutboxes.Should().Contain(x => x.EventType == "RecoverSystemCommand.Succeeded");
+        dbContext.AuditLogOutboxes.Count(x => x.EventType == "RecoverSystemCommand.Succeeded").Should().Be(1);
     }
 
     private static async Task SeedAdminKeyAsync(AppDbContext context, string plainText)

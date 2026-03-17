@@ -28,6 +28,7 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
     /// </summary>
     private readonly IClientIpAccessor? _clientIpAccessor;
     private readonly ITimeProvider _timeProvider;
+    private readonly IDistributedLock? _distributedLock;
 
     /// <summary>
     /// 初始化限流行为实例。
@@ -66,6 +67,23 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
     }
 
     /// <summary>
+    /// 初始化限流行为实例。
+    /// </summary>
+    /// <param name="logger">日志记录器</param>
+    /// <param name="cacheService">缓存服务</param>
+    /// <param name="clientIpAccessor">客户端 IP 访问器</param>
+    /// <param name="distributedLock">分布式锁服务</param>
+    /// <param name="timeProvider">时间提供器</param>
+    public RateLimitBehavior(ILogger<RateLimitBehavior<TRequest, TResponse>> logger, ICacheService cacheService, IClientIpAccessor clientIpAccessor, IDistributedLock distributedLock, ITimeProvider? timeProvider = null)
+    {
+        _logger = logger;
+        _cacheService = cacheService;
+        _clientIpAccessor = clientIpAccessor;
+        _distributedLock = distributedLock;
+        _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
+    }
+
+    /// <summary>
     /// 异步处理请求或调用下一个处理程序，检查请求频率限制。
     /// </summary>
     /// <param name="request">请求对象</param>
@@ -90,31 +108,56 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
                 ? "unknown"
                 : clientIp.Trim();
             string cacheKey = $"rate-limit:{typeof(TRequest).Name}:{rateLimitIdentity}:ip:{ipKey}";
-            RateLimitState? state = await _cacheService.GetAsync<RateLimitState>(cacheKey, cancellationToken);
-            DateTime now = _timeProvider.UtcNow;
 
-            if (state == null || state.WindowStartUtc.AddSeconds(rateLimitedRequest.WindowSeconds) <= now)
+            if (_distributedLock == null)
             {
-                state = new RateLimitState(1, now);
+                await EnsureRateLimitAsync(cacheKey, rateLimitedRequest, cancellationToken);
             }
             else
             {
-                if (state.Count >= rateLimitedRequest.MaxRequests)
+                string lockKey = $"rate-limit:lock:{cacheKey}";
+                await using IDistributedLockHandle handle = await _distributedLock.AcquireAsync(
+                    lockKey,
+                    TimeSpan.FromSeconds(5),
+                    TimeSpan.FromSeconds(2),
+                    TimeSpan.FromMilliseconds(50),
+                    cancellationToken);
+                if (!handle.IsAcquired)
                 {
                     throw new Exceptions.ApplicationException("请求过于频繁，请稍后重试。", "TOO_MANY_REQUESTS");
                 }
 
-                state = state with { Count = state.Count + 1 };
+                await EnsureRateLimitAsync(cacheKey, rateLimitedRequest, cancellationToken);
             }
-
-            await _cacheService.SetAsync(
-                cacheKey,
-                state,
-                TimeSpan.FromSeconds(rateLimitedRequest.WindowSeconds),
-                cancellationToken);
         }
 
         return await next();
+    }
+
+    private async Task EnsureRateLimitAsync(string cacheKey, IRateLimitedRequest rateLimitedRequest, CancellationToken cancellationToken)
+    {
+        RateLimitState? state = await _cacheService!.GetAsync<RateLimitState>(cacheKey, cancellationToken);
+        DateTime now = _timeProvider.UtcNow;
+
+        if (state == null || state.WindowStartUtc.AddSeconds(rateLimitedRequest.WindowSeconds) <= now)
+        {
+            state = new RateLimitState(1, now);
+        }
+        else
+        {
+            if (state.Count >= rateLimitedRequest.MaxRequests)
+            {
+                throw new Exceptions.ApplicationException("请求过于频繁，请稍后重试。", "TOO_MANY_REQUESTS");
+            }
+
+            state = state with { Count = state.Count + 1 };
+        }
+
+        await _cacheService.SetAsync(
+            cacheKey,
+            state,
+            TimeSpan.FromSeconds(rateLimitedRequest.WindowSeconds),
+            cancellationToken);
     }
 }
 

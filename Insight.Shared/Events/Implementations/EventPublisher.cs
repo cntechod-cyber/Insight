@@ -48,6 +48,7 @@ public class EventPublisher : IEventPublisher
         _logger.LogDebug("开始发布事件: {EventType}", eventType.Name);
 
         var handlers = _serviceProvider.GetServices(typeof(IEventHandler<>).MakeGenericType(eventType));
+        List<Exception> failures = new();
 
         foreach (var handler in handlers)
         {
@@ -60,11 +61,21 @@ public class EventPublisher : IEventPublisher
                         eventType.Name,
                         typedHandler.GetType().Name);
                 }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "事件 {EventType} 处理器执行失败", eventType.Name);
+                    failures.Add(ex);
                 }
             }
+        }
+
+        if (failures.Count > 0)
+        {
+            throw new AggregateException("事件发布存在处理失败。", failures);
         }
     }
 

@@ -2,6 +2,7 @@
 // @description 限流行为单元测试。
 
 using FluentAssertions;
+using Insight.Application.Core.Interfaces;
 using Insight.Shared.Cache.Interfaces;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -191,6 +192,82 @@ public class RateLimitBehaviorTests
                 It.Is<string>(k => k.Contains("system-recover") && k.Contains("ip:unknown")),
                 It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Test]
+    public async Task Should_UseDistributedLock_When_DistributedLockProvided()
+    {
+        var logger = new Mock<ILogger<RateLimitBehavior<IRateLimitedRequest, string>>>();
+        var cacheService = new Mock<ICacheService>();
+        cacheService
+            .Setup(x => x.GetAsync<RateLimitState>(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((RateLimitState?)null);
+        var clientIpAccessor = new Mock<IClientIpAccessor>();
+        clientIpAccessor.SetupGet(x => x.ClientIp).Returns("10.0.0.8");
+        var distributedLock = new Mock<IDistributedLock>();
+        distributedLock
+            .Setup(x => x.AcquireAsync(
+                It.IsAny<string>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TestDistributedLockHandle(true));
+        var request = new Mock<IRateLimitedRequest>();
+        request.SetupGet(x => x.RateLimitKey).Returns("system-recover");
+        request.SetupGet(x => x.MaxRequests).Returns(2);
+        request.SetupGet(x => x.WindowSeconds).Returns(60);
+        var behavior = new RateLimitBehavior<IRateLimitedRequest, string>(
+            logger.Object,
+            cacheService.Object,
+            clientIpAccessor.Object,
+            distributedLock.Object);
+
+        var result = await behavior.Handle(request.Object, () => Task.FromResult("ok"), CancellationToken.None);
+
+        result.Should().Be("ok");
+        distributedLock.Verify(
+            x => x.AcquireAsync(
+                It.Is<string>(k => k.Contains("rate-limit:lock:rate-limit:")),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task Should_ThrowException_When_DistributedLockNotAcquired()
+    {
+        var logger = new Mock<ILogger<RateLimitBehavior<IRateLimitedRequest, string>>>();
+        var cacheService = new Mock<ICacheService>();
+        var clientIpAccessor = new Mock<IClientIpAccessor>();
+        var distributedLock = new Mock<IDistributedLock>();
+        distributedLock
+            .Setup(x => x.AcquireAsync(
+                It.IsAny<string>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TestDistributedLockHandle(false));
+        var request = new Mock<IRateLimitedRequest>();
+        request.SetupGet(x => x.RateLimitKey).Returns("system-recover");
+        request.SetupGet(x => x.MaxRequests).Returns(2);
+        request.SetupGet(x => x.WindowSeconds).Returns(60);
+        var behavior = new RateLimitBehavior<IRateLimitedRequest, string>(
+            logger.Object,
+            cacheService.Object,
+            clientIpAccessor.Object,
+            distributedLock.Object);
+
+        var action = async () => await behavior.Handle(request.Object, () => Task.FromResult("ok"), CancellationToken.None);
+
+        var exception = await action.Should().ThrowAsync<Insight.Application.Core.Exceptions.ApplicationException>();
+        exception.Which.ErrorCode.Should().Be("TOO_MANY_REQUESTS");
+        cacheService.Verify(
+            x => x.GetAsync<RateLimitState>(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 }
 

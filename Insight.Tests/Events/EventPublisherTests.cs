@@ -119,8 +119,35 @@ namespace Insight.Tests.Events
             var action = async () => await publisher.PublishAsync(testEvent);
 
             // Assert
-            await action.Should().NotThrowAsync();
+            await action.Should().ThrowAsync<AggregateException>();
+            mockHandler1.Verify(h => h.HandleAsync(testEvent, It.IsAny<CancellationToken>()), Times.Once);
             mockHandler2.Verify(h => h.HandleAsync(testEvent, It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        /// <summary>
+        /// 测试取消时应立即传播取消异常。
+        /// </summary>
+        [Test]
+        public async Task Should_ThrowOperationCanceledException_When_CancellationRequested()
+        {
+            // Arrange
+            var testEvent = new TestEvent { Message = "Test Message" };
+            var cancellationTokenSource = new CancellationTokenSource();
+            cancellationTokenSource.Cancel();
+            var mockHandler = new Mock<IEventHandler<TestEvent>>();
+            mockHandler
+                .Setup(h => h.HandleAsync(testEvent, cancellationTokenSource.Token))
+                .ThrowsAsync(new OperationCanceledException(cancellationTokenSource.Token));
+
+            _serviceCollection.AddSingleton(mockHandler.Object);
+            _serviceProvider = _serviceCollection.BuildServiceProvider();
+            var publisher = new EventPublisher(_serviceProvider, _mockLogger.Object);
+
+            // Act
+            var action = async () => await publisher.PublishAsync(testEvent, cancellationTokenSource.Token);
+
+            // Assert
+            await action.Should().ThrowAsync<OperationCanceledException>();
         }
 
         /// <summary>

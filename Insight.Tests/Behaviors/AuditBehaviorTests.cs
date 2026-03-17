@@ -61,6 +61,23 @@ public class AuditBehaviorTests
     }
 
     [Test]
+    public async Task Should_RethrowOriginalException_When_FailureOutboxWriteThrows()
+    {
+        var logger = new Mock<ILogger<AuditBehavior<TestRequest, string>>>();
+        var outboxWriter = new Mock<IAuditOutboxWriter>();
+        outboxWriter
+            .Setup(x => x.WriteAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("outbox failed"));
+        var behavior = new AuditBehavior<TestRequest, string>(logger.Object, outboxWriter.Object);
+        RequestHandlerDelegate<string> next = () => throw new ArgumentException("handler failed");
+
+        var action = async () => await behavior.Handle(new TestRequest(), next, CancellationToken.None);
+
+        var exception = await action.Should().ThrowAsync<ArgumentException>();
+        exception.Which.Message.Should().Contain("handler failed");
+    }
+
+    [Test]
     public async Task Should_StillInvokeNext_When_OutboxWriterIsNull()
     {
         var logger = new Mock<ILogger<AuditBehavior<TestRequest, string>>>();

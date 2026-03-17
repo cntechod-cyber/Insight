@@ -60,7 +60,18 @@ public class AuditBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TR
         }
         catch (Exception ex)
         {
-            await WriteFailureOutboxAsync(request, ex.Message, cancellationToken);
+            try
+            {
+                await WriteFailureOutboxAsync(request, ex.Message, cancellationToken);
+            }
+            catch (Exception outboxException)
+            {
+                _logger.LogError(
+                    outboxException,
+                    "AuditBehavior failed to write failure outbox for {RequestType}.",
+                    typeof(TRequest).Name);
+            }
+
             throw;
         }
     }
