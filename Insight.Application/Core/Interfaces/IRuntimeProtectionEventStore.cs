@@ -1,6 +1,4 @@
-using Insight.Application.Core.Models;
-
-namespace Insight.Application.Core.Interfaces;
+﻿namespace Insight.Application.Core.Interfaces;
 
 /// <summary>
 /// 运行时保护事件存储接口。

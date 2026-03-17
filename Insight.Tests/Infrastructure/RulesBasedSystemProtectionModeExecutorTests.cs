@@ -1,7 +1,5 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Core.Enums;
-using Insight.Application.Core.Models;
-using Insight.Infrastructure.Core.Resilience.Services;
 using Insight.Models.Enums;
 using Microsoft.Extensions.Logging;
 using Moq;

@@ -93,6 +93,30 @@ public class ProgramConfigurationTests
         options.Enabled.Should().BeFalse();
     }
 
+    [Test]
+    public void Should_FailStartup_When_ReadinessValidationFails()
+    {
+        using var factory = new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(builder =>
+            {
+                builder.ConfigureAppConfiguration((_, config) =>
+                {
+                    config.AddInMemoryCollection(new Dictionary<string, string?>
+                    {
+                        ["Authentication:ApiKey"] = string.Empty,
+                        ["Startup:ApplyMigrationsOnStartup"] = "false",
+                        ["Startup:FailOnPendingMigrations"] = "false",
+                        ["Startup:SkipDataSeedOnStartup"] = "true"
+                    });
+                });
+            });
+
+        Action action = () => _ = factory.CreateClient();
+
+        action.Should().Throw<InvalidOperationException>()
+            .WithMessage("*startup readiness validation failed*authentication api key is missing*");
+    }
+
 
 
     [Test]

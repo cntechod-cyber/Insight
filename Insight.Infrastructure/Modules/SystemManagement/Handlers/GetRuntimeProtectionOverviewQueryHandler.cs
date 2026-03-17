@@ -1,7 +1,4 @@
-using Insight.Application.Core.Models;
-using Insight.Application.Modules.SystemManagement.Interfaces;
-using Insight.Application.Modules.SystemManagement.Models;
-using Insight.Application.Modules.SystemManagement.Queries;
+﻿using Insight.Application.Core.Models;
 using Insight.Shared.Pagination.Interfaces;
 using Insight.Shared.Pagination.Models;
 using Insight.Shared.Results.Interfaces;

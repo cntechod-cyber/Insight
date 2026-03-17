@@ -51,6 +51,13 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AddHealthChecks()
     .AddCheck<StartupReadinessHealthCheck>("startup_readiness", tags: new[] { "ready" })
     .AddCheck<RabbitMqPublisherHealthCheck>("rabbitmq_publisher", tags: new[] { "ready" });
+
+Dictionary<HealthStatus, int> readinessStatusCodes = new()
+{
+    [HealthStatus.Healthy] = StatusCodes.Status200OK,
+    [HealthStatus.Degraded] = StatusCodes.Status503ServiceUnavailable,
+    [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable
+};
 ApiVersioningOptions apiVersioningOptions = new();
 builder.Configuration.GetSection(ApiVersioningOptions.SectionName).Bind(apiVersioningOptions);
 builder.Services.AddSingleton(apiVersioningOptions);
@@ -237,7 +244,8 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
     }
     else
     {
-        logger.LogWarning("配置合规检查失败：{Description}", readinessResult.Description);
+        logger.LogError("配置合规检查失败：{Description}", readinessResult.Description);
+        throw new InvalidOperationException($"startup readiness validation failed: {readinessResult.Description}");
     }
     var startupSecurityConfigurationValidator = scope.ServiceProvider.GetRequiredService<StartupSecurityConfigurationValidator>();
     var rolePermissionSeedInitializer = scope.ServiceProvider.GetRequiredService<RolePermissionSeedInitializer>();
@@ -342,11 +350,13 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions
 });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
-    Predicate = registration => registration.Tags.Contains("ready")
+    Predicate = registration => registration.Tags.Contains("ready"),
+    ResultStatusCodes = readinessStatusCodes
 });
 app.MapHealthChecks("/health", new HealthCheckOptions
 {
-    Predicate = registration => registration.Tags.Contains("ready")
+    Predicate = registration => registration.Tags.Contains("ready"),
+    ResultStatusCodes = readinessStatusCodes
 });
 // 添加控制器路由中间件 
 app.MapControllerRoute(

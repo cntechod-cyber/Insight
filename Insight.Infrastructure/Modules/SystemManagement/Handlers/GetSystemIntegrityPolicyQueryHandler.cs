@@ -1,7 +1,4 @@
-using Insight.Application.Modules.SystemManagement.Interfaces;
-using Insight.Application.Modules.SystemManagement.Models;
-using Insight.Application.Modules.SystemManagement.Queries;
-using Insight.Shared.Results.Interfaces;
+﻿using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Results.Models;
 
 namespace Insight.Infrastructure.Modules.SystemManagement.Handlers;

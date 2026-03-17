@@ -1,6 +1,4 @@
-using Insight.Application.Modules.SystemManagement.Models;
-
-namespace Insight.Application.Modules.SystemManagement.Interfaces;
+﻿namespace Insight.Application.Modules.SystemManagement.Interfaces;
 
 /// <summary>
 /// 系统完整性策略存储接口。

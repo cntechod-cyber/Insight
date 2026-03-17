@@ -1,6 +1,6 @@
-﻿using Insight.Application.Core.Interfaces;
+﻿using Insight.Application.Core.Enums;
+using Insight.Application.Core.Interfaces;
 using Insight.Application.Core.Models;
-using Insight.Application.Core.Enums;
 using Insight.Infrastructure.Core.Data;
 using Insight.Infrastructure.Modules.AuditOutbox.Options;
 using Insight.Models.Enums;

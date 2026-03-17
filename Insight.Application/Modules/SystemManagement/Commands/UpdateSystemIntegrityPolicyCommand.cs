@@ -1,6 +1,5 @@
-using Insight.Application.Core.Enums;
+﻿using Insight.Application.Core.Enums;
 using Insight.Application.Core.Interfaces;
-using Insight.Application.Modules.SystemManagement.Models;
 
 namespace Insight.Application.Modules.SystemManagement.Commands;
 

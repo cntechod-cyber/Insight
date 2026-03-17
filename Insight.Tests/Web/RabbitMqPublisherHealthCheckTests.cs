@@ -70,7 +70,7 @@ public class RabbitMqPublisherHealthCheckTests
     }
 
     [Test]
-    public async Task Should_ReturnDegraded_When_RabbitMqConnectivityProbeFailed()
+    public async Task Should_ReturnUnhealthy_When_RabbitMqConnectivityProbeFailed()
     {
         AuditMessageQueueOptions options = new()
         {
@@ -91,7 +91,7 @@ public class RabbitMqPublisherHealthCheckTests
 
         HealthCheckResult result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
 
-        result.Status.Should().Be(HealthStatus.Degraded);
+        result.Status.Should().Be(HealthStatus.Unhealthy);
         result.Description.Should().Be("rabbitmq connectivity probe failed");
     }
 }

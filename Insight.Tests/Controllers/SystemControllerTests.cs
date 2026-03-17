@@ -1,9 +1,5 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Core.Enums;
-using Insight.Application.Modules.SystemManagement.Commands;
-using Insight.Application.Modules.SystemManagement.Interfaces;
-using Insight.Application.Modules.SystemManagement.Models;
-using Insight.Application.Modules.SystemManagement.Queries;
 using Insight.Models.Enums;
 using Insight.Shared.Pagination.Interfaces;
 using Insight.Shared.Pagination.Models;

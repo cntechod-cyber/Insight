@@ -1,5 +1,4 @@
-using Insight.Application.Core.Enums;
-using Insight.Application.Core.Interfaces;
+﻿using Insight.Application.Core.Enums;
 using Insight.Application.Core.Models;
 using Insight.Shared.Cache.Interfaces;
 using Insight.Shared.Time.Implementations;

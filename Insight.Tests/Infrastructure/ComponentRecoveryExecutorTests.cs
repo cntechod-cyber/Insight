@@ -1,7 +1,5 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Core.Enums;
-using Insight.Application.Core.Models;
-using Insight.Infrastructure.Core.Resilience.Services;
 using NUnit.Framework;
 
 namespace Insight.Tests.Infrastructure;

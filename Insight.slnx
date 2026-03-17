@@ -6,5 +6,4 @@
   <Project Path="Insight.SharedPackages/Insight.SharedPackages.csproj" />
   <Project Path="Insight.Tests/Insight.Tests.csproj" />
   <Project Path="Insight.Web/Insight.Web.csproj" />
-  <Project Path="Insight/Insight.csproj" />
 </Solution>

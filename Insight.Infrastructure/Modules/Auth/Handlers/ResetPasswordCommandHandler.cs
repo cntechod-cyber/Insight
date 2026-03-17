@@ -1,6 +1,5 @@
 ﻿using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Options;
-using Insight.Application.Modules.PermissionManagement.Interfaces;
 using Insight.Infrastructure.Core.Data;
 using Insight.Models.Entities;
 using Insight.Shared.Cryptography;

@@ -1,5 +1,4 @@
-using Insight.Application.Core.Enums;
-using Insight.Application.Core.Interfaces;
+﻿using Insight.Application.Core.Enums;
 using Insight.Application.Core.Models;
 
 namespace Insight.Infrastructure.Core.Resilience.Services;

@@ -1,5 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-using Insight.Application.Core.Models;
+﻿using Insight.Application.Core.Models;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Models;
 using Insight.Application.Modules.Auth.Options;

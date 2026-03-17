@@ -1,5 +1,4 @@
-using Insight.Application.Modules.PermissionManagement.Interfaces;
-using Insight.Infrastructure.Core.Data;
+﻿using Insight.Infrastructure.Core.Data;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Insight.Shared.Cryptography;

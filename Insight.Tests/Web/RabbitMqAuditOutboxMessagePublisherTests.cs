@@ -1,6 +1,5 @@
 ﻿using FluentAssertions;
 using Insight.Application.Modules.FeatureFlags.Models.Outbox;
-using Insight.Infrastructure.Core.Resilience.Services;
 using Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
 using Insight.Infrastructure.Modules.AuditOutbox.Models;
 using Insight.Infrastructure.Modules.AuditOutbox.Options;

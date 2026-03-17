@@ -1,8 +1,5 @@
-using Insight.Application.Core.Enums;
-using Insight.Application.Core.Exceptions;
+﻿using Insight.Application.Core.Enums;
 using Insight.Application.Core.Interfaces;
-using Insight.Application.Core.Messaging.Commands;
-using Insight.Application.Core.Messaging.Queries;
 using Microsoft.Extensions.Logging;
 
 namespace Insight.Application.Core.Behaviors;

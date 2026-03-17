@@ -1,6 +1,4 @@
-using Insight.Application.Core.Enums;
-using Insight.Application.Core.Interfaces;
-using Insight.Application.Core.Messaging.Commands;
+﻿using Insight.Application.Core.Enums;
 
 namespace Insight.Tests.Behaviors;
 

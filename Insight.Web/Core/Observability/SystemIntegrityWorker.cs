@@ -1,15 +1,13 @@
+﻿using Insight.Application.Core.Enums;
 using Insight.Application.Core.Interfaces;
 using Insight.Application.Core.Models;
-using Insight.Application.Core.Enums;
-using Insight.Infrastructure.Core.Data;
 using Insight.Application.Modules.SystemManagement.Interfaces;
-using Insight.Application.Modules.SystemManagement.Models;
+using Insight.Infrastructure.Core.Data;
 using Insight.Models.Enums;
 using Insight.Shared.Cryptography;
 using Insight.Shared.Time.Implementations;
 using Insight.Shared.Time.Interfaces;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 
 namespace Insight.Web.Core.Observability;

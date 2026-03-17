@@ -1,7 +1,4 @@
-using Insight.Application.Modules.SystemManagement.Interfaces;
-using Insight.Application.Modules.SystemManagement.Models;
-
-namespace Insight.Infrastructure.Core.Resilience.Services;
+﻿namespace Insight.Infrastructure.Core.Resilience.Services;
 
 /// <summary>
 /// 基于内存的系统安全检测事件存储。

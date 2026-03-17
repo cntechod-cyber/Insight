@@ -1,13 +1,8 @@
-using FluentAssertions;
-using Insight.Application.Core.Interfaces;
-using Insight.Application.Core.Models;
+﻿using FluentAssertions;
 using Insight.Infrastructure.Core.Data;
-using Insight.Infrastructure.Core.Resilience.Services;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
 using Insight.Shared.Cryptography;
-using Insight.Application.Modules.SystemManagement.Interfaces;
-using Insight.Application.Modules.SystemManagement.Models;
 using Insight.Web.Core.Observability;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;

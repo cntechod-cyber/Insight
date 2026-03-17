@@ -1,7 +1,7 @@
+﻿using Insight.Shared.Time.Implementations;
+using Insight.Shared.Time.Interfaces;
 using Insight.Web.Core.Observability.Interfaces;
 using Insight.Web.Core.Observability.Models;
-using Insight.Shared.Time.Implementations;
-using Insight.Shared.Time.Interfaces;
 using Microsoft.Extensions.Options;
 
 namespace Insight.Web.Core.Observability.Services;

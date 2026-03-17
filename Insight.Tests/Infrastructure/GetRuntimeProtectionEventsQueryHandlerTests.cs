@@ -1,9 +1,5 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Core.Enums;
-using Insight.Application.Core.Models;
-using Insight.Application.Modules.SystemManagement.Queries;
-using Insight.Infrastructure.Core.Resilience.Services;
-using Insight.Infrastructure.Modules.SystemManagement.Handlers;
 using Insight.Shared.Pagination.Models;
 using NUnit.Framework;
 

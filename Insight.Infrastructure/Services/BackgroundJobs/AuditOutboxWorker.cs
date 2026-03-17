@@ -1,5 +1,4 @@
-using Insight.Application.Core.Enums;
-using Insight.Application.Core.Interfaces;
+﻿using Insight.Application.Core.Enums;
 using Insight.Application.Core.Models;
 using Insight.Infrastructure.Modules.AuditOutbox.Options;
 using Insight.Shared.Time.Implementations;

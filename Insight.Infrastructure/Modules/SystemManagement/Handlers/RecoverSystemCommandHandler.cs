@@ -1,5 +1,4 @@
-﻿using Insight.Application.Core.Interfaces;
-using Insight.Application.Core.Models;
+﻿using Insight.Application.Core.Models;
 using Insight.Application.Core.Validation;
 using Insight.Infrastructure.Core.Data;
 using Insight.Models.Entities;

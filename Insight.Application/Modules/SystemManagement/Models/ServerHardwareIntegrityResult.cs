@@ -1,6 +1,4 @@
-using Insight.Application.Modules.SystemManagement.Enums;
-
-namespace Insight.Application.Modules.SystemManagement.Models;
+﻿namespace Insight.Application.Modules.SystemManagement.Models;
 
 /// <summary>
 /// 服务器硬件完整性验证结果，包含状态、风险等级和破坏的具体信息。

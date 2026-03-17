@@ -1,7 +1,6 @@
 ﻿using FluentAssertions;
 using Insight.Application.Modules.FeatureFlags.Models.Outbox;
 using Insight.Infrastructure.Core.Data;
-using Insight.Infrastructure.Core.Resilience.Services;
 using Insight.Infrastructure.Modules.AuditOutbox.Options;
 using Insight.Infrastructure.Modules.SystemManagement.Services.BackgroundJobs;
 using Insight.Models.Entities;

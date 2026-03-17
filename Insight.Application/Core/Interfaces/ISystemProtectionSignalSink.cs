@@ -1,6 +1,4 @@
-using Insight.Application.Core.Models;
-
-namespace Insight.Application.Core.Interfaces;
+﻿namespace Insight.Application.Core.Interfaces;
 
 /// <summary>
 /// 系统保护信号接收接口。

@@ -1,7 +1,6 @@
 ﻿using Insight.Infrastructure.Core.Data;
 using Insight.Infrastructure.Core.Repositories;
 using Insight.Infrastructure.Core.Resilience.Options;
-using Insight.Infrastructure.Core.Resilience.Services;
 using Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
 using Insight.Infrastructure.Modules.AuditOutbox.Options;
 using Insight.Shared.Cache.Implementations;

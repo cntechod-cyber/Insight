@@ -1,6 +1,4 @@
-using FluentAssertions;
-using Insight.Application.Core.Interfaces;
-using Insight.Application.Core.Models;
+﻿using FluentAssertions;
 using Insight.Application.Modules.Auth.Commands;
 using Insight.Application.Modules.Auth.Options;
 using Insight.Infrastructure.Core.Data;

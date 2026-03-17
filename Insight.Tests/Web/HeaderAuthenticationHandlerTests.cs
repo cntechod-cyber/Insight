@@ -1,5 +1,4 @@
-using FluentAssertions;
-using Insight.Application.Modules.PermissionManagement.Interfaces;
+﻿using FluentAssertions;
 using Insight.Infrastructure.Core.Data;
 using Insight.Models.Entities;
 using Insight.Models.Enums;

@@ -1,8 +1,6 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Core.Enums;
-using Insight.Application.Core.Interfaces;
 using Insight.Application.Core.Services;
-using Insight.Infrastructure.Core.Resilience.Services;
 using Insight.Shared.Results.Interfaces;
 using Insight.Shared.Time.Implementations;
 using Insight.Tests.Modules.Orders.Queries;

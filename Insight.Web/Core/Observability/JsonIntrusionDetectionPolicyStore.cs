@@ -1,7 +1,6 @@
-using System.Text.Json;
-using Insight.Application.Modules.SystemManagement.Interfaces;
-using Insight.Application.Modules.SystemManagement.Models;
+﻿using Insight.Application.Modules.SystemManagement.Interfaces;
 using Microsoft.Extensions.Options;
+using System.Text.Json;
 
 namespace Insight.Web.Core.Observability;
 

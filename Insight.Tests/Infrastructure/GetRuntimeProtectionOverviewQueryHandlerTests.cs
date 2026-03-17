@@ -1,10 +1,5 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Application.Core.Enums;
-using Insight.Application.Core.Models;
-using Insight.Application.Modules.SystemManagement.Queries;
-using Insight.Infrastructure.Core.Resilience.Services;
-using Insight.Infrastructure.Modules.SystemManagement.Handlers;
-using Insight.Infrastructure.Modules.SystemManagement.Services;
 using Insight.Models.Enums;
 using Insight.Shared.Pagination.Models;
 using Insight.Shared.Time.Implementations;

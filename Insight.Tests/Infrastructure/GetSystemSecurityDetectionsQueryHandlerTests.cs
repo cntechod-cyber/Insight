@@ -1,9 +1,4 @@
-using FluentAssertions;
-using Insight.Application.Modules.SystemManagement.Models;
-using Insight.Application.Modules.SystemManagement.Queries;
-using Insight.Infrastructure.Core.Resilience.Services;
-using Insight.Infrastructure.Modules.SystemManagement.Handlers;
-using Insight.Shared.Pagination.Interfaces;
+﻿using FluentAssertions;
 using NUnit.Framework;
 
 namespace Insight.Tests.Infrastructure;

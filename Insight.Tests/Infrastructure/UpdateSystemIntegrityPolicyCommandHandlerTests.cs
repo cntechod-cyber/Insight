@@ -1,14 +1,9 @@
-using System.Text.Json;
-using FluentAssertions;
-using Insight.Application.Modules.AuditOutbox.Interfaces;
-using Insight.Application.Modules.SystemManagement.Commands;
-using Insight.Application.Modules.SystemManagement.Interfaces;
-using Insight.Application.Modules.SystemManagement.Models;
-using Insight.Infrastructure.Modules.SystemManagement.Handlers;
+﻿using FluentAssertions;
 using Insight.Shared.Time.Implementations;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Moq;
 using NUnit.Framework;
+using System.Text.Json;
 
 namespace Insight.Tests.Infrastructure;
 

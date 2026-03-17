@@ -1,9 +1,4 @@
-using Insight.Application.Core.Interfaces;
-using Insight.Application.Core.Models;
-using Insight.Application.Modules.SystemManagement.Interfaces;
-using Insight.Application.Modules.SystemManagement.Models;
-using Insight.Infrastructure.Core.Resilience.Services;
-using Insight.Models.Enums;
+﻿using Insight.Models.Enums;
 using Insight.Web.Core.Observability;
 using Insight.Web.Core.Observability.Interfaces;
 using Insight.Web.Core.Observability.Models;

@@ -1,7 +1,4 @@
-using Insight.Application.Modules.SystemManagement.Commands;
-using Insight.Application.Core.Models;
-using Insight.Application.Modules.SystemManagement.Models;
-using Insight.Application.Modules.SystemManagement.Queries;
+﻿using Insight.Application.Core.Models;
 using Insight.Models.Enums;
 using Insight.Shared.Pagination.Interfaces;
 using Insight.Web.Core.Extensions;

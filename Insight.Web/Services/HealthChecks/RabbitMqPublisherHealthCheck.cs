@@ -65,7 +65,7 @@ public sealed class RabbitMqPublisherHealthCheck : IHealthCheck
         }
         catch (Exception ex)
         {
-            return HealthCheckResult.Degraded("rabbitmq connectivity probe failed", ex);
+            return HealthCheckResult.Unhealthy("rabbitmq connectivity probe failed", ex);
         }
     }
 }

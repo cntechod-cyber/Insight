@@ -1,6 +1,5 @@
-using Insight.Application.Core.Enums;
+﻿using Insight.Application.Core.Enums;
 using Insight.Application.Core.Interfaces;
-using Insight.Shared.Pagination.Interfaces;
 
 namespace Insight.Application.Modules.SystemManagement.Queries;
 

@@ -1,5 +1,4 @@
-using Insight.Application.Core.Enums;
-using Insight.Application.Modules.SystemManagement.Models;
+﻿using Insight.Application.Core.Enums;
 
 namespace Insight.Application.Core.Models;
 

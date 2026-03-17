@@ -1,5 +1,4 @@
-using Insight.Application.Core.Models;
-using Insight.Shared.Pagination.Interfaces;
+﻿using Insight.Shared.Pagination.Interfaces;
 
 namespace Insight.Application.Modules.SystemManagement.Models;
 

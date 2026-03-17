@@ -1,12 +1,6 @@
 ﻿using FluentAssertions;
-using Insight.Application.Core.Behaviors;
 using Insight.Application.Core.Enums;
-using Insight.Application.Core.Interfaces;
-using Insight.Application.Core.Models;
 using Insight.Application.Modules.Auth.Commands;
-using Insight.Application.Modules.SystemManagement.Commands;
-using Insight.Application.Modules.SystemManagement.Interfaces;
-using Insight.Application.Modules.SystemManagement.Models;
 using Insight.Models.Enums;
 using Microsoft.Extensions.Logging;
 using Moq;

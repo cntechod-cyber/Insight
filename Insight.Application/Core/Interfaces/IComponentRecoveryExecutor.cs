@@ -1,6 +1,4 @@
-using Insight.Application.Core.Models;
-
-namespace Insight.Application.Core.Interfaces;
+﻿namespace Insight.Application.Core.Interfaces;
 
 /// <summary>
 /// 组件恢复执行器接口。

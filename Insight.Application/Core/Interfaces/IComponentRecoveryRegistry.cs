@@ -1,6 +1,4 @@
-using Insight.Application.Core.Models;
-
-namespace Insight.Application.Core.Interfaces;
+﻿namespace Insight.Application.Core.Interfaces;
 
 /// <summary>
 /// 组件恢复注册表接口。
