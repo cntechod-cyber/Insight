@@ -119,6 +119,20 @@ public sealed class DepartmentController : ControllerBase
         object result = await _commandBus.SendAsync<DisableDepartmentCommand, bool>(command, cancellationToken);
         return this.ToCommandActionResult<bool>(result, "disable department failed");
     }
+
+    [HttpDelete("{id:int}")]
+    /// <summary>
+    /// 删除部门。
+    /// </summary>
+    /// <param name="id">部门标识。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>删除结果。</returns>
+    public async Task<IActionResult> DeleteDepartmentAsync([FromRoute] int id, CancellationToken cancellationToken)
+    {
+        DeleteDepartmentCommand command = new() { Id = id };
+        object result = await _commandBus.SendAsync<DeleteDepartmentCommand, bool>(command, cancellationToken);
+        return this.ToCommandActionResult<bool>(result, "delete department failed");
+    }
 }
 
 

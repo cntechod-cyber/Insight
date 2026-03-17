@@ -29,6 +29,26 @@ public class InMemoryFeatureFlagService : IFeatureFlagService
     }
 
     /// <summary>
+    /// 获取全部功能开关状态快照。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>功能开关名称与启用状态的映射。</returns>
+    public Task<IReadOnlyDictionary<string, bool>> GetStatesAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        Dictionary<string, bool> snapshot;
+        lock (_settings.Defaults)
+        {
+            snapshot = _settings.Defaults
+                .OrderBy(item => item.Key, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(item => item.Key, item => item.Value, StringComparer.OrdinalIgnoreCase);
+        }
+
+        return Task.FromResult<IReadOnlyDictionary<string, bool>>(snapshot);
+    }
+
+    /// <summary>
     /// 获取功能开关状态。
     /// </summary>
     /// <param name="flagName">功能开关名称。</param>

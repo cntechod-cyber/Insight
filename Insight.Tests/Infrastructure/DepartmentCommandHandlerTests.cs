@@ -383,6 +383,101 @@ public class DepartmentCommandHandlerTests
         includeInactive.Value.Should().HaveCount(2);
     }
 
+    [Test]
+    public async Task Should_DeleteDepartment_When_NoChildrenOrUsers()
+    {
+        var contextInfo = await CreateDbContextAsync();
+        using var connection = contextInfo.Connection;
+        await using var context = contextInfo.Context;
+        var entity = new Department
+        {
+            DepartmentCode = "D-212",
+            Name = "待删除部门",
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        };
+        context.Departments.Add(entity);
+        await context.SaveChangesAsync();
+        var handler = new DeleteDepartmentCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
+
+        IResult<bool> result = await handler.HandleAsync(new DeleteDepartmentCommand { Id = entity.Id });
+
+        result.IsSuccess.Should().BeTrue();
+        Department deleted = context.Departments.Single(item => item.Id == entity.Id);
+        deleted.IsDeleted.Should().BeTrue();
+        deleted.IsActive.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Should_ReturnFailure_When_DeleteDepartmentHasChildren()
+    {
+        var contextInfo = await CreateDbContextAsync();
+        using var connection = contextInfo.Connection;
+        await using var context = contextInfo.Context;
+        var parent = new Department
+        {
+            DepartmentCode = "D-213",
+            Name = "父部门",
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        };
+        context.Departments.Add(parent);
+        await context.SaveChangesAsync();
+        context.Departments.Add(new Department
+        {
+            DepartmentCode = "D-214",
+            Name = "子部门",
+            ParentId = parent.Id,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        });
+        await context.SaveChangesAsync();
+        var handler = new DeleteDepartmentCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
+
+        IResult<bool> result = await handler.HandleAsync(new DeleteDepartmentCommand { Id = parent.Id });
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("DEPARTMENT_HAS_CHILDREN");
+    }
+
+    [Test]
+    public async Task Should_ReturnFailure_When_DeleteDepartmentHasUsers()
+    {
+        var contextInfo = await CreateDbContextAsync();
+        using var connection = contextInfo.Connection;
+        await using var context = contextInfo.Context;
+        var department = new Department
+        {
+            DepartmentCode = "D-215",
+            Name = "用户部门",
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        };
+        context.Departments.Add(department);
+        await context.SaveChangesAsync();
+        context.UserAccounts.Add(new UserAccount
+        {
+            UserId = "user-dept-1",
+            DisplayName = "部门用户",
+            Email = "dept-user@test.local",
+            DepartmentId = department.Id,
+            Roles = "user",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "seed"
+        });
+        await context.SaveChangesAsync();
+        var handler = new DeleteDepartmentCommandHandler(context, new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context));
+
+        IResult<bool> result = await handler.HandleAsync(new DeleteDepartmentCommand { Id = department.Id });
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("DEPARTMENT_HAS_USERS");
+    }
+
     private static async Task<IResult<DepartmentSummary>> ExecuteWithTransactionAsync(
         AppDbContext context,
         CreateDepartmentCommandHandler handler,

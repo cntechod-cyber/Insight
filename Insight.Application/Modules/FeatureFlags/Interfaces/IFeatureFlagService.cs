@@ -6,6 +6,13 @@
 public interface IFeatureFlagService
 {
     /// <summary>
+    /// 获取全部功能开关状态快照。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>功能开关名称与启用状态的映射。</returns>
+    Task<IReadOnlyDictionary<string, bool>> GetStatesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// 获取功能开关状态。
     /// </summary>
     /// <param name="flagName">功能开关名称。</param>

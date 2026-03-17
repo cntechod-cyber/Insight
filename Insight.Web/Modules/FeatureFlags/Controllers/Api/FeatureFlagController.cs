@@ -1,5 +1,6 @@
 using Insight.Application.Modules.FeatureFlags.Commands;
 using Insight.Application.Modules.FeatureFlags.Models;
+using Insight.Application.Modules.FeatureFlags.Queries;
 using Insight.Web.Core.Extensions;
 using Insight.Web.Modules.FeatureFlags.Requests;
 using Microsoft.AspNetCore.Mvc;
@@ -7,13 +8,13 @@ using Microsoft.AspNetCore.Mvc;
 namespace Insight.Web.Modules.FeatureFlags.Controllers.Api;
 
 /// <summary>
-/// 功能开关 API 控制器。
+/// 功能开关管理 API 控制器。
 /// </summary>
 [ApiController]
 [ApiExplorerSettings(GroupName = "v1")]
 [Route("api/v1/feature-flags")]
 [Route("api/feature-flags")]
-public class FeatureFlagController : ControllerBase
+public sealed class FeatureFlagController : ControllerBase
 {
     /// <summary>
     /// 命令总线。
@@ -37,6 +38,20 @@ public class FeatureFlagController : ControllerBase
     }
 
     /// <summary>
+    /// 查询全部功能开关列表。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>功能开关列表。</returns>
+    [HttpGet]
+    public async Task<IActionResult> GetListAsync(CancellationToken cancellationToken)
+    {
+        IReadOnlyList<FeatureFlagValue>? values = await _queryBus.SendAsync<GetFeatureFlagsQuery, IReadOnlyList<FeatureFlagValue>>(
+            new GetFeatureFlagsQuery(),
+            cancellationToken);
+        return this.OkApiResponse(values);
+    }
+
+    /// <summary>
     /// 查询指定功能开关。
     /// </summary>
     /// <param name="flagName">功能开关名称。</param>
@@ -46,7 +61,6 @@ public class FeatureFlagController : ControllerBase
     public async Task<IActionResult> GetAsync([FromRoute] string flagName, CancellationToken cancellationToken)
     {
         GetFeatureFlagQuery query = flagName.ToGetFeatureFlagQuery();
-
         FeatureFlagValue? value = await _queryBus.SendAsync<GetFeatureFlagQuery, FeatureFlagValue>(query, cancellationToken);
         if (value == null)
         {

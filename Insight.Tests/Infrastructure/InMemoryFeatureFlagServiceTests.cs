@@ -57,6 +57,27 @@ public class InMemoryFeatureFlagServiceTests
         disabled.Should().BeFalse();
         missing.Should().BeFalse();
     }
+
+    [Test]
+    public async Task Should_ReturnOrderedSnapshot_When_QueryingAllStates()
+    {
+        var settings = new FeatureFlagSettings
+        {
+            Defaults = new Dictionary<string, bool>
+            {
+                ["FeatureB"] = false,
+                ["FeatureA"] = true
+            }
+        };
+        var logger = new Mock<ILogger<InMemoryFeatureFlagService>>();
+        var service = new InMemoryFeatureFlagService(settings, logger.Object);
+
+        IReadOnlyDictionary<string, bool> snapshot = await service.GetStatesAsync(CancellationToken.None);
+
+        snapshot.Keys.Should().ContainInOrder("FeatureA", "FeatureB");
+        snapshot["FeatureA"].Should().BeTrue();
+        snapshot["FeatureB"].Should().BeFalse();
+    }
 }
 
 

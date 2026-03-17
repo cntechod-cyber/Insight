@@ -148,6 +148,8 @@ namespace Insight.Infrastructure.Core.Data
                 builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
                 builder.HasIndex(entity => entity.OutboxId).IsUnique();
                 builder.HasIndex(entity => entity.ChainHash).IsUnique();
+                builder.HasIndex(entity => entity.LoggedAtUtc);
+                builder.HasIndex(entity => new { entity.EventType, entity.LoggedAtUtc });
             });
 
             modelBuilder.Entity<AdminKey>(builder =>

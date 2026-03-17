@@ -60,8 +60,13 @@ public sealed class GetOperationAuditLogsQueryHandler : IQueryHandler<GetOperati
     public async Task<IResult<IPaginatedResult<AuditLogSummary>>> HandleAsync(GetOperationAuditLogsQuery query, CancellationToken cancellationToken = default)
     {
         IQueryable<SecurityAuditLog> source = _dbContext.SecurityAuditLogs.AsNoTracking()
-            .Where(log => log.EventType.Contains("Command"))
-            .Where(log => !ExcludedEventPrefixes.Any(prefix => log.EventType.StartsWith(prefix)));
+            .Where(log => EF.Functions.Like(log.EventType, "%Command%"));
+
+        foreach (string prefix in ExcludedEventPrefixes)
+        {
+            string excludedPattern = $"{prefix}%";
+            source = source.Where(log => !EF.Functions.Like(log.EventType, excludedPattern));
+        }
 
         if (query.FromUtc.HasValue)
         {
@@ -82,7 +87,7 @@ public sealed class GetOperationAuditLogsQueryHandler : IQueryHandler<GetOperati
         if (!string.IsNullOrWhiteSpace(query.EventType))
         {
             string eventType = query.EventType.Trim();
-            source = source.Where(log => log.EventType.StartsWith(eventType));
+            source = source.Where(log => EF.Functions.Like(log.EventType, $"{eventType}%"));
         }
 
         if (!string.IsNullOrWhiteSpace(query.UserId))

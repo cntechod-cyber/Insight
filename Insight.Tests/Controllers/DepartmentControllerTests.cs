@@ -118,6 +118,24 @@ public class DepartmentControllerTests
         captured!.Id.Should().Be(4);
     }
 
+    [Test]
+    public async Task Should_DeleteDepartment_When_CommandSucceeded()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        DeleteDepartmentCommand? captured = null;
+        commandBus.Setup(x => x.SendAsync<DeleteDepartmentCommand, bool>(It.IsAny<DeleteDepartmentCommand>(), It.IsAny<CancellationToken>()))
+            .Callback<DeleteDepartmentCommand, CancellationToken>((command, _) => captured = command)
+            .ReturnsAsync(Result<bool>.Success(true));
+        var controller = CreateController(commandBus, queryBus);
+
+        var result = await controller.DeleteDepartmentAsync(5, CancellationToken.None);
+
+        result.Should().BeOfType<OkObjectResult>();
+        captured.Should().NotBeNull();
+        captured!.Id.Should().Be(5);
+    }
+
     private static DepartmentController CreateController(Mock<ICommandBus> commandBus, Mock<IQueryBus> queryBus)
     {
         return new DepartmentController(commandBus.Object, queryBus.Object)

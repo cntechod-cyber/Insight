@@ -14,6 +14,35 @@ namespace Insight.Tests.Controllers;
 public class FeatureFlagControllerTests
 {
     [Test]
+    public async Task Should_ReturnOk_When_QueryingFlagList()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        queryBus.Setup(x => x.SendAsync<GetFeatureFlagsQuery, IReadOnlyList<FeatureFlagValue>>(
+                It.IsAny<GetFeatureFlagsQuery>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new FeatureFlagValue("flag-a", true, DateTime.UtcNow),
+                new FeatureFlagValue("flag-b", false, DateTime.UtcNow)
+            ]);
+        var controller = new FeatureFlagController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-flag-list" }
+            }
+        };
+
+        var result = await controller.GetListAsync(CancellationToken.None);
+
+        var ok = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = ok.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-flag-list");
+    }
+
+    [Test]
     public async Task Should_ReturnNotFound_When_FlagMissing()
     {
         var commandBus = new Mock<ICommandBus>();
