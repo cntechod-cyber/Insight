@@ -1,4 +1,4 @@
-using Insight.Shared.Events.Interfaces;
+﻿using Insight.Shared.Events.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 

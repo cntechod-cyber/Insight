@@ -1,4 +1,4 @@
-namespace Insight.Tests.Events;
+﻿namespace Insight.Tests.Events;
 
 /// <summary>
 /// 测试事件模型。

@@ -1,4 +1,4 @@
-// @file test-register-command.cs
+﻿// @file test-register-command.cs
 // @description 应用服务注册测试命令。
 
 namespace Insight.Tests.Extensions;

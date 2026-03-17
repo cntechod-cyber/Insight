@@ -1,4 +1,4 @@
-using Insight.Models.Enums;
+﻿using Insight.Models.Enums;
 
 namespace Insight.Models.Entities;
 

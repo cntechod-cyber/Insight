@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Shared.Pagination.Models;
 using NUnit.Framework;
 

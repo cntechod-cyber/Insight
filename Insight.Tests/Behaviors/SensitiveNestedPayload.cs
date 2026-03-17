@@ -1,4 +1,4 @@
-namespace Insight.Tests.Behaviors;
+﻿namespace Insight.Tests.Behaviors;
 
 /// <summary>
 /// 脱敏测试嵌套载荷模型。

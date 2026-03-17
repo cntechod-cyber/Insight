@@ -1,4 +1,4 @@
-namespace Insight.Application.Modules.Auth.Options;
+﻿namespace Insight.Application.Modules.Auth.Options;
 
 /// <summary>
 /// 单点登录配置。

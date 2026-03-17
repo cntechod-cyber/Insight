@@ -1,4 +1,4 @@
-namespace Insight.Models.Entities;
+﻿namespace Insight.Models.Entities;
 
 /// <summary>
 /// 基础实体类，所有领域实体应继承此类。

@@ -1,4 +1,4 @@
-namespace Insight.Shared.Pagination.Models;
+﻿namespace Insight.Shared.Pagination.Models;
 
 /// <summary>
 /// 分页结果实现类，包含分页数据的具体实现。

@@ -1,4 +1,4 @@
-namespace Insight.Models.Entities;
+﻿namespace Insight.Models.Entities;
 
 /// <summary>
 /// 管理员密钥实体。

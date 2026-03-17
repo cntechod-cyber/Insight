@@ -1,4 +1,4 @@
-using Insight.Application.Modules.Auth.Events;
+﻿using Insight.Application.Modules.Auth.Events;
 using Insight.Shared.Events.Interfaces;
 using Insight.Web.Services.Notifications.Interfaces;
 

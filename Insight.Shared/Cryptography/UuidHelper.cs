@@ -1,4 +1,4 @@
-namespace Insight.Shared.Cryptography;
+﻿namespace Insight.Shared.Cryptography;
 
 /// <summary>
 /// UUID 生成辅助类，提供 UUID 生成的便捷方法。

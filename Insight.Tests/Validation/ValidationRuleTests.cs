@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Tests.Shared;
 using NUnit.Framework;
 

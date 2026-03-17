@@ -1,4 +1,4 @@
-namespace Insight.Models.Entities;
+﻿namespace Insight.Models.Entities;
 
 /// <summary>
 /// 权限资源实体。

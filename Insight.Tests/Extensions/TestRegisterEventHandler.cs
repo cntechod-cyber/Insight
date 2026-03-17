@@ -1,4 +1,4 @@
-// @file test-register-event-handler.cs
+﻿// @file test-register-event-handler.cs
 // @description 应用服务注册测试事件处理器。
 
 using Insight.Shared.Events.Interfaces;

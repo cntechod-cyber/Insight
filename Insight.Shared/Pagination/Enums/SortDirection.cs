@@ -1,4 +1,4 @@
-namespace Insight.Shared.Pagination.Enums;
+﻿namespace Insight.Shared.Pagination.Enums;
 
 /// <summary>
 /// 排序方向枚举。

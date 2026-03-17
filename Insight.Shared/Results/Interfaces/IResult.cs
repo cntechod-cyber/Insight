@@ -1,4 +1,4 @@
-namespace Insight.Shared.Results.Interfaces;
+﻿namespace Insight.Shared.Results.Interfaces;
 
 /// <summary>
 /// 操作结果接口，定义操作结果的标准结构。

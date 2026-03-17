@@ -1,4 +1,4 @@
-# 批量授权协议（角色权限）
+﻿# 批量授权协议（角色权限）
 
 接口：`POST /api/v1/permissions/roles/{roleName}/batch`
 配套查询：`GET /api/v1/permissions/roles/{roleName}/tree`

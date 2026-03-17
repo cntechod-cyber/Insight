@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Shared.Cache.Implementations;
 using Insight.Shared.Cache.Interfaces;
 using Microsoft.Extensions.Caching.Memory;

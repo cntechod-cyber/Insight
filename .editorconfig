@@ -1,0 +1,6 @@
+root = true
+
+[*.{cs,cshtml,razor,md,json,yml,yaml,xml,csproj,sln,slnx,props,targets,ps1,runsettings}]
+charset = utf-8-bom
+end_of_line = crlf
+insert_final_newline = true

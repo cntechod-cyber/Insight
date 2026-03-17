@@ -1,4 +1,4 @@
-namespace Insight.Shared.Exceptions;
+﻿namespace Insight.Shared.Exceptions;
 
 /// <summary>
 /// 业务异常基类，所有业务相关的异常都应继承此类。

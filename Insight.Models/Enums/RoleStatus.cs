@@ -1,4 +1,4 @@
-namespace Insight.Models.Enums;
+﻿namespace Insight.Models.Enums;
 
 /// <summary>
 /// 角色状态枚举，表示角色当前可用性。

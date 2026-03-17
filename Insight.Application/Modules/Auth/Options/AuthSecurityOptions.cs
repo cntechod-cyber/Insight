@@ -1,4 +1,4 @@
-namespace Insight.Application.Modules.Auth.Options;
+﻿namespace Insight.Application.Modules.Auth.Options;
 
 /// <summary>
 /// 身份认证安全策略配置。

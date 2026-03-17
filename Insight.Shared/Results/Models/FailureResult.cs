@@ -1,4 +1,4 @@
-namespace Insight.Shared.Results.Models;
+﻿namespace Insight.Shared.Results.Models;
 
 /// <summary>
 /// 失败结果实现类。

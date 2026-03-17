@@ -1,4 +1,4 @@
-namespace Insight.Application.Modules.RoleManagement.Models;
+﻿namespace Insight.Application.Modules.RoleManagement.Models;
 
 /// <summary>
 /// 角色用户摘要模型。

@@ -1,4 +1,4 @@
-namespace Insight.Shared.Cache.Interfaces;
+﻿namespace Insight.Shared.Cache.Interfaces;
 
 /// <summary>
 /// 缓存服务接口，定义缓存操作的标准方法。

@@ -1,4 +1,4 @@
-namespace Insight.Application.Modules.PermissionManagement.Models;
+﻿namespace Insight.Application.Modules.PermissionManagement.Models;
 
 /// <summary>
 /// 角色权限摘要模型。

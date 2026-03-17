@@ -1,4 +1,4 @@
-using Insight.Shared.Pagination.Interfaces;
+﻿using Insight.Shared.Pagination.Interfaces;
 using Insight.Shared.Pagination.Models;
 
 namespace Insight.Shared.Repositories.Interfaces;

@@ -1,4 +1,4 @@
-namespace Insight.Application.Modules.Auth.Models;
+﻿namespace Insight.Application.Modules.Auth.Models;
 
 /// <summary>
 /// 密码重置令牌返回结果。

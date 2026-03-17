@@ -1,4 +1,4 @@
-namespace Insight.Shared.Events.Interfaces;
+﻿namespace Insight.Shared.Events.Interfaces;
 
 /// <summary>
 /// 事件处理器接口，定义事件处理的标准方法。

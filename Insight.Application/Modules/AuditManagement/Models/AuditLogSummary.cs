@@ -1,4 +1,4 @@
-namespace Insight.Application.Modules.AuditManagement.Models;
+﻿namespace Insight.Application.Modules.AuditManagement.Models;
 
 /// <summary>
 /// 审计日志摘要信息。

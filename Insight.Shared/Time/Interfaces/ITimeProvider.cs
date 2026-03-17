@@ -1,4 +1,4 @@
-namespace Insight.Shared.Time.Interfaces;
+﻿namespace Insight.Shared.Time.Interfaces;
 
 /// <summary>
 /// 时间提供程序接口，定义获取当前时间的标准方法。

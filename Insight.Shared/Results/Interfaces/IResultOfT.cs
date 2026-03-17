@@ -1,4 +1,4 @@
-namespace Insight.Shared.Results.Interfaces;
+﻿namespace Insight.Shared.Results.Interfaces;
 
 /// <summary>
 /// 带数据的结果接口。

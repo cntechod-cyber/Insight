@@ -1,4 +1,4 @@
-namespace Insight.Application.Modules.PermissionManagement.Enums;
+﻿namespace Insight.Application.Modules.PermissionManagement.Enums;
 
 /// <summary>
 /// 权限分配模式。

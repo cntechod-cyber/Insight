@@ -1,4 +1,4 @@
-namespace Insight.Shared.Time.Implementations;
+﻿namespace Insight.Shared.Time.Implementations;
 
 /// <summary>
 /// 冻结时间提供程序实现，用于测试时模拟时间。

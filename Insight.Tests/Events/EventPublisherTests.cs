@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Shared.Events.Implementations;
 using Insight.Shared.Events.Interfaces;
 using Insight.Tests.Shared;

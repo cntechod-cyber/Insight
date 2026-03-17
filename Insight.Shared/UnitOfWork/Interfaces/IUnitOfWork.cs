@@ -1,4 +1,4 @@
-using Insight.Shared.Repositories.Interfaces;
+﻿using Insight.Shared.Repositories.Interfaces;
 
 namespace Insight.Shared.UnitOfWork.Interfaces;
 

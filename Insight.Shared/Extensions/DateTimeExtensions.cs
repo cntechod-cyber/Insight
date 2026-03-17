@@ -1,4 +1,4 @@
-using Insight.Shared.Time.Implementations;
+﻿using Insight.Shared.Time.Implementations;
 using Insight.Shared.Time.Interfaces;
 
 namespace Insight.Shared.Extensions;

@@ -1,4 +1,4 @@
-namespace Insight.Shared.Results.Abstracts;
+﻿namespace Insight.Shared.Results.Abstracts;
 
 /// <summary>
 /// 操作结果基类。

@@ -1,4 +1,4 @@
-namespace Insight.Shared.UnitOfWork.Interfaces
+﻿namespace Insight.Shared.UnitOfWork.Interfaces
 {
     /// <summary>
     /// 异步执行器接口，用于执行可重试的数据库操作。

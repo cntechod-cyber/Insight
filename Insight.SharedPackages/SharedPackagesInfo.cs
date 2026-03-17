@@ -1,4 +1,4 @@
-namespace Insight.SharedPackages;
+﻿namespace Insight.SharedPackages;
 
 /// <summary>
 /// 共享依赖包统一管理项目

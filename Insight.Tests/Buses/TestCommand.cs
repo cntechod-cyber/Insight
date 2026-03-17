@@ -1,4 +1,4 @@
-// @file test-command.cs
+﻿// @file test-command.cs
 // @description 命令总线测试用命令。
 
 namespace Insight.Tests.Buses;

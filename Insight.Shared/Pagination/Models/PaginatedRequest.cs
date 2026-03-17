@@ -1,4 +1,4 @@
-using Insight.Shared.Pagination.Enums;
+﻿using Insight.Shared.Pagination.Enums;
 
 namespace Insight.Shared.Pagination.Models;
 

@@ -1,4 +1,4 @@
-namespace Insight.Shared.Events.Interfaces;
+﻿namespace Insight.Shared.Events.Interfaces;
 
 /// <summary>
 /// 事件发布器接口，定义事件发布的标准方法。

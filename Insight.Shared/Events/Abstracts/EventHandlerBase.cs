@@ -1,4 +1,4 @@
-namespace Insight.Shared.Events.Abstracts;
+﻿namespace Insight.Shared.Events.Abstracts;
 
 /// <summary>
 /// 事件处理器基类，提供事件处理的标准接口。

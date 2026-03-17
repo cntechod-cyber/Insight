@@ -1,4 +1,4 @@
-namespace Insight.Models.ValueObjects;
+﻿namespace Insight.Models.ValueObjects;
 
 /// <summary>
 /// 用户/用户身份值对象。

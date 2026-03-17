@@ -1,4 +1,4 @@
-using Insight.Application.Modules.PermissionManagement.Enums;
+﻿using Insight.Application.Modules.PermissionManagement.Enums;
 
 namespace Insight.Application.Modules.PermissionManagement.Models;
 

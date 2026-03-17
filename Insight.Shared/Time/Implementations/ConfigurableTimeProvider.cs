@@ -1,4 +1,4 @@
-namespace Insight.Shared.Time.Implementations;
+﻿namespace Insight.Shared.Time.Implementations;
 
 /// <summary>
 /// 可配置时间提供程序实现，允许用户指定全局使用的时区。

@@ -1,4 +1,4 @@
-namespace Insight.Shared.Results.Models;
+﻿namespace Insight.Shared.Results.Models;
 
 /// <summary>
 /// 成功結果實現類。

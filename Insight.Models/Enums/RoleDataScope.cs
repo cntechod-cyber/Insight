@@ -1,4 +1,4 @@
-namespace Insight.Models.Enums;
+﻿namespace Insight.Models.Enums;
 
 /// <summary>
 /// 角色数据范围枚举。

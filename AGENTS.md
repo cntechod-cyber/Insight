@@ -1,4 +1,4 @@
-# AGENTS.md - Developer Guide for Insight
+﻿# AGENTS.md - Developer Guide for Insight
 
 ## Project Overview
 

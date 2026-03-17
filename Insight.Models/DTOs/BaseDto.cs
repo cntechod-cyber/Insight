@@ -1,4 +1,4 @@
-namespace Insight.Models.DTOs;
+﻿namespace Insight.Models.DTOs;
 
 /// <summary>
 /// 基础 DTO 类，定义所有数据传输对象的通用属性。

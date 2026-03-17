@@ -1,4 +1,4 @@
-namespace Insight.Application.Modules.UserManagement.Models;
+﻿namespace Insight.Application.Modules.UserManagement.Models;
 
 /// <summary>
 /// 导入用户明细。

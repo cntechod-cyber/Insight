@@ -1,4 +1,4 @@
-namespace Insight.Shared.Time.Implementations;
+﻿namespace Insight.Shared.Time.Implementations;
 
 /// <summary>
 /// 系统时间提供程序实现，使用系统时钟获取当前时间。

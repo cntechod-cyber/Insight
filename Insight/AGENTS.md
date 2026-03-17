@@ -1,4 +1,4 @@
-# AGENTS.md - Insight 开发规范
+﻿# AGENTS.md - Insight 开发规范
 
 ## 构建命令
 

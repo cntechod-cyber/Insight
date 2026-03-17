@@ -1,4 +1,4 @@
-namespace Insight.Shared.UnitOfWork.Interfaces
+﻿namespace Insight.Shared.UnitOfWork.Interfaces
 {
     /// <summary>
     /// 事务管理器接口，抽象数据库事务操作。

@@ -1,4 +1,4 @@
-namespace Insight.Models.Enums;
+﻿namespace Insight.Models.Enums;
 
 /// <summary>
 /// 用户状态枚举。

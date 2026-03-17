@@ -1,4 +1,4 @@
-# 开发实现进度文档（用户/角色/权限模块）
+﻿# 开发实现进度文档（用户/角色/权限模块）
 
 更新时间：2026-03-10（已纳入 Iteration A 完成 + Iteration B 持续推进）  
 适用范围：`Insight.Web`、`Insight.Application`、`Insight.Infrastructure` 中用户、角色、权限相关能力

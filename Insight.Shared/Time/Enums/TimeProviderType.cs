@@ -1,4 +1,4 @@
-namespace Insight.Shared.Time.Enums;
+﻿namespace Insight.Shared.Time.Enums;
 
 /// <summary>
 /// 时间提供程序类型枚举。

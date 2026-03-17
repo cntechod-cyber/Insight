@@ -1,4 +1,4 @@
-namespace Insight.Models.Enums;
+﻿namespace Insight.Models.Enums;
 
 /// <summary>
 /// 系统保护模式枚举。

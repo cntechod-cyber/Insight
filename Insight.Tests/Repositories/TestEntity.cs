@@ -1,4 +1,4 @@
-using Insight.Models.Entities;
+﻿using Insight.Models.Entities;
 
 namespace Insight.Tests.Repositories;
 

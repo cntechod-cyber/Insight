@@ -1,4 +1,4 @@
-using Insight.Application.Modules.Auth.Events;
+﻿using Insight.Application.Modules.Auth.Events;
 using Insight.Web.Services.Notifications.Interfaces;
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;

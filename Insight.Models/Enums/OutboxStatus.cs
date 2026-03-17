@@ -1,4 +1,4 @@
-namespace Insight.Models.Enums;
+﻿namespace Insight.Models.Enums;
 
 /// <summary>
 /// Outbox 消息状态枚举。

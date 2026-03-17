@@ -1,4 +1,4 @@
-namespace Insight.Application.Modules.DepartmentManagement.Models;
+﻿namespace Insight.Application.Modules.DepartmentManagement.Models;
 
 /// <summary>
 /// 部门摘要信息。

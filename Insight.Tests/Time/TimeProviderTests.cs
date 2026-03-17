@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Insight.Shared.Time.Implementations;
 using NUnit.Framework;
 

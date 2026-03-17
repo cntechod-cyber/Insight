@@ -1,4 +1,4 @@
-namespace Insight.Application.Modules.Auth.Models;
+﻿namespace Insight.Application.Modules.Auth.Models;
 
 /// <summary>
 /// 登录成功返回结果。

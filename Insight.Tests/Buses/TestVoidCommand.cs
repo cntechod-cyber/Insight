@@ -1,4 +1,4 @@
-// @file test-void-command.cs
+﻿// @file test-void-command.cs
 // @description 命令总线测试用无返回值命令。
 
 namespace Insight.Tests.Buses;
