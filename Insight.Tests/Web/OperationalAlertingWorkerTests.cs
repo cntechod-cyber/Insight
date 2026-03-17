@@ -1,4 +1,6 @@
-﻿using Insight.Infrastructure.Core.Data;
+﻿using Insight.Application.Core.Interfaces;
+using Insight.Application.Core.Models;
+using Insight.Infrastructure.Core.Data;
 using Insight.Infrastructure.Modules.AuditOutbox.Options;
 using Insight.Models.Entities;
 using Insight.Models.Enums;
@@ -175,6 +177,41 @@ public class OperationalAlertingWorkerTests
         await task;
     }
 
+    [Test]
+    public async Task Should_ReportProtectionSignal_When_ReadinessAlertTriggered()
+    {
+        var alertingOptions = Options.Create(new AlertingOptions
+        {
+            Enabled = true,
+            Rules = new AlertingRuleOptions
+            {
+                SampleWindowSize = 2,
+                MinSampleCount = 2,
+                HealthReady5xxRateThreshold = 0.5
+            }
+        });
+        var queueOptions = Options.Create(new AuditMessageQueueOptions { Provider = "Memory" });
+        var healthService = new Mock<HealthCheckService>();
+        healthService.Setup(x => x.CheckHealthAsync(It.IsAny<Func<HealthCheckRegistration, bool>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateReport(HealthStatus.Unhealthy));
+        var scopeFactory = new ServiceCollection().BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
+        var logger = new Mock<ILogger<OperationalAlertingWorker>>();
+        var signalSink = new Mock<ISystemProtectionSignalSink>();
+        signalSink
+            .Setup(x => x.ReportAsync(It.IsAny<SystemProtectionSignal>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SystemProtectionCoordinationDecision(false, false, SystemProtectionMode.ReadOnlyDegraded, "alert", 1, 1));
+        var worker = new OperationalAlertingWorker(alertingOptions, queueOptions, healthService.Object, scopeFactory, logger.Object, null, signalSink.Object);
+
+        await worker.ExecuteOnceAsync(CancellationToken.None);
+        await worker.ExecuteOnceAsync(CancellationToken.None);
+
+        signalSink.Verify(
+            x => x.ReportAsync(
+                It.Is<SystemProtectionSignal>(signal => signal.Source == "operational-alerting" && signal.Name == "readiness_unhealthy_rate"),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
     private static HealthReport CreateReport(HealthStatus status)
     {
         var entry = new HealthReportEntry(status, "check", TimeSpan.Zero, null, null, new[] { "ready" });
@@ -191,5 +228,3 @@ public class OperationalAlertingWorkerTests
         return context;
     }
 }
-
-

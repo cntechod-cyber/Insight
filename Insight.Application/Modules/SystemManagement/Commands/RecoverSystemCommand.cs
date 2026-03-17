@@ -1,4 +1,5 @@
-﻿using Insight.Application.Core.Interfaces;
+﻿using Insight.Application.Core.Enums;
+using Insight.Application.Core.Interfaces;
 
 namespace Insight.Application.Modules.SystemManagement.Commands;
 
@@ -6,7 +7,7 @@ namespace Insight.Application.Modules.SystemManagement.Commands;
 /// 系统恢复命令。
 /// 服务器硬件指纹验证由服务端通过 IServerHardwareDetector 检测获取，无需客户端提交。
 /// </summary>
-public sealed class RecoverSystemCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRateLimitedRequest, IIdempotentRequest
+public sealed class RecoverSystemCommand : BaseCommand, IAuthenticatedRequest, IAuthorizedRequest, IRateLimitedRequest, IIdempotentRequest, ISystemProtectionAwareRequest
 {
     /// <summary>
     /// 管理员密钥。
@@ -52,6 +53,9 @@ public sealed class RecoverSystemCommand : BaseCommand, IAuthenticatedRequest, I
     /// 幂等缓存时长（秒）。
     /// </summary>
     public int ExpirationSeconds => 300;
+
+    /// <summary>
+    /// 当前请求对应的系统保护操作类型。
+    /// </summary>
+    public SystemProtectionOperationKind ProtectionOperationKind => SystemProtectionOperationKind.Recovery;
 }
-
-

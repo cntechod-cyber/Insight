@@ -189,6 +189,8 @@ builder.Services.AddHostedService<OperationalAlertingWorker>();
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthenticationBehavior<,>));
 // 授权行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
+// 系统保护行为
+builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(SystemProtectionBehavior<,>));
 //
 // 限流行为
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(RateLimitBehavior<,>));

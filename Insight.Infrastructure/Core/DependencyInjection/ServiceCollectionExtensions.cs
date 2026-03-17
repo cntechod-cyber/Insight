@@ -1,5 +1,7 @@
 ﻿using Insight.Infrastructure.Core.Data;
 using Insight.Infrastructure.Core.Repositories;
+using Insight.Infrastructure.Core.Resilience.Options;
+using Insight.Infrastructure.Core.Resilience.Services;
 using Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
 using Insight.Infrastructure.Modules.AuditOutbox.Options;
 using Insight.Shared.Cache.Implementations;
@@ -36,6 +38,7 @@ public static class ServiceCollectionExtensions
         FeatureFlagSettings featureFlagSettings = new();
         configuration.GetSection("FeatureFlags").Bind(featureFlagSettings);
         services.AddSingleton(featureFlagSettings);
+        services.Configure<SystemProtectionAutomationOptions>(configuration.GetSection(SystemProtectionAutomationOptions.SectionName));
 
         services.AddSingleton<MemoryCacheService>();
         services.AddSingleton<ICacheService, SwitchableCacheService>();
@@ -70,6 +73,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IRolePermissionChecker, RolePermissionChecker>();
         services.AddScoped<IUserPermissionSessionVersionStore, UserPermissionSessionVersionStore>();
         services.AddSingleton<ISystemProtectionStateStore, DbSystemProtectionStateStore>();
+        services.AddSingleton<ISystemProtectionSignalSink, SystemProtectionSignalCoordinator>();
+        services.AddSingleton<ISystemProtectionModeExecutor, NoOpSystemProtectionModeExecutor>();
         services.AddSingleton<IRolePermissionSeedStatusStore, RolePermissionSeedStatusStore>();
         services.AddScoped<RolePermissionSeedInitializer>();
         services.AddScoped<UserIdentitySeedInitializer>();

@@ -1,4 +1,5 @@
 ﻿using Insight.Application.Core.Interfaces;
+using Insight.Application.Core.Models;
 using Insight.Shared.Cache.Interfaces;
 using Insight.Shared.Time.Implementations;
 using Insight.Shared.Time.Interfaces;
@@ -9,8 +10,8 @@ namespace Insight.Application.Core.Behaviors;
 /// <summary>
 /// 限流行为，控制请求的处理频率防止系统过载。
 /// </summary>
-/// <typeparam name="TRequest">请求类型</typeparam>
-/// <typeparam name="TResponse">响应类型</typeparam>
+/// <typeparam name="TRequest">请求类型。</typeparam>
+/// <typeparam name="TResponse">响应类型。</typeparam>
 public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
 {
     /// <summary>
@@ -27,13 +28,26 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
     /// 客户端 IP 访问器，用于构建按 IP 分桶的限流键。
     /// </summary>
     private readonly IClientIpAccessor? _clientIpAccessor;
+
+    /// <summary>
+    /// 系统保护信号接收接口。
+    /// </summary>
+    private readonly ISystemProtectionSignalSink? _systemProtectionSignalSink;
+
+    /// <summary>
+    /// 时间提供器。
+    /// </summary>
     private readonly ITimeProvider _timeProvider;
+
+    /// <summary>
+    /// 分布式锁服务。
+    /// </summary>
     private readonly IDistributedLock? _distributedLock;
 
     /// <summary>
     /// 初始化限流行为实例。
     /// </summary>
-    /// <param name="logger">日志记录器</param>
+    /// <param name="logger">日志记录器。</param>
     public RateLimitBehavior(ILogger<RateLimitBehavior<TRequest, TResponse>> logger)
     {
         _logger = logger;
@@ -43,8 +57,8 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
     /// <summary>
     /// 初始化限流行为实例。
     /// </summary>
-    /// <param name="logger">日志记录器</param>
-    /// <param name="cacheService">缓存服务</param>
+    /// <param name="logger">日志记录器。</param>
+    /// <param name="cacheService">缓存服务。</param>
     public RateLimitBehavior(ILogger<RateLimitBehavior<TRequest, TResponse>> logger, ICacheService cacheService)
     {
         _logger = logger;
@@ -55,41 +69,46 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
     /// <summary>
     /// 初始化限流行为实例。
     /// </summary>
-    /// <param name="logger">日志记录器</param>
-    /// <param name="cacheService">缓存服务</param>
-    /// <param name="clientIpAccessor">客户端 IP 访问器</param>
-    public RateLimitBehavior(ILogger<RateLimitBehavior<TRequest, TResponse>> logger, ICacheService cacheService, IClientIpAccessor clientIpAccessor, ITimeProvider? timeProvider = null)
+    /// <param name="logger">日志记录器。</param>
+    /// <param name="cacheService">缓存服务。</param>
+    /// <param name="clientIpAccessor">客户端 IP 访问器。</param>
+    /// <param name="timeProvider">时间提供器。</param>
+    /// <param name="systemProtectionSignalSink">系统保护信号接收接口。</param>
+    public RateLimitBehavior(ILogger<RateLimitBehavior<TRequest, TResponse>> logger, ICacheService cacheService, IClientIpAccessor clientIpAccessor, ITimeProvider? timeProvider = null, ISystemProtectionSignalSink? systemProtectionSignalSink = null)
     {
         _logger = logger;
         _cacheService = cacheService;
         _clientIpAccessor = clientIpAccessor;
         _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
+        _systemProtectionSignalSink = systemProtectionSignalSink;
     }
 
     /// <summary>
     /// 初始化限流行为实例。
     /// </summary>
-    /// <param name="logger">日志记录器</param>
-    /// <param name="cacheService">缓存服务</param>
-    /// <param name="clientIpAccessor">客户端 IP 访问器</param>
-    /// <param name="distributedLock">分布式锁服务</param>
-    /// <param name="timeProvider">时间提供器</param>
-    public RateLimitBehavior(ILogger<RateLimitBehavior<TRequest, TResponse>> logger, ICacheService cacheService, IClientIpAccessor clientIpAccessor, IDistributedLock distributedLock, ITimeProvider? timeProvider = null)
+    /// <param name="logger">日志记录器。</param>
+    /// <param name="cacheService">缓存服务。</param>
+    /// <param name="clientIpAccessor">客户端 IP 访问器。</param>
+    /// <param name="distributedLock">分布式锁服务。</param>
+    /// <param name="timeProvider">时间提供器。</param>
+    /// <param name="systemProtectionSignalSink">系统保护信号接收接口。</param>
+    public RateLimitBehavior(ILogger<RateLimitBehavior<TRequest, TResponse>> logger, ICacheService cacheService, IClientIpAccessor clientIpAccessor, IDistributedLock distributedLock, ITimeProvider? timeProvider = null, ISystemProtectionSignalSink? systemProtectionSignalSink = null)
     {
         _logger = logger;
         _cacheService = cacheService;
         _clientIpAccessor = clientIpAccessor;
         _distributedLock = distributedLock;
         _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
+        _systemProtectionSignalSink = systemProtectionSignalSink;
     }
 
     /// <summary>
     /// 异步处理请求或调用下一个处理程序，检查请求频率限制。
     /// </summary>
-    /// <param name="request">请求对象</param>
-    /// <param name="next">下一个处理程序的委托</param>
-    /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>表示异步操作的响应结果</returns>
+    /// <param name="request">请求对象。</param>
+    /// <param name="next">下一个处理程序的委托。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>表示异步操作的响应结果。</returns>
     public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
         _logger.LogDebug("RateLimitBehavior running for {RequestType}", typeof(TRequest).Name);
@@ -124,6 +143,7 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
                     cancellationToken);
                 if (!handle.IsAcquired)
                 {
+                    await ReportProtectionSignalAsync("rate_limit_lock_contention", "限流锁竞争触发保护评估。", cancellationToken);
                     throw new Exceptions.ApplicationException("请求过于频繁，请稍后重试。", "TOO_MANY_REQUESTS");
                 }
 
@@ -134,6 +154,13 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
         return await next();
     }
 
+    /// <summary>
+    /// 检查并更新限流状态。
+    /// </summary>
+    /// <param name="cacheKey">缓存键。</param>
+    /// <param name="rateLimitedRequest">限流请求对象。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>表示异步操作的任务。</returns>
     private async Task EnsureRateLimitAsync(string cacheKey, IRateLimitedRequest rateLimitedRequest, CancellationToken cancellationToken)
     {
         RateLimitState? state = await _cacheService!.GetAsync<RateLimitState>(cacheKey, cancellationToken);
@@ -147,6 +174,7 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
         {
             if (state.Count >= rateLimitedRequest.MaxRequests)
             {
+                await ReportProtectionSignalAsync("rate_limit_exceeded", "请求频率超过限流阈值。", cancellationToken);
                 throw new Exceptions.ApplicationException("请求过于频繁，请稍后重试。", "TOO_MANY_REQUESTS");
             }
 
@@ -159,7 +187,29 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
             TimeSpan.FromSeconds(rateLimitedRequest.WindowSeconds),
             cancellationToken);
     }
+
+    /// <summary>
+    /// 上报限流相关的系统保护信号。
+    /// </summary>
+    /// <param name="signalName">信号名称。</param>
+    /// <param name="reason">信号原因。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>表示异步操作的任务。</returns>
+    private async Task ReportProtectionSignalAsync(string signalName, string reason, CancellationToken cancellationToken)
+    {
+        if (_systemProtectionSignalSink == null)
+        {
+            return;
+        }
+
+        await _systemProtectionSignalSink.ReportAsync(
+            new SystemProtectionSignal(
+                "rate-limit",
+                signalName,
+                reason,
+                global::Insight.Models.Enums.SystemProtectionMode.ReadOnlyDegraded,
+                3,
+                _timeProvider.UtcNow),
+            cancellationToken);
+    }
 }
-
-
-

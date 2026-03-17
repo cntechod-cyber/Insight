@@ -3,6 +3,7 @@
 
 using FluentAssertions;
 using Insight.Application.Core.Interfaces;
+using Insight.Application.Core.Models;
 using Insight.Shared.Cache.Interfaces;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -268,6 +269,34 @@ public class RateLimitBehaviorTests
         cacheService.Verify(
             x => x.GetAsync<RateLimitState>(It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Never);
+    }
+
+    [Test]
+    public async Task Should_ReportProtectionSignal_When_RateLimitExceeded()
+    {
+        var logger = new Mock<ILogger<RateLimitBehavior<IRateLimitedRequest, string>>>();
+        var cacheService = new Mock<ICacheService>();
+        var signalSink = new Mock<ISystemProtectionSignalSink>();
+        cacheService
+            .Setup(x => x.GetAsync<RateLimitState>(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RateLimitState(1, DateTime.UtcNow));
+        signalSink
+            .Setup(x => x.ReportAsync(It.IsAny<SystemProtectionSignal>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SystemProtectionCoordinationDecision(false, false, global::Insight.Models.Enums.SystemProtectionMode.ReadOnlyDegraded, "rate-limit", 1, 3));
+        var request = new Mock<IRateLimitedRequest>();
+        request.SetupGet(x => x.RateLimitKey).Returns("u1");
+        request.SetupGet(x => x.MaxRequests).Returns(1);
+        request.SetupGet(x => x.WindowSeconds).Returns(60);
+        var behavior = new RateLimitBehavior<IRateLimitedRequest, string>(logger.Object, cacheService.Object, Mock.Of<IClientIpAccessor>(), timeProvider: null, systemProtectionSignalSink: signalSink.Object);
+
+        var action = async () => await behavior.Handle(request.Object, () => Task.FromResult("ok"), CancellationToken.None);
+
+        await action.Should().ThrowAsync<Insight.Application.Core.Exceptions.ApplicationException>();
+        signalSink.Verify(
+            x => x.ReportAsync(
+                It.Is<SystemProtectionSignal>(signal => signal.Source == "rate-limit" && signal.Name == "rate_limit_exceeded"),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 }
 

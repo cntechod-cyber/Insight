@@ -1,4 +1,6 @@
-﻿using Insight.Infrastructure.Core.Data;
+﻿using Insight.Application.Core.Interfaces;
+using Insight.Application.Core.Models;
+using Insight.Infrastructure.Core.Data;
 using Insight.Infrastructure.Modules.AuditOutbox.Options;
 using Insight.Models.Enums;
 using Insight.Shared.Time.Implementations;
@@ -19,10 +21,12 @@ public sealed class OperationalAlertingWorker : BackgroundService
     /// 就绪探针异常率告警标识。
     /// </summary>
     private const string ReadinessFailureRateAlertId = "readiness.unhealthy_rate";
+
     /// <summary>
     /// RabbitMQ 发布失败率告警标识。
     /// </summary>
     private const string RabbitMqFailureRateAlertId = "rabbitmq.publish_failure_rate";
+
     /// <summary>
     /// 告警配置选项。
     /// </summary>
@@ -47,6 +51,15 @@ public sealed class OperationalAlertingWorker : BackgroundService
     /// 日志记录器。
     /// </summary>
     private readonly ILogger<OperationalAlertingWorker> _logger;
+
+    /// <summary>
+    /// 系统保护信号接收接口。
+    /// </summary>
+    private readonly ISystemProtectionSignalSink? _systemProtectionSignalSink;
+
+    /// <summary>
+    /// 时间提供器。
+    /// </summary>
     private readonly ITimeProvider _timeProvider;
 
     /// <summary>
@@ -58,6 +71,7 @@ public sealed class OperationalAlertingWorker : BackgroundService
     /// 就绪探针异常样本总数。
     /// </summary>
     private int _readinessUnhealthyCount;
+
     /// <summary>
     /// 上次告警触发时间记录。
     /// </summary>
@@ -71,7 +85,9 @@ public sealed class OperationalAlertingWorker : BackgroundService
     /// <param name="healthCheckService">健康检查服务。</param>
     /// <param name="serviceScopeFactory">作用域工厂。</param>
     /// <param name="logger">日志记录器。</param>
-    public OperationalAlertingWorker(IOptions<AlertingOptions> alertingOptions, IOptions<AuditMessageQueueOptions> auditMessageQueueOptions, HealthCheckService healthCheckService, IServiceScopeFactory serviceScopeFactory, ILogger<OperationalAlertingWorker> logger, ITimeProvider? timeProvider = null)
+    /// <param name="timeProvider">时间提供器。</param>
+    /// <param name="systemProtectionSignalSink">系统保护信号接收接口。</param>
+    public OperationalAlertingWorker(IOptions<AlertingOptions> alertingOptions, IOptions<AuditMessageQueueOptions> auditMessageQueueOptions, HealthCheckService healthCheckService, IServiceScopeFactory serviceScopeFactory, ILogger<OperationalAlertingWorker> logger, ITimeProvider? timeProvider = null, ISystemProtectionSignalSink? systemProtectionSignalSink = null)
     {
         _alertingOptions = alertingOptions?.Value ?? throw new ArgumentNullException(nameof(alertingOptions));
         _auditMessageQueueOptions = auditMessageQueueOptions?.Value ?? throw new ArgumentNullException(nameof(auditMessageQueueOptions));
@@ -79,6 +95,7 @@ public sealed class OperationalAlertingWorker : BackgroundService
         _serviceScopeFactory = serviceScopeFactory ?? throw new ArgumentNullException(nameof(serviceScopeFactory));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _timeProvider = timeProvider ?? SystemTimeProvider.Instance;
+        _systemProtectionSignalSink = systemProtectionSignalSink;
     }
 
     /// <summary>
@@ -141,6 +158,11 @@ public sealed class OperationalAlertingWorker : BackgroundService
         return Task.Delay(TimeSpan.FromSeconds(intervalSeconds), cancellationToken);
     }
 
+    /// <summary>
+    /// 评估就绪探针异常率。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>表示异步操作的任务。</returns>
     private async Task EvaluateReadinessFailureRateAsync(CancellationToken cancellationToken)
     {
         HealthReport report = await _healthCheckService.CheckHealthAsync(
@@ -158,7 +180,7 @@ public sealed class OperationalAlertingWorker : BackgroundService
         double unhealthyRate = (double)_readinessUnhealthyCount / _readinessUnhealthyWindow.Count;
         if (unhealthyRate >= _alertingOptions.Rules.HealthReady5xxRateThreshold)
         {
-            TryLogAlert(
+            bool emitted = TryLogAlert(
                 ReadinessFailureRateAlertId,
                 "readiness_unhealthy_rate",
                 unhealthyRate,
@@ -169,9 +191,18 @@ public sealed class OperationalAlertingWorker : BackgroundService
                     ["windowSize"] = _alertingOptions.Rules.SampleWindowSize > 0 ? _alertingOptions.Rules.SampleWindowSize : 20,
                     ["minSampleCount"] = minSampleCount
                 });
+            if (emitted)
+            {
+                await ReportProtectionSignalAsync("readiness_unhealthy_rate", "就绪探针异常率超过阈值。", SystemProtectionMode.ReadOnlyDegraded, 1, cancellationToken);
+            }
         }
     }
 
+    /// <summary>
+    /// 评估 RabbitMQ 发布失败率。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>表示异步操作的任务。</returns>
     private async Task EvaluateRabbitMqPublishFailureRateAsync(CancellationToken cancellationToken)
     {
         if (!string.Equals(_auditMessageQueueOptions.Provider, "RabbitMQ", StringComparison.OrdinalIgnoreCase))
@@ -184,8 +215,8 @@ public sealed class OperationalAlertingWorker : BackgroundService
         using IServiceScope scope = _serviceScopeFactory.CreateScope();
         AppDbContext dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         int total = await dbContext.AuditLogOutboxes.CountAsync(
-            x => x.CreatedAtUtc >= thresholdTime
-                && (x.Status == OutboxStatus.Completed || x.Status == OutboxStatus.Failed || x.Status == OutboxStatus.DeadLetter),
+            item => item.CreatedAtUtc >= thresholdTime
+                && (item.Status == OutboxStatus.Completed || item.Status == OutboxStatus.Failed || item.Status == OutboxStatus.DeadLetter),
             cancellationToken);
         int minSampleCount = _alertingOptions.Rules.MinSampleCount > 0 ? _alertingOptions.Rules.MinSampleCount : 5;
         if (total < minSampleCount)
@@ -194,13 +225,13 @@ public sealed class OperationalAlertingWorker : BackgroundService
         }
 
         int failed = await dbContext.AuditLogOutboxes.CountAsync(
-            x => x.CreatedAtUtc >= thresholdTime
-                && (x.Status == OutboxStatus.Failed || x.Status == OutboxStatus.DeadLetter),
+            item => item.CreatedAtUtc >= thresholdTime
+                && (item.Status == OutboxStatus.Failed || item.Status == OutboxStatus.DeadLetter),
             cancellationToken);
         double failureRate = total <= 0 ? 0d : (double)failed / total;
         if (failureRate >= _alertingOptions.Rules.RabbitMqPublishFailureRateThreshold)
         {
-            TryLogAlert(
+            bool emitted = TryLogAlert(
                 RabbitMqFailureRateAlertId,
                 "rabbitmq_publish_failure_rate",
                 failureRate,
@@ -212,9 +243,17 @@ public sealed class OperationalAlertingWorker : BackgroundService
                     ["lookbackMinutes"] = lookbackMinutes,
                     ["minSampleCount"] = minSampleCount
                 });
+            if (emitted)
+            {
+                await ReportProtectionSignalAsync("rabbitmq_publish_failure_rate", "RabbitMQ 发布失败率超过阈值。", SystemProtectionMode.ReadOnlyDegraded, 1, cancellationToken);
+            }
         }
     }
 
+    /// <summary>
+    /// 写入就绪探针样本。
+    /// </summary>
+    /// <param name="unhealthy">是否异常。</param>
     private void EnqueueReadinessSample(bool unhealthy)
     {
         int sampleWindowSize = _alertingOptions.Rules.SampleWindowSize > 0 ? _alertingOptions.Rules.SampleWindowSize : 20;
@@ -234,7 +273,16 @@ public sealed class OperationalAlertingWorker : BackgroundService
         }
     }
 
-    private void TryLogAlert(string alertId, string ruleName, double currentValue, double threshold, IReadOnlyDictionary<string, object?> details)
+    /// <summary>
+    /// 记录告警日志并返回是否真正触发告警。
+    /// </summary>
+    /// <param name="alertId">告警标识。</param>
+    /// <param name="ruleName">规则名称。</param>
+    /// <param name="currentValue">当前值。</param>
+    /// <param name="threshold">阈值。</param>
+    /// <param name="details">明细。</param>
+    /// <returns>是否真正触发告警。</returns>
+    private bool TryLogAlert(string alertId, string ruleName, double currentValue, double threshold, IReadOnlyDictionary<string, object?> details)
     {
         DateTime utcNow = _timeProvider.UtcNow;
         int suppressionWindowSeconds = _alertingOptions.SuppressionWindowSeconds > 0 ? _alertingOptions.SuppressionWindowSeconds : 300;
@@ -253,7 +301,7 @@ public sealed class OperationalAlertingWorker : BackgroundService
                     alertId,
                     ruleName,
                     suppressedDetailsJson);
-                return;
+                return false;
             }
         }
 
@@ -270,13 +318,43 @@ public sealed class OperationalAlertingWorker : BackgroundService
             suppressionWindowSeconds,
             detailsJson,
             utcNow);
+        return true;
     }
 
+    /// <summary>
+    /// 上报运行时告警关联的系统保护信号。
+    /// </summary>
+    /// <param name="signalName">信号名称。</param>
+    /// <param name="reason">信号原因。</param>
+    /// <param name="mode">建议保护模式。</param>
+    /// <param name="threshold">触发阈值。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>表示异步操作的任务。</returns>
+    private async Task ReportProtectionSignalAsync(string signalName, string reason, SystemProtectionMode mode, int threshold, CancellationToken cancellationToken)
+    {
+        if (_systemProtectionSignalSink == null)
+        {
+            return;
+        }
+
+        await _systemProtectionSignalSink.ReportAsync(
+            new SystemProtectionSignal(
+                "operational-alerting",
+                signalName,
+                reason,
+                mode,
+                threshold,
+                _timeProvider.UtcNow),
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// 序列化告警明细。
+    /// </summary>
+    /// <param name="details">明细对象。</param>
+    /// <returns>序列化后的 JSON 文本。</returns>
     private static string SerializeDetails(IReadOnlyDictionary<string, object?> details)
     {
         return JsonSerializer.Serialize(details);
     }
 }
-
-
-
