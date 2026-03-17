@@ -2,58 +2,62 @@
     ViewData["Title"] = "用户管理";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">用户管理</h1>
+<div class="page-header">
+    <h1><i class="bi bi-people me-3 text-primary"></i>用户管理</h1>
     <div class="btn-group">
-        <button id="openImportUserModal" class="btn btn-outline-secondary" type="button">导入用户</button>
-        <button id="openCreateUserModal" class="btn btn-primary" type="button">新增用户</button>
+        <button id="openImportUserModal" class="btn btn-outline-secondary" type="button">
+            <i class="bi bi-upload me-1"></i>导入用户
+        </button>
+        <button id="openCreateUserModal" class="btn btn-primary" type="button">
+            <i class="bi bi-plus-lg me-1"></i>新增用户
+        </button>
     </div>
 </div>
 
 <div id="userAlert" class="alert d-none" role="alert"></div>
 
-<div class="card shadow-sm mb-3">
-    <div class="card-body">
-        <div class="row g-2">
-            <div class="col-md-4">
-                <label class="form-label">关键字</label>
-                <input id="keyword" class="form-control" type="text" placeholder="支持账号、名称、邮箱" />
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">状态</label>
-                <select id="statusFilter" class="form-select">
-                    <option value="all">全部</option>
-                    <option value="Active">启用</option>
-                    <option value="Disabled">禁用</option>
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label">每页</label>
-                <select id="pageSize" class="form-select">
-                    <option value="10">10</option>
-                    <option value="20" selected>20</option>
-                    <option value="50">50</option>
-                </select>
-            </div>
-            <div class="col-md-3 d-grid align-items-end">
-                <button id="reloadUsers" class="btn btn-outline-primary" type="button">刷新列表</button>
-            </div>
+<div class="filter-card">
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label class="form-label"><i class="bi bi-search me-1"></i>关键字</label>
+            <input id="keyword" class="form-control" type="text" placeholder="支持账号、名称、邮箱" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label"><i class="bi bi-circle me-1"></i>状态</label>
+            <select id="statusFilter" class="form-select">
+                <option value="all">全部</option>
+                <option value="Active">启用</option>
+                <option value="Disabled">禁用</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label"><i class="bi bi-layout-text-sidebar me-1"></i>每页</label>
+            <select id="pageSize" class="form-select">
+                <option value="10">10</option>
+                <option value="20" selected>20</option>
+                <option value="50">50</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-grid align-items-end filter-action-cell">
+            <button id="reloadUsers" class="btn btn-outline-primary" type="button">
+                <i class="bi bi-arrow-clockwise me-1"></i>刷新列表
+            </button>
         </div>
     </div>
 </div>
 
-<div class="card shadow-sm">
+<div class="card">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
-                    <th>账号</th>
-                    <th>名称</th>
-                    <th>邮箱</th>
-                    <th>角色</th>
-                    <th>状态</th>
-                    <th>创建时间</th>
-                    <th class="text-end">操作</th>
+                    <th><i class="bi bi-person me-1"></i>账号</th>
+                    <th><i class="bi bi-card-text me-1"></i>名称</th>
+                    <th><i class="bi bi-envelope me-1"></i>邮箱</th>
+                    <th><i class="bi bi-shield me-1"></i>角色</th>
+                    <th><i class="bi bi-circle me-1"></i>状态</th>
+                    <th><i class="bi bi-calendar me-1"></i>创建时间</th>
+                    <th class="text-end"><i class="bi bi-gear me-1"></i>操作</th>
                 </tr>
             </thead>
             <tbody id="usersTableBody">
@@ -63,8 +67,8 @@
             </tbody>
         </table>
     </div>
-    <div class="card-body border-top d-flex justify-content-between align-items-center">
-        <span id="pageSummary" class="text-muted small"></span>
+    <div class="pagination-wrapper">
+        <span id="pageSummary" class="page-summary"></span>
         <div class="btn-group">
             <button id="prevPage" class="btn btn-outline-secondary btn-sm" type="button">上一页</button>
             <button id="nextPage" class="btn btn-outline-secondary btn-sm" type="button">下一页</button>
@@ -221,7 +225,7 @@
                         "Accept": "application/json",
                         "Content-Type": "application/json"
                     },
-                    .options
+                    ...options
                 });
                 const payload = await response.json();
                 if (!response.ok || !payload.success) {
@@ -283,8 +287,8 @@
                             : "<span class='badge text-bg-secondary'>禁用</span>";
                         const encodedUserId = encodeURIComponent(item.userId);
                         const actionButton = item.status === "Active"
-                            ? `<button class='btn btn-outline-warning' data-action='disable' data-user-id='${encodedUserId}'>禁用</button>`
-                            : `<button class='btn btn-outline-success' data-action='enable' data-user-id='${encodedUserId}'>启用</button>`;
+                            ? `<button class='btn btn-outline-warning btn-sm' data-action='disable' data-user-id='${encodedUserId}'>禁用</button>`
+                            : `<button class='btn btn-outline-success btn-sm' data-action='enable' data-user-id='${encodedUserId}'>启用</button>`;
                         
                         return `<tr>
                             <td>${item.userId}</td>
@@ -294,11 +298,11 @@
                             <td>${statusBadge}</td>
                             <td>${createdAt}</td>
                             <td class='text-end'>
-                                <div class='btn-group btn-group-sm'>
-                                    <button class='btn btn-outline-primary' data-action='edit' data-user-id='${encodedUserId}'>编辑</button>
-                                    <button class='btn btn-outline-secondary' data-action='force-logout' data-user-id='${encodedUserId}'>强制下线</button>
+                                <div class='btn-group btn-group-sm table-action-group'>
+                                    <button class='btn btn-outline-primary btn-sm' data-action='edit' data-user-id='${encodedUserId}'>编辑</button>
+                                    <button class='btn btn-outline-secondary btn-sm' data-action='force-logout' data-user-id='${encodedUserId}'>强制下线</button>
                                     ${actionButton}
-                                    <button class='btn btn-outline-danger' data-action='delete' data-user-id='${encodedUserId}'>删除</button>
+                                    <button class='btn btn-outline-danger btn-sm' data-action='delete' data-user-id='${encodedUserId}'>删除</button>
                                 </div>
                             </td>
                         </tr>`;
@@ -499,7 +503,6 @@
             keywordInput.addEventListener("input", applyFilters);
             statusFilter.addEventListener("change", applyFilters);
             pageSizeSelect.addEventListener("change", renderTable);
-
             prevPageButton.addEventListener("click", () => {
                 if (state.pageIndex > 0) {
                     state.pageIndex--;
@@ -527,41 +530,38 @@
                     return;
                 }
 
-                const decodedUserId = decodeURIComponent(userId);
                 if (action === "edit") {
-                    openEditModal(decodedUserId);
-                    return;
-                }
-
-                if (action === "disable") {
-                    disableUserAsync(decodedUserId).catch(error => {
-                        setAlert(error instanceof Error ? error.message : String(error), "danger");
-                    });
-                    return;
-                }
-
-                if (action === "enable") {
-                    enableUserAsync(decodedUserId).catch(error => {
-                        setAlert(error instanceof Error ? error.message : String(error), "danger");
-                    });
-                    return;
-                }
-
-                if (action === "force-logout") {
-                    if (!window.confirm(`确认强制下线用户 ${decodedUserId} 吗？`)) {
-                        return;
-                    }
-                    forceLogoutAsync(decodedUserId).catch(error => {
-                        setAlert(error instanceof Error ? error.message : String(error), "danger");
-                    });
+                    openEditModal(decodeURIComponent(userId));
                     return;
                 }
 
                 if (action === "delete") {
-                    if (!window.confirm(`确认删除用户 ${decodedUserId} 吗？`)) {
+                    if (!window.confirm(`确认删除用户 ${decodeURIComponent(userId)} 吗？`)) {
                         return;
                     }
-                    deleteUserAsync(decodedUserId).catch(error => {
+                }
+
+                const userIdDecoded = decodeURIComponent(userId);
+                if (action === "disable") {
+                    disableUserAsync(userIdDecoded).catch(error => {
+                        setAlert(error instanceof Error ? error.message : String(error), "danger");
+                    });
+                    return;
+                }
+                if (action === "enable") {
+                    enableUserAsync(userIdDecoded).catch(error => {
+                        setAlert(error instanceof Error ? error.message : String(error), "danger");
+                    });
+                    return;
+                }
+                if (action === "force-logout") {
+                    forceLogoutAsync(userIdDecoded).catch(error => {
+                        setAlert(error instanceof Error ? error.message : String(error), "danger");
+                    });
+                    return;
+                }
+                if (action === "delete") {
+                    deleteUserAsync(userIdDecoded).catch(error => {
                         setAlert(error instanceof Error ? error.message : String(error), "danger");
                     });
                 }
@@ -575,4 +575,3 @@
         })();
     </script>
 }
-

@@ -4,38 +4,42 @@
 
 <div class="page-shell">
     <section class="page-hero protection-hero">
-        <div class="eyebrow">系统保护域</div>
+        <span class="eyebrow"><i class="bi bi-shield-check me-1"></i>系统保护域</span>
         <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mt-3">
             <div class="col-lg-8 ps-0">
                 <h1 class="display-6 fw-semibold mb-3">系统恢复与保护模式的统一视图</h1>
-                <p class="mb-0">本页聚焦系统自保护能力：保护模式切换、恢复流程与状态追踪。</p>
+                <p class="mb-0" style="font-size: 1.05rem;">本页聚焦系统自保护能力：保护模式切换、恢复流程与状态追踪。</p>
             </div>
             <div class="page-hero-actions align-content-start">
-                <a class="btn btn-outline-light" href="/swagger/index.html" target="_blank" rel="noopener">打开 API 文档</a>
+                <a class="btn btn-outline-light" href="/swagger/index.html" target="_blank" rel="noopener">
+                    <i class="bi bi-book me-2"></i>打开 API 文档
+                </a>
             </div>
         </div>
         <div class="page-hero-meta mt-4">
-            <span class="eyebrow">保护模式</span>
-            <span class="eyebrow">系统恢复</span>
-            <span class="eyebrow">历史追踪</span>
+            <span class="eyebrow"><i class="bi bi-shield me-1"></i>保护模式</span>
+            <span class="eyebrow"><i class="bi bi-arrow-counterclockwise me-1"></i>系统恢复</span>
+            <span class="eyebrow"><i class="bi bi-clock-history me-1"></i>历史追踪</span>
         </div>
     </section>
 
     <section class="section-block">
         <div class="section-heading">
             <div>
-                <h2 class="h4 mb-1">保护模式快照</h2>
+                <h2 class="h4 mb-1"><i class="bi bi-shield-check me-2 text-danger"></i>保护模式快照</h2>
                 <div class="text-muted">查看当前是否处于正常、降级或恢复模式。</div>
             </div>
         </div>
         <div class="card insight-panel">
             <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="panel-toolbar mb-3">
                     <div>
                         <h3 class="h5 mb-1">当前模式</h3>
                         <p class="text-muted mb-0">获取最新保护模式与原因。</p>
                     </div>
-                    <button id="loadProtectionMode" class="btn btn-outline-primary" type="button">查询模式</button>
+                    <button id="loadProtectionMode" class="btn btn-outline-primary" type="button">
+                        <i class="bi bi-arrow-clockwise me-1"></i>查询模式
+                    </button>
                 </div>
                 <pre id="protectionModeResult" class="mono-result mb-0"></pre>
             </div>
@@ -49,7 +53,7 @@
                     <div class="card-body">
                         <div class="section-heading mb-3">
                             <div>
-                                <h2 class="h5 mb-1">系统恢复</h2>
+                                <h2 class="h5 mb-1"><i class="bi bi-arrow-counterclockwise me-2 text-success"></i>系统恢复</h2>
                                 <div class="text-muted">需要管理员密钥、恢复令牌与幂等键。</div>
                             </div>
                         </div>
@@ -67,7 +71,9 @@
                                 <input id="recoverIdempotencyKey" class="form-control" type="text" readonly />
                             </div>
                             <div class="col-12">
-                                <button id="recoverSystem" class="btn btn-warning" type="button">执行恢复</button>
+                                <button id="recoverSystem" class="btn btn-warning" type="button">
+                                    <i class="bi bi-check2-circle me-1"></i>执行恢复
+                                </button>
                             </div>
                         </div>
                         <pre id="recoverResult" class="mono-result compact mt-3 mb-0"></pre>
@@ -79,7 +85,7 @@
                     <div class="card-body">
                         <div class="section-heading mb-3">
                             <div>
-                                <h2 class="h5 mb-1">保护模式切换</h2>
+                                <h2 class="h5 mb-1"><i class="bi bi-gear me-2 text-danger"></i>保护模式切换</h2>
                                 <div class="text-muted">用于人工介入系统保护状态。</div>
                             </div>
                         </div>
@@ -103,7 +109,9 @@
                                 <input id="protectionModeChangedBy" class="form-control" type="text" placeholder="可选，默认 system" />
                             </div>
                             <div class="col-12">
-                                <button id="submitProtectionMode" class="btn btn-danger" type="button">执行切换</button>
+                                <button id="submitProtectionMode" class="btn btn-danger" type="button">
+                                    <i class="bi bi-gear me-1"></i>执行切换
+                                </button>
                             </div>
                         </div>
                         <pre id="protectionModeActionResult" class="mono-result compact mt-3 mb-0"></pre>
@@ -118,12 +126,14 @@
             <div class="col-12">
                 <div class="card insight-panel">
                     <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="panel-toolbar align-items-center mb-3">
                             <div>
-                                <h2 class="h5 mb-1">保护模式历史</h2>
+                                <h2 class="h5 mb-1"><i class="bi bi-clock-history me-2"></i>保护模式历史</h2>
                                 <div class="text-muted">追踪系统保护模式变更记录。</div>
                             </div>
-                            <button id="loadProtectionHistory" class="btn btn-outline-secondary" type="button">刷新历史</button>
+                            <button id="loadProtectionHistory" class="btn btn-outline-secondary" type="button">
+                                <i class="bi bi-arrow-clockwise me-1"></i>刷新历史
+                            </button>
                         </div>
                         <pre id="protectionHistoryResult" class="mono-result mb-0"></pre>
                     </div>
@@ -179,7 +189,7 @@
             async function loadProtectionModeAsync() {
                 if (!ensureAuth(protectionModeOutput)) return;
 
-                protectionModeOutput.textContent = "加载中.";
+                protectionModeOutput.textContent = "加载中...";
                 try {
                     const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/protection-mode", {
                         headers: { "Accept": "application/json" }
@@ -194,7 +204,7 @@
             async function loadProtectionHistoryAsync() {
                 if (!ensureAuth(protectionHistoryOutput)) return;
 
-                protectionHistoryOutput.textContent = "加载中.";
+                protectionHistoryOutput.textContent = "加载中...";
                 try {
                     const response = await window.InsightAuth.fetchWithAuth("/api/v1/system/protection-history?limit=20", {
                         headers: { "Accept": "application/json" }
@@ -215,7 +225,7 @@
                     return;
                 }
 
-                protectionModeActionOutput.textContent = "提交中.";
+                protectionModeActionOutput.textContent = "提交中...";
                 const payload = {
                     reason: reason,
                     changedBy: protectionModeChangedByInput.value.trim() || null
@@ -252,7 +262,7 @@
                     return;
                 }
 
-                recoverOutput.textContent = "提交中.";
+                recoverOutput.textContent = "提交中...";
                 try {
                     const fetcher = window.InsightAuth?.fetchWithAuth ?? window.fetch.bind(window);
                     const response = await fetcher("/api/v1/system/recover", {

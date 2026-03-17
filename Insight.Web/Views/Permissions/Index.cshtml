@@ -2,43 +2,47 @@
     ViewData["Title"] = "权限管理";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">权限管理</h1>
-    <button id="openResourceModal" class="btn btn-primary" type="button">新增权限资源</button>
+<div class="page-header">
+    <h1><i class="bi bi-key me-3 text-warning"></i>权限管理</h1>
+    <button id="openResourceModal" class="btn btn-primary" type="button">
+        <i class="bi bi-plus-lg me-1"></i>新增权限资源
+    </button>
 </div>
 
 <div id="permissionAlert" class="alert d-none" role="alert"></div>
 
-<div class="card shadow-sm mb-3">
-    <div class="card-body">
-        <div class="row g-2 align-items-end">
-            <div class="col-md-3">
-                <label class="form-label">角色</label>
-                <select id="roleSelect" class="form-select"></select>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">关键字</label>
-                <input id="keyword" class="form-control" type="text" placeholder="权限名称/描述/模块" />
-            </div>
-            <div class="col-md-2">
-                <label class="form-label">每页</label>
-                <select id="pageSize" class="form-select">
-                    <option value="10">10</option>
-                    <option value="20" selected>20</option>
-                    <option value="50">50</option>
-                </select>
-            </div>
-            <div class="col-md-2 d-grid">
-                <button id="reloadPermissions" class="btn btn-outline-primary" type="button">刷新</button>
-            </div>
-            <div class="col-md-2 d-grid">
-                <button id="savePermissions" class="btn btn-primary" type="button">保存角色权限</button>
-            </div>
+<div class="filter-card">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label"><i class="bi bi-shield me-1"></i>角色</label>
+            <select id="roleSelect" class="form-select"></select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label"><i class="bi bi-search me-1"></i>关键字</label>
+            <input id="keyword" class="form-control" type="text" placeholder="权限名称/描述/模块" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label"><i class="bi bi-layout-text-sidebar me-1"></i>每页</label>
+            <select id="pageSize" class="form-select">
+                <option value="10">10</option>
+                <option value="20" selected>20</option>
+                <option value="50">50</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-grid filter-action-cell">
+            <button id="reloadPermissions" class="btn btn-outline-primary" type="button">
+                <i class="bi bi-arrow-clockwise me-1"></i>刷新
+            </button>
+        </div>
+        <div class="col-md-2 d-grid filter-action-cell">
+            <button id="savePermissions" class="btn btn-success" type="button">
+                <i class="bi bi-check-lg me-1"></i>保存角色权限
+            </button>
         </div>
     </div>
 </div>
 
-<div class="card shadow-sm">
+<div class="card">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
@@ -46,9 +50,9 @@
                     <th style="width:64px;">
                         <input id="checkAll" class="form-check-input" type="checkbox" />
                     </th>
-                    <th>权限名称</th>
-                    <th>说明</th>
-                    <th>模块</th>
+                    <th><i class="bi bi-key me-1"></i>权限名称</th>
+                    <th><i class="bi bi-card-text me-1"></i>说明</th>
+                    <th><i class="bi bi-collection me-1"></i>模块</th>
                 </tr>
             </thead>
             <tbody id="permissionsTableBody">
@@ -58,8 +62,8 @@
             </tbody>
         </table>
     </div>
-    <div class="card-body border-top d-flex justify-content-between align-items-center">
-        <span id="pageSummary" class="text-muted small"></span>
+    <div class="pagination-wrapper">
+        <span id="pageSummary" class="page-summary"></span>
         <div class="btn-group">
             <button id="prevPage" class="btn btn-outline-secondary btn-sm" type="button">上一页</button>
             <button id="nextPage" class="btn btn-outline-secondary btn-sm" type="button">下一页</button>
@@ -188,7 +192,7 @@
                         "Accept": "application/json",
                         "Content-Type": "application/json"
                     },
-                    .options
+                    ...options
                 });
                 const payload = await response.json();
                 if (!response.ok || !payload.success) {
@@ -200,7 +204,7 @@
             function applyFilters() {
                 const keyword = keywordInput.value.trim().toLowerCase();
                 if (!keyword) {
-                    state.filteredCatalog = [.state.catalog];
+                    state.filteredCatalog = [...state.catalog];
                 } else {
                     state.filteredCatalog = state.catalog.filter(item => {
                         const source = `${item.name} ${item.description} ${item.module}`.toLowerCase();
@@ -465,4 +469,3 @@
         })();
     </script>
 }
-

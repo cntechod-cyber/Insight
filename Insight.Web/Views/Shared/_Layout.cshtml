@@ -1,19 +1,23 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Insight.Web</title>
+    <title>@ViewData["Title"] - Insight 管理平台</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/Insight.Web.styles.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+<body class="app-body">
+    <div class="app-shell">
+    <header class="app-header">
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark">
             <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Insight.Web</a>
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-shield-check me-2"></i>Insight
+                </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
                         aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
@@ -21,55 +25,71 @@
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">首页</a>
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">
+                                <i class="bi bi-house-door me-1"></i>首页
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" href="/pages/users">用户</a>
+                            <a class="nav-link" href="/pages/users">
+                                <i class="bi bi-people me-1"></i>用户
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" href="/pages/roles">角色</a>
+                            <a class="nav-link" href="/pages/roles">
+                                <i class="bi bi-shield-lock me-1"></i>角色
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" href="/pages/permissions">权限</a>
+                            <a class="nav-link" href="/pages/permissions">
+                                <i class="bi bi-key me-1"></i>权限
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" href="/pages/departments">部门</a>
+                            <a class="nav-link" href="/pages/departments">
+                                <i class="bi bi-diagram-3 me-1"></i>部门
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" href="/pages/audits">审计</a>
+                            <a class="nav-link" href="/pages/audits">
+                                <i class="bi bi-journal-text me-1"></i>审计
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" href="/pages/systems">系统保护</a>
+                            <a class="nav-link" href="/pages/systems">
+                                <i class="bi bi-gear me-1"></i>系统保护
+                            </a>
                         </li>
                         <li class="nav-item">
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">隐私</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" href="/swagger/index.html">Swagger</a>
+                            <a class="nav-link" href="/swagger/index.html" target="_blank">
+                                <i class="bi bi-book me-1"></i>API 文档
+                            </a>
                         </li>
                     </ul>
-                    <div class="d-flex align-items-center gap-2">
+                    <div class="navbar-auth">
                         <span id="authUserLabel" class="navbar-text"></span>
-                        <a id="authLoginLink" class="btn btn-outline-primary btn-sm" href="/pages/login">登录</a>
-                        <button id="authLogoutButton" class="btn btn-outline-secondary btn-sm d-none" type="button">退出</button>
+                        <a id="authLoginLink" class="btn btn-outline-light btn-sm" href="/pages/login">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>登录
+                        </a>
+                        <button id="authLogoutButton" class="btn btn-outline-light btn-sm d-none" type="button">
+                            <i class="bi bi-box-arrow-left me-1"></i>退出
+                        </button>
                     </div>
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+    <div class="container app-container">
+        <main role="main" class="app-main pb-3">
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Insight.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <footer class="footer">
+        <div class="container text-center">
+            &copy; 2026 - Insight 管理平台 - <a asp-area="" asp-controller="Home" asp-action="Privacy">隐私政策</a>
         </div>
     </footer>
+    </div>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

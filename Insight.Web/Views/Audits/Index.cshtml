@@ -2,75 +2,79 @@
     ViewData["Title"] = "审计日志";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">审计日志</h1>
-    <div class="btn-group">
-        <button id="reloadAudits" class="btn btn-outline-primary" type="button">刷新</button>
-        <button id="exportCsv" class="btn btn-outline-secondary" type="button">导出 CSV</button>
-        <button id="exportExcel" class="btn btn-outline-secondary" type="button">导出 Excel</button>
+<div class="page-header">
+    <h1><i class="bi bi-journal-text me-3 text-secondary"></i>审计日志</h1>
+    <div class="btn-group page-toolbar-group">
+        <button id="reloadAudits" class="btn btn-outline-primary" type="button">
+            <i class="bi bi-arrow-clockwise me-1"></i>刷新
+        </button>
+        <button id="exportCsv" class="btn btn-outline-secondary" type="button">
+            <i class="bi bi-file-earmark-spreadsheet me-1"></i>导出 CSV
+        </button>
+        <button id="exportExcel" class="btn btn-outline-secondary" type="button">
+            <i class="bi bi-file-earmark-excel me-1"></i>导出 Excel
+        </button>
     </div>
 </div>
 
 <div id="auditAlert" class="alert d-none" role="alert"></div>
 
-<div class="card shadow-sm mb-3">
-    <div class="card-body">
-        <div class="row g-2">
-            <div class="col-md-3">
-                <label class="form-label">日志类型</label>
-                <select id="auditType" class="form-select">
-                    <option value="roles">角色变更</option>
-                    <option value="permissions">权限变更</option>
-                    <option value="operations">操作日志</option>
-                    <option value="logins">登录日志</option>
-                </select>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">起始时间</label>
-                <input id="fromUtc" class="form-control" type="datetime-local" />
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">结束时间</label>
-                <input id="toUtc" class="form-control" type="datetime-local" />
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">关键字</label>
-                <input id="keyword" class="form-control" type="text" placeholder="事件类型/负载关键字" />
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">事件类型</label>
-                <input id="eventType" class="form-control" type="text" />
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">用户标识</label>
-                <input id="userId" class="form-control" type="text" />
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">链路标识</label>
-                <input id="traceId" class="form-control" type="text" />
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">每页</label>
-                <select id="pageSize" class="form-select">
-                    <option value="10">10</option>
-                    <option value="20" selected>20</option>
-                    <option value="50">50</option>
-                </select>
-            </div>
+<div class="filter-card">
+    <div class="row g-3">
+        <div class="col-md-3">
+            <label class="form-label"><i class="bi bi-collection me-1"></i>日志类型</label>
+            <select id="auditType" class="form-select">
+                <option value="roles">角色变更</option>
+                <option value="permissions">权限变更</option>
+                <option value="operations">操作日志</option>
+                <option value="logins">登录日志</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label"><i class="bi bi-calendar me-1"></i>起始时间</label>
+            <input id="fromUtc" class="form-control" type="datetime-local" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label"><i class="bi bi-calendar me-1"></i>结束时间</label>
+            <input id="toUtc" class="form-control" type="datetime-local" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label"><i class="bi bi-search me-1"></i>关键字</label>
+            <input id="keyword" class="form-control" type="text" placeholder="事件类型/负载关键字" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label"><i class="bi bi-lightning me-1"></i>事件类型</label>
+            <input id="eventType" class="form-control" type="text" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label"><i class="bi bi-person me-1"></i>用户标识</label>
+            <input id="userId" class="form-control" type="text" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label"><i class="bi bi-hash me-1"></i>链路标识</label>
+            <input id="traceId" class="form-control" type="text" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label"><i class="bi bi-layout-text-sidebar me-1"></i>每页</label>
+            <select id="pageSize" class="form-select">
+                <option value="10">10</option>
+                <option value="20" selected>20</option>
+                <option value="50">50</option>
+            </select>
         </div>
     </div>
 </div>
 
-<div class="card shadow-sm">
+<div class="card">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
-                    <th>事件类型</th>
-                    <th>时间(UTC)</th>
-                    <th>Outbox</th>
-                    <th>签名算法</th>
-                    <th class="text-end">操作</th>
+                    <th><i class="bi bi-lightning me-1"></i>事件类型</th>
+                    <th><i class="bi bi-clock me-1"></i>时间(UTC)</th>
+                    <th><i class="bi bi-inbox me-1"></i>Outbox</th>
+                    <th><i class="bi bi-shield-check me-1"></i>签名算法</th>
+                    <th class="text-end"><i class="bi bi-gear me-1"></i>操作</th>
                 </tr>
             </thead>
             <tbody id="auditsTableBody">
@@ -80,8 +84,8 @@
             </tbody>
         </table>
     </div>
-    <div class="card-body border-top d-flex justify-content-between align-items-center">
-        <span id="pageSummary" class="text-muted small"></span>
+    <div class="pagination-wrapper">
+        <span id="pageSummary" class="page-summary"></span>
         <div class="btn-group">
             <button id="prevPage" class="btn btn-outline-secondary btn-sm" type="button">上一页</button>
             <button id="nextPage" class="btn btn-outline-secondary btn-sm" type="button">下一页</button>
@@ -110,7 +114,7 @@
                     <dd class="col-sm-9 text-break" id="detailSignature"></dd>
                 </dl>
                 <label class="form-label">Payload</label>
-                <pre id="detailPayload" class="bg-light border rounded p-3 mb-0" style="min-height: 200px;"></pre>
+                <pre id="detailPayload" class="detail-payload mb-0"></pre>
             </div>
         </div>
     </div>
@@ -293,7 +297,7 @@
                                     data-payload-hash='${encodedHash}'
                                     data-chain-hash='${encodedChainHash}'
                                     data-signature='${encodedSignature}'>
-                                    查看
+                                    <i class="bi bi-eye me-1"></i>查看
                                 </button>
                             </td>
                         </tr>`;
@@ -405,4 +409,3 @@
         })();
     </script>
 }
-

@@ -5,38 +5,70 @@
     string apiKey = Configuration["Authentication:ApiKey"] ?? string.Empty;
 }
 
-<div class="row justify-content-center">
-    <div class="col-lg-6">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <h1 class="h4 mb-3">账号登录</h1>
-                <div id="loginAlert" class="alert d-none" role="alert"></div>
+<div class="login-container">
+    <div class="login-wrapper">
+        <div class="login-brand">
+            <div class="brand-icon">
+                <i class="bi bi-shield-check"></i>
+            </div>
+            <h1 class="brand-title">Insight</h1>
+            <p class="brand-subtitle">管理平台</p>
+        </div>
+        
+        <div class="login-card">
+            <div class="login-header">
+                <h2><i class="bi bi-person-circle me-2"></i>账号登录</h2>
+                <p class="text-muted mb-0">请输入您的账号凭据</p>
+            </div>
+            
+            <div id="loginAlert" class="alert d-none" role="alert"></div>
+            
+            <div class="login-form">
                 <div class="mb-3">
-                    <label class="form-label">账号</label>
-                    <input id="loginUserId" class="form-control" type="text" value = "admin" autocomplete="username" />
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">密码</label>
-                    <input id="loginPassword" class="form-control" type="password" value = "Admin@2026" autocomplete="current-password" />
-                </div>
-                <div class="mb-3">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <label class="form-label mb-0">验证码</label>
-                        <button id="requestChallenge" class="btn btn-outline-secondary btn-sm" type="button">获取验证码</button>
+                    <label class="form-label"><i class="bi bi-person me-2"></i>账号</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-at"></i></span>
+                        <input id="loginUserId" class="form-control" type="text" value = "admin" placeholder="请输入账号" autocomplete="username" />
                     </div>
-                    <div class="input-group mt-2">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label"><i class="bi bi-key me-2"></i>密码</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                        <input id="loginPassword" class="form-control" type="password" value = "Admin@2026" placeholder="请输入密码" autocomplete="current-password" />
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <div class="login-challenge-header">
+                        <label class="form-label mb-0"><i class="bi bi-shield-check me-2"></i>验证码</label>
+                        <button id="requestChallenge" class="btn btn-outline-primary btn-sm" type="button">
+                            <i class="bi bi-arrow-clockwise me-1"></i>获取验证码
+                        </button>
+                    </div>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-chat-dots"></i></span>
                         <input id="captchaCode" class="form-control" type="text" placeholder="输入验证码" />
-                        <span class="input-group-text" id="captchaHint">未获取</span>
+                        <span class="input-group-text bg-light" id="captchaHint">待获取</span>
                     </div>
                     <input id="captchaToken" type="hidden" />
                 </div>
                 <div class="d-grid">
-                    <button id="loginButton" class="btn btn-primary" type="button">登录</button>
-                </div>
-                <div class="alert alert-warning mt-3 mb-0" role="alert">
-                    如果系统被看门狗锁定导致无法登录，可直接前往 <a href="/pages/systems">系统保护页</a> 使用“系统恢复”卡片执行紧急恢复。
+                    <button id="loginButton" class="btn btn-primary btn-lg" type="button">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>登录
+                    </button>
                 </div>
             </div>
+            
+            <div class="login-footer">
+                <div class="alert alert-warning mb-0" role="alert">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    如果系统被看门狗锁定导致无法登录，可直接前往 <a href="/pages/systems" class="alert-link">系统保护页</a> 使用"系统恢复"卡片执行紧急恢复。
+                </div>
+            </div>
+        </div>
+        
+        <div class="login-copyright">
+            <p class="mb-0">&copy; 2026 Insight 管理平台. All rights reserved.</p>
         </div>
     </div>
 </div>
@@ -92,6 +124,8 @@
                         captchaTokenInput.value = result.token;
                         captchaCodeInput.value = result.code;
                         captchaHint.textContent = `有效期至 ${new Date(result.expiresAtUtc).toLocaleTimeString()}`;
+                        captchaHint.classList.remove("bg-light");
+                        captchaHint.classList.add("bg-success", "text-white");
                         setAlert("验证码已生成，请完成登录。", "success");
                     })
                     .catch(error => {
