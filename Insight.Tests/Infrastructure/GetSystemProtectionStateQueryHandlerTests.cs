@@ -16,7 +16,7 @@ public class GetSystemProtectionStateQueryHandlerTests
     public async Task Should_ReturnSnapshotFromStore_When_Queried()
     {
         SystemProtectionStateSnapshot snapshot = new(
-            SystemProtectionMode.ReadOnly,
+            SystemProtectionMode.ReadOnlyDegraded,
             "manual switch",
             new DateTime(2026, 3, 18, 4, 0, 0, DateTimeKind.Utc));
         Mock<ISystemProtectionStateStore> stateStore = new();

@@ -47,6 +47,6 @@ public class GetSystemStatusQueryHandlerTests
         result.Value!.HardwareProfileCount.Should().Be(2);
         result.Value.AdminKeyCount.Should().Be(1);
         result.Value.RecoveryTokenCount.Should().Be(3);
-        result.Value.GeneratedAtUtc.Should().Be(utcNow);
+        result.Value.CheckedAtUtc.Should().Be(utcNow);
     }
 }

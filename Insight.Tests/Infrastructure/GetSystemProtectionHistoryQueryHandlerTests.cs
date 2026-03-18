@@ -29,14 +29,14 @@ public class GetSystemProtectionHistoryQueryHandlerTests
             },
             new SystemProtectionStateHistory
             {
-                Mode = SystemProtectionMode.ReadOnly,
+                Mode = SystemProtectionMode.ReadOnlyDegraded,
                 Reason = "readonly",
                 ChangedBy = "operator",
                 ChangedAtUtc = new DateTime(2026, 3, 18, 2, 0, 0, DateTimeKind.Utc)
             },
             new SystemProtectionStateHistory
             {
-                Mode = SystemProtectionMode.Lockdown,
+                Mode = SystemProtectionMode.EmergencyLocked,
                 Reason = "lockdown",
                 ChangedBy = "admin",
                 ChangedAtUtc = new DateTime(2026, 3, 18, 3, 0, 0, DateTimeKind.Utc)
@@ -69,7 +69,7 @@ public class GetSystemProtectionHistoryQueryHandlerTests
             },
             new SystemProtectionStateHistory
             {
-                Mode = SystemProtectionMode.ReadOnly,
+                Mode = SystemProtectionMode.ReadOnlyDegraded,
                 Reason = "latest",
                 ChangedBy = "operator",
                 ChangedAtUtc = new DateTime(2026, 3, 18, 2, 0, 0, DateTimeKind.Utc)
