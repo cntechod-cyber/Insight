@@ -92,6 +92,9 @@ public static class RequestMappingExtensions
             ValueType = request.ValueType,
             IsSensitive = request.IsSensitive,
             IsEnabled = request.IsEnabled,
+            IsRequired = request.IsRequired,
+            MaxLength = request.MaxLength,
+            RegexPattern = request.RegexPattern,
             Description = request.Description
         };
     }
@@ -246,6 +249,21 @@ public static class RequestMappingExtensions
             UserId = userId,
             ConsumerModuleName = moduleName,
             FieldCodes = normalizedFieldCodes
+        };
+    }
+
+    /// <summary>
+    /// 将业务模块名称转换为用户扩展资料字段目录查询模型。
+    /// </summary>
+    /// <param name="moduleName">业务模块名称。</param>
+    /// <param name="writableOnly">是否仅返回可写字段。</param>
+    /// <returns>字段目录查询模型。</returns>
+    public static GetUserProfileFieldCatalogQuery ToGetUserProfileFieldCatalogQuery(this string moduleName, bool writableOnly)
+    {
+        return new GetUserProfileFieldCatalogQuery
+        {
+            ConsumerModuleName = moduleName,
+            WritableOnly = writableOnly
         };
     }
 

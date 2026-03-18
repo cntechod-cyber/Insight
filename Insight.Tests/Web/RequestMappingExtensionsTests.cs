@@ -64,6 +64,9 @@ public class RequestMappingExtensionsTests
             DisplayName = "微信号",
             ValueType = "Text",
             IsSensitive = true,
+            IsRequired = true,
+            MaxLength = 32,
+            RegexPattern = "^[a-zA-Z0-9_-]+$",
             Description = "用户微信号"
         };
 
@@ -73,6 +76,9 @@ public class RequestMappingExtensionsTests
         command.DisplayName.Should().Be("微信号");
         command.ValueType.Should().Be("Text");
         command.IsSensitive.Should().BeTrue();
+        command.IsRequired.Should().BeTrue();
+        command.MaxLength.Should().Be(32);
+        command.RegexPattern.Should().Be("^[a-zA-Z0-9_-]+$");
         command.Description.Should().Be("用户微信号");
     }
 
@@ -103,6 +109,15 @@ public class RequestMappingExtensionsTests
         query.UserId.Should().Be("u-200");
         query.ConsumerModuleName.Should().Be("CRM");
         query.FieldCodes.Should().BeEquivalentTo("wechat_id", "mobile_phone");
+    }
+
+    [Test]
+    public void Should_MapUserProfileFieldCatalogQuery_When_QueryParametersConverted()
+    {
+        var query = "CRM".ToGetUserProfileFieldCatalogQuery(true);
+
+        query.ConsumerModuleName.Should().Be("CRM");
+        query.WritableOnly.Should().BeTrue();
     }
 
     [Test]

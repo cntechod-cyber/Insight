@@ -33,6 +33,21 @@ public class UserProfileFieldDefinition : BaseEntity
     public bool IsEnabled { get; set; } = true;
 
     /// <summary>
+    /// 是否必填。
+    /// </summary>
+    public bool IsRequired { get; set; }
+
+    /// <summary>
+    /// 最大长度。
+    /// </summary>
+    public int? MaxLength { get; set; }
+
+    /// <summary>
+    /// 正则校验模式。
+    /// </summary>
+    public string? RegexPattern { get; set; }
+
+    /// <summary>
     /// 字段说明。
     /// </summary>
     public string? Description { get; set; }

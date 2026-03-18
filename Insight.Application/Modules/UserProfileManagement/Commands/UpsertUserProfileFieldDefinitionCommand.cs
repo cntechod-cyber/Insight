@@ -33,6 +33,21 @@ public sealed class UpsertUserProfileFieldDefinitionCommand : BaseCommand, IAuth
     public bool IsEnabled { get; init; } = true;
 
     /// <summary>
+    /// 是否必填。
+    /// </summary>
+    public bool IsRequired { get; init; }
+
+    /// <summary>
+    /// 最大长度。
+    /// </summary>
+    public int? MaxLength { get; init; }
+
+    /// <summary>
+    /// 正则校验模式。
+    /// </summary>
+    public string? RegexPattern { get; init; }
+
+    /// <summary>
     /// 字段说明。
     /// </summary>
     public string? Description { get; init; }

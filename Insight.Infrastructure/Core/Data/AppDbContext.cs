@@ -242,6 +242,7 @@ namespace Insight.Infrastructure.Core.Data
                 builder.Property(entity => entity.FieldCode).IsRequired().HasMaxLength(64);
                 builder.Property(entity => entity.DisplayName).IsRequired().HasMaxLength(128);
                 builder.Property(entity => entity.ValueType).HasConversion<int>();
+                builder.Property(entity => entity.RegexPattern).HasMaxLength(512);
                 builder.Property(entity => entity.Description).HasMaxLength(256);
                 builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
                 builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);

@@ -10,6 +10,7 @@ using Insight.Shared.Time.Implementations;
 using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using System.Text.RegularExpressions;
 
 namespace Insight.Infrastructure.Modules.UserProfileManagement.Handlers;
 
@@ -69,6 +70,24 @@ public sealed class UpsertUserProfileFieldDefinitionCommandHandler : ICommandHan
             return Result<UserProfileFieldDefinitionSummary>.Fail("字段值类型无效。", "USER_PROFILE_FIELD_TYPE_INVALID");
         }
 
+        if (command.MaxLength.HasValue && command.MaxLength.Value <= 0)
+        {
+            return Result<UserProfileFieldDefinitionSummary>.Fail("最大长度必须大于零。", "USER_PROFILE_FIELD_MAX_LENGTH_INVALID");
+        }
+
+        string? regexPattern = string.IsNullOrWhiteSpace(command.RegexPattern) ? null : command.RegexPattern.Trim();
+        if (regexPattern != null)
+        {
+            try
+            {
+                _ = Regex.IsMatch(string.Empty, regexPattern);
+            }
+            catch (ArgumentException)
+            {
+                return Result<UserProfileFieldDefinitionSummary>.Fail("正则表达式无效。", "USER_PROFILE_FIELD_REGEX_INVALID");
+            }
+        }
+
         string normalizedFieldCode = command.FieldCode.Trim();
         string normalizedDisplayName = command.DisplayName.Trim();
         UserProfileFieldDefinition? entity = await _dbContext.UserProfileFieldDefinitions
@@ -83,6 +102,9 @@ public sealed class UpsertUserProfileFieldDefinitionCommandHandler : ICommandHan
                 ValueType = valueType,
                 IsSensitive = command.IsSensitive,
                 IsEnabled = command.IsEnabled,
+                IsRequired = command.IsRequired,
+                MaxLength = command.MaxLength,
+                RegexPattern = regexPattern,
                 Description = string.IsNullOrWhiteSpace(command.Description) ? null : command.Description.Trim(),
                 CreatedAt = utcNow,
                 CreatedBy = "system"
@@ -95,6 +117,9 @@ public sealed class UpsertUserProfileFieldDefinitionCommandHandler : ICommandHan
             entity.ValueType = valueType;
             entity.IsSensitive = command.IsSensitive;
             entity.IsEnabled = command.IsEnabled;
+            entity.IsRequired = command.IsRequired;
+            entity.MaxLength = command.MaxLength;
+            entity.RegexPattern = regexPattern;
             entity.Description = string.IsNullOrWhiteSpace(command.Description) ? null : command.Description.Trim();
             entity.UpdatedAt = utcNow;
             entity.UpdatedBy = "system";
@@ -107,6 +132,9 @@ public sealed class UpsertUserProfileFieldDefinitionCommandHandler : ICommandHan
             entity.ValueType.ToString(),
             entity.IsSensitive,
             entity.IsEnabled,
+            entity.IsRequired,
+            entity.MaxLength,
+            entity.RegexPattern,
             entity.Description);
         return Result<UserProfileFieldDefinitionSummary>.Success(summary);
     }

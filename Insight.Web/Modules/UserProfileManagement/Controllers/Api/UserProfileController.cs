@@ -144,4 +144,19 @@ public class UserProfileController : ControllerBase
 
         return this.OkApiResponse(detail);
     }
+
+    /// <summary>
+    /// 获取当前模块可见的字段目录。
+    /// </summary>
+    /// <param name="moduleName">业务模块名称。</param>
+    /// <param name="writableOnly">是否仅返回可写字段。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>字段目录结果。</returns>
+    [HttpGet("catalog")]
+    public async Task<IActionResult> GetCatalogAsync([FromQuery] string moduleName, [FromQuery] bool writableOnly, CancellationToken cancellationToken)
+    {
+        GetUserProfileFieldCatalogQuery query = moduleName.ToGetUserProfileFieldCatalogQuery(writableOnly);
+        IReadOnlyList<UserProfileFieldCatalogItem>? items = await _queryBus.SendAsync<GetUserProfileFieldCatalogQuery, IReadOnlyList<UserProfileFieldCatalogItem>>(query, cancellationToken);
+        return this.OkApiResponse(items ?? Array.Empty<UserProfileFieldCatalogItem>());
+    }
 }

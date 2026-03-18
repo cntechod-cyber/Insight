@@ -9,6 +9,7 @@ using Insight.Shared.Time.Implementations;
 using Insight.Shared.Time.Interfaces;
 using Insight.Shared.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using System.Text.RegularExpressions;
 
 namespace Insight.Infrastructure.Modules.UserProfileManagement.Handlers;
 
@@ -107,6 +108,21 @@ public sealed class SetUserProfileValueCommandHandler : ICommandHandler<SetUserP
         if (definition == null)
         {
             return Result<UserProfileValueItem>.Fail("字段定义不存在。", "USER_PROFILE_FIELD_NOT_FOUND");
+        }
+
+        if (definition.IsRequired && string.IsNullOrWhiteSpace(normalizedValue))
+        {
+            return Result<UserProfileValueItem>.Fail("字段值不能为空。", "USER_PROFILE_VALUE_REQUIRED");
+        }
+
+        if (definition.MaxLength.HasValue && normalizedValue.Length > definition.MaxLength.Value)
+        {
+            return Result<UserProfileValueItem>.Fail("字段值长度超出限制。", "USER_PROFILE_VALUE_TOO_LONG");
+        }
+
+        if (!string.IsNullOrWhiteSpace(definition.RegexPattern) && !Regex.IsMatch(normalizedValue, definition.RegexPattern))
+        {
+            return Result<UserProfileValueItem>.Fail("字段值格式不正确。", "USER_PROFILE_VALUE_FORMAT_INVALID");
         }
 
         UserProfileFieldGrant? grant = await _dbContext.UserProfileFieldGrants

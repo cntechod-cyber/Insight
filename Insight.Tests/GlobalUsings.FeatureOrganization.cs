@@ -3,6 +3,7 @@ global using Insight.Application.Core.Interfaces;
 global using Insight.Application.Core.Messaging;
 global using Insight.Application.Core.Messaging.Commands;
 global using Insight.Application.Core.Messaging.Queries;
+global using Insight.Application.Modules.UserProfileManagement.Models;
 global using Insight.Application.Modules.PermissionManagement.Interfaces;
 global using Insight.Application.Modules.PermissionManagement.Models;
 global using Insight.Application.Modules.SystemManagement.Commands;

@@ -588,6 +588,285 @@ public class UserProfileCommandHandlerTests
         entity.FieldCode.Should().Be("mobile_phone");
     }
 
+    [Test]
+    public async Task Should_ReturnFieldCatalog_When_ModuleConfigured()
+    {
+        await using var context = await CreateContextAsync();
+        context.UserProfileFieldDefinitions.AddRange(
+            new UserProfileFieldDefinition
+            {
+                FieldCode = "mobile_phone",
+                DisplayName = "手机号",
+                ValueType = UserProfileFieldValueType.Text,
+                IsSensitive = true,
+                IsEnabled = true,
+                Description = "手机号字段",
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            },
+            new UserProfileFieldDefinition
+            {
+                FieldCode = "wechat_id",
+                DisplayName = "微信号",
+                ValueType = UserProfileFieldValueType.Text,
+                IsEnabled = true,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            });
+        context.UserProfileFieldGrants.AddRange(
+            new UserProfileFieldGrant
+            {
+                ModuleName = "CRM",
+                FieldCode = "mobile_phone",
+                CanRead = true,
+                CanWrite = true,
+                IsEnabled = true,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            },
+            new UserProfileFieldGrant
+            {
+                ModuleName = "CRM",
+                FieldCode = "wechat_id",
+                CanRead = true,
+                CanWrite = false,
+                IsEnabled = true,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            });
+        context.UserProfileFieldAliases.Add(new UserProfileFieldAlias
+        {
+            ModuleName = "CRM",
+            AliasCode = "customer_mobile",
+            FieldCode = "mobile_phone",
+            IsEnabled = true,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var handler = new GetUserProfileFieldCatalogQueryHandler(context);
+
+        var result = await handler.HandleAsync(new GetUserProfileFieldCatalogQuery
+        {
+            ConsumerModuleName = "CRM"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().NotBeNull();
+        result.Value!.Should().HaveCount(2);
+        UserProfileFieldCatalogItem mobile = result.Value.Single(item => item.FieldCode == "mobile_phone");
+        mobile.RequestedFieldCode.Should().Be("customer_mobile");
+        mobile.SourceKind.Should().Be("Alias");
+        mobile.CanWrite.Should().BeTrue();
+        mobile.IsSensitive.Should().BeTrue();
+        mobile.IsRequired.Should().BeFalse();
+        mobile.Description.Should().Be("手机号字段");
+        UserProfileFieldCatalogItem wechat = result.Value.Single(item => item.FieldCode == "wechat_id");
+        wechat.RequestedFieldCode.Should().Be("wechat_id");
+        wechat.SourceKind.Should().Be("FieldCode");
+        wechat.CanWrite.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Should_FilterWritableFields_When_CatalogRequestedWritableOnly()
+    {
+        await using var context = await CreateContextAsync();
+        context.UserProfileFieldDefinitions.AddRange(
+            new UserProfileFieldDefinition
+            {
+                FieldCode = "mobile_phone",
+                DisplayName = "手机号",
+                ValueType = UserProfileFieldValueType.Text,
+                IsEnabled = true,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            },
+            new UserProfileFieldDefinition
+            {
+                FieldCode = "wechat_id",
+                DisplayName = "微信号",
+                ValueType = UserProfileFieldValueType.Text,
+                IsEnabled = true,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            });
+        context.UserProfileFieldGrants.AddRange(
+            new UserProfileFieldGrant
+            {
+                ModuleName = "CRM",
+                FieldCode = "mobile_phone",
+                CanRead = true,
+                CanWrite = true,
+                IsEnabled = true,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            },
+            new UserProfileFieldGrant
+            {
+                ModuleName = "CRM",
+                FieldCode = "wechat_id",
+                CanRead = true,
+                CanWrite = false,
+                IsEnabled = true,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            });
+        await context.SaveChangesAsync();
+        var handler = new GetUserProfileFieldCatalogQueryHandler(context);
+
+        var result = await handler.HandleAsync(new GetUserProfileFieldCatalogQuery
+        {
+            ConsumerModuleName = "CRM",
+            WritableOnly = true
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().NotBeNull();
+        result.Value!.Should().ContainSingle();
+        result.Value.Single().FieldCode.Should().Be("mobile_phone");
+    }
+
+    [Test]
+    public async Task Should_ReturnFail_When_ProfileValueExceedsMaxLength()
+    {
+        await using var context = await CreateContextAsync();
+        context.UserAccounts.Add(new UserAccount
+        {
+            UserId = "u-max",
+            DisplayName = "长度用户",
+            Email = "max@test.local",
+            Roles = "user",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        context.UserProfileFieldDefinitions.Add(new UserProfileFieldDefinition
+        {
+            FieldCode = "wechat_id",
+            DisplayName = "微信号",
+            ValueType = UserProfileFieldValueType.Text,
+            IsEnabled = true,
+            MaxLength = 5,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        context.UserProfileFieldGrants.Add(new UserProfileFieldGrant
+        {
+            ModuleName = "CRM",
+            FieldCode = "wechat_id",
+            CanRead = true,
+            CanWrite = true,
+            IsEnabled = true,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var unitOfWork = new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
+        var handler = new SetUserProfileValueCommandHandler(context, unitOfWork);
+
+        var result = await handler.HandleAsync(new SetUserProfileValueCommand
+        {
+            UserId = "u-max",
+            ConsumerModuleName = "CRM",
+            FieldCode = "wechat_id",
+            Value = "abcdef"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("USER_PROFILE_VALUE_TOO_LONG");
+    }
+
+    [Test]
+    public async Task Should_ReturnFail_When_ProfileValueDoesNotMatchRegex()
+    {
+        await using var context = await CreateContextAsync();
+        context.UserAccounts.Add(new UserAccount
+        {
+            UserId = "u-regex",
+            DisplayName = "正则用户",
+            Email = "regex@test.local",
+            Roles = "user",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        context.UserProfileFieldDefinitions.Add(new UserProfileFieldDefinition
+        {
+            FieldCode = "mobile_phone",
+            DisplayName = "手机号",
+            ValueType = UserProfileFieldValueType.Text,
+            IsEnabled = true,
+            RegexPattern = "^1\\d{10}$",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        context.UserProfileFieldGrants.Add(new UserProfileFieldGrant
+        {
+            ModuleName = "CRM",
+            FieldCode = "mobile_phone",
+            CanRead = true,
+            CanWrite = true,
+            IsEnabled = true,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var unitOfWork = new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
+        var handler = new SetUserProfileValueCommandHandler(context, unitOfWork);
+
+        var result = await handler.HandleAsync(new SetUserProfileValueCommand
+        {
+            UserId = "u-regex",
+            ConsumerModuleName = "CRM",
+            FieldCode = "mobile_phone",
+            Value = "abc"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("USER_PROFILE_VALUE_FORMAT_INVALID");
+    }
+
+    [Test]
+    public async Task Should_ReturnRuleMetadata_When_FieldCatalogRequested()
+    {
+        await using var context = await CreateContextAsync();
+        context.UserProfileFieldDefinitions.Add(new UserProfileFieldDefinition
+        {
+            FieldCode = "mobile_phone",
+            DisplayName = "手机号",
+            ValueType = UserProfileFieldValueType.Text,
+            IsEnabled = true,
+            IsRequired = true,
+            MaxLength = 11,
+            RegexPattern = "^1\\d{10}$",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        context.UserProfileFieldGrants.Add(new UserProfileFieldGrant
+        {
+            ModuleName = "CRM",
+            FieldCode = "mobile_phone",
+            CanRead = true,
+            CanWrite = true,
+            IsEnabled = true,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var handler = new GetUserProfileFieldCatalogQueryHandler(context);
+
+        var result = await handler.HandleAsync(new GetUserProfileFieldCatalogQuery
+        {
+            ConsumerModuleName = "CRM"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().NotBeNull();
+        result.Value!.Should().ContainSingle();
+        UserProfileFieldCatalogItem item = result.Value.Single();
+        item.IsRequired.Should().BeTrue();
+        item.MaxLength.Should().Be(11);
+        item.RegexPattern.Should().Be("^1\\d{10}$");
+    }
+
     private static async Task<AppDbContext> CreateContextAsync()
     {
         var connection = new SqliteConnection("DataSource=:memory:");
