@@ -1,5 +1,6 @@
 ﻿using FluentAssertions;
 using Insight.Infrastructure.Core.DependencyInjection;
+using Insight.Infrastructure.Modules.UserProfileManagement.Services;
 using Insight.Shared.Cache.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -49,6 +50,7 @@ public class InfrastructureServiceCollectionExtensionsTests
         provider.GetService<IFeatureFlagService>().Should().NotBeNull();
         provider.GetService<ICacheService>().Should().NotBeNull();
         provider.GetService<IAuditOutboxMessagePublisher>().Should().NotBeNull();
+        provider.GetService<UserProfileSeedInitializer>().Should().NotBeNull();
     }
 }
 

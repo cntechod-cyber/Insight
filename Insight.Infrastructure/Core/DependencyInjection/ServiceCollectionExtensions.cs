@@ -3,6 +3,7 @@ using Insight.Infrastructure.Core.Repositories;
 using Insight.Infrastructure.Core.Resilience.Options;
 using Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
 using Insight.Infrastructure.Modules.AuditOutbox.Options;
+using Insight.Infrastructure.Modules.UserProfileManagement.Services;
 using Insight.Shared.Cache.Implementations;
 using Insight.Shared.Cache.Interfaces;
 using Insight.Shared.Time.Implementations;
@@ -84,6 +85,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IRolePermissionSeedStatusStore, RolePermissionSeedStatusStore>();
         services.AddScoped<RolePermissionSeedInitializer>();
         services.AddScoped<UserIdentitySeedInitializer>();
+        services.AddScoped<UserProfileSeedInitializer>();
         services.AddSingleton<IFailureCounter, InMemoryFailureCounter>();
         services.AddSingleton<InMemoryDistributedLock>();
 

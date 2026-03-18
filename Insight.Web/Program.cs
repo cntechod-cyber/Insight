@@ -8,6 +8,7 @@ using Insight.Web.Core.Extensions;
 using Insight.Web.Core.Observability;
 using Insight.Web.Core.Observability.Interfaces;
 using Insight.Web.Core.Observability.Services;
+using Insight.Infrastructure.Modules.UserProfileManagement.Services;
 using Insight.Web.Core.Security;
 using Insight.Web.Services.Authentication;
 using Insight.Web.Services.Context;
@@ -250,6 +251,7 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
     var startupSecurityConfigurationValidator = scope.ServiceProvider.GetRequiredService<StartupSecurityConfigurationValidator>();
     var rolePermissionSeedInitializer = scope.ServiceProvider.GetRequiredService<RolePermissionSeedInitializer>();
     var userIdentitySeedInitializer = scope.ServiceProvider.GetRequiredService<UserIdentitySeedInitializer>();
+    var userProfileSeedInitializer = scope.ServiceProvider.GetRequiredService<UserProfileSeedInitializer>();
     var rolePermissionSeedStatusStore = scope.ServiceProvider.GetRequiredService<IRolePermissionSeedStatusStore>();
     bool skipDataSeedOnStartup = builder.Configuration.GetValue<bool>("Startup:SkipDataSeedOnStartup");
     startupSecurityConfigurationValidator.Validate();
@@ -298,6 +300,7 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
     {
         await rolePermissionSeedInitializer.SeedAsync();
         await userIdentitySeedInitializer.SeedAsync();
+        await userProfileSeedInitializer.SeedAsync();
     }
     else
     {
