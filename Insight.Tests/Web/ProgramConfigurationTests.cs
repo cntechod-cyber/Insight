@@ -31,8 +31,6 @@ public class ProgramConfigurationTests
                             ["OpenTelemetry:UseConsoleExporter"] = "true",
                             ["OpenTelemetry:UseOtlpExporter"] = "false",
                             ["ConnectionStrings:DefaultConnection"] = $"Data Source={databasePath}",
-                            ["Startup:ApplyMigrationsOnStartup"] = "true",
-                            ["Startup:FailOnPendingMigrations"] = "false",
                             ["Startup:SkipDataSeedOnStartup"] = "true"
                         });
                     });
@@ -104,8 +102,6 @@ public class ProgramConfigurationTests
                     config.AddInMemoryCollection(new Dictionary<string, string?>
                     {
                         ["Authentication:ApiKey"] = string.Empty,
-                        ["Startup:ApplyMigrationsOnStartup"] = "false",
-                        ["Startup:FailOnPendingMigrations"] = "false",
                         ["Startup:SkipDataSeedOnStartup"] = "true"
                     });
                 });
@@ -139,8 +135,6 @@ public class ProgramConfigurationTests
                             ["OpenTelemetry:OtlpEndpoint"] = "http://localhost:4317",
                             ["OpenTelemetry:OtlpProtocol"] = "grpc",
                             ["ConnectionStrings:DefaultConnection"] = $"Data Source={databasePath}",
-                            ["Startup:ApplyMigrationsOnStartup"] = "true",
-                            ["Startup:FailOnPendingMigrations"] = "false",
                             ["Startup:SkipDataSeedOnStartup"] = "true"
                         });
                     });
@@ -178,8 +172,6 @@ public class ProgramConfigurationTests
                             ["GatewayRateLimiting:WindowSeconds"] = "60",
                             ["GatewayRateLimiting:QueueLimit"] = "0",
                             ["ConnectionStrings:DefaultConnection"] = $"Data Source={databasePath}",
-                            ["Startup:ApplyMigrationsOnStartup"] = "true",
-                            ["Startup:FailOnPendingMigrations"] = "false",
                             ["Startup:SkipDataSeedOnStartup"] = "true"
                         });
                     });

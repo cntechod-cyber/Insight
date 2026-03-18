@@ -3,12 +3,13 @@ using Insight.Application.Core.DependencyInjection;
 using Insight.Application.Core.Interfaces;
 using Insight.Application.Modules.Auth.Options;
 using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Core.Data.Services;
 using Insight.Infrastructure.Core.DependencyInjection;
+using Insight.Infrastructure.Modules.PermissionManagement.Services;
 using Insight.Web.Core.Extensions;
 using Insight.Web.Core.Observability;
 using Insight.Web.Core.Observability.Interfaces;
 using Insight.Web.Core.Observability.Services;
-using Insight.Infrastructure.Modules.UserProfileManagement.Services;
 using Insight.Web.Core.Security;
 using Insight.Web.Services.Authentication;
 using Insight.Web.Services.Context;
@@ -232,6 +233,13 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    var startupSecurityConfigurationValidator = scope.ServiceProvider.GetRequiredService<StartupSecurityConfigurationValidator>();
+    var databaseInitializationService = scope.ServiceProvider.GetRequiredService<DatabaseInitializationService>();
+    var rolePermissionSeedStatusStore = scope.ServiceProvider.GetRequiredService<IRolePermissionSeedStatusStore>();
+    bool skipDataSeedOnStartup = builder.Configuration.GetValue<bool>("Startup:SkipDataSeedOnStartup");
+    startupSecurityConfigurationValidator.Validate();
+    await databaseInitializationService.InitializeAsync(skipDataSeedOnStartup);
+
     var readinessCheck = new StartupReadinessHealthCheck(
         scope.ServiceProvider.GetRequiredService<IConfiguration>(),
         scope.ServiceProvider.GetRequiredService<IOptions<HeaderAuthenticationOptions>>(),
@@ -247,64 +255,6 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
     {
         logger.LogError("配置合规检查失败：{Description}", readinessResult.Description);
         throw new InvalidOperationException($"startup readiness validation failed: {readinessResult.Description}");
-    }
-    var startupSecurityConfigurationValidator = scope.ServiceProvider.GetRequiredService<StartupSecurityConfigurationValidator>();
-    var rolePermissionSeedInitializer = scope.ServiceProvider.GetRequiredService<RolePermissionSeedInitializer>();
-    var userIdentitySeedInitializer = scope.ServiceProvider.GetRequiredService<UserIdentitySeedInitializer>();
-    var userProfileSeedInitializer = scope.ServiceProvider.GetRequiredService<UserProfileSeedInitializer>();
-    var rolePermissionSeedStatusStore = scope.ServiceProvider.GetRequiredService<IRolePermissionSeedStatusStore>();
-    bool skipDataSeedOnStartup = builder.Configuration.GetValue<bool>("Startup:SkipDataSeedOnStartup");
-    startupSecurityConfigurationValidator.Validate();
-    string[] pendingMigrations = Array.Empty<string>();
-    bool applyMigrationsOnStartup = builder.Configuration.GetValue<bool>("Startup:ApplyMigrationsOnStartup");
-    bool failOnPendingMigrations = builder.Configuration.GetValue<bool>("Startup:FailOnPendingMigrations");
-    string[] definedMigrations = dbContext.Database.GetMigrations().ToArray();
-    if (applyMigrationsOnStartup)
-    {
-        if (definedMigrations.Any())
-        {
-            dbContext.Database.Migrate();
-        }
-        else
-        {
-            await dbContext.Database.EnsureCreatedAsync();
-        }
-    }
-    else
-    {
-        if (definedMigrations.Any())
-        {
-            pendingMigrations = (await dbContext.Database.GetPendingMigrationsAsync()).ToArray();
-        }
-        else
-        {
-            pendingMigrations = Array.Empty<string>();
-        }
-
-        if (pendingMigrations.Any())
-        {
-            string pendingMigrationMessage = string.Join(", ", pendingMigrations);
-            logger.LogWarning("Pending database migrations detected: {Migrations}", pendingMigrationMessage);
-            if (failOnPendingMigrations && !app.Environment.IsDevelopment())
-            {
-                throw new InvalidOperationException($"pending database migrations detected: {pendingMigrationMessage}");
-            }
-        }
-    }
-
-    if (skipDataSeedOnStartup)
-    {
-        rolePermissionSeedStatusStore.Report("skipped", 0, "startup_skip_data_seed", 0);
-    }
-    else if (!pendingMigrations.Any())
-    {
-        await rolePermissionSeedInitializer.SeedAsync();
-        await userIdentitySeedInitializer.SeedAsync();
-        await userProfileSeedInitializer.SeedAsync();
-    }
-    else
-    {
-        rolePermissionSeedStatusStore.Report("skipped", 0, "pending_migrations", 0);
     }
     var seedSnapshot = rolePermissionSeedStatusStore.GetSnapshot();
     logger.LogInformation(

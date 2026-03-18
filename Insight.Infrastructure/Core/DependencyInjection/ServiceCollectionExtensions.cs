@@ -1,4 +1,5 @@
 ﻿using Insight.Infrastructure.Core.Data;
+using Insight.Infrastructure.Core.Data.Services;
 using Insight.Infrastructure.Core.Repositories;
 using Insight.Infrastructure.Core.Resilience.Options;
 using Insight.Infrastructure.Modules.AuditOutbox.Interfaces;
@@ -64,6 +65,7 @@ public static class ServiceCollectionExtensions
         services.Configure<AuditMessageQueueOptions>(configuration.GetSection(AuditMessageQueueOptions.SectionName));
         services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
         services.AddScoped<DbContext>(serviceProvider => serviceProvider.GetRequiredService<AppDbContext>());
+        services.AddScoped<DatabaseInitializationService>();
         services.AddScoped<IUnitOfWork, Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork>();
         services.AddScoped(typeof(Insight.Shared.Repositories.Interfaces.IRepository<,>), typeof(Repository<,>));
         services.AddSingleton<ITimeProvider, SystemTimeProvider>();

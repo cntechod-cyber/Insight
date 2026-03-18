@@ -43,8 +43,6 @@ public class HealthEndpointIntegrationTests
                         ["AuditMessageQueue:RabbitMqExchange"] = "insight.audit",
                         ["AuditMessageQueue:RabbitMqRoutingKey"] = "audit.outbox",
                         ["AuditMessageQueue:RabbitMqQueue"] = "insight.audit.queue",
-                        ["Startup:ApplyMigrationsOnStartup"] = "false",
-                        ["Startup:FailOnPendingMigrations"] = "false",
                         ["Startup:SkipDataSeedOnStartup"] = "true"
                     };
                     configurationBuilder.AddInMemoryCollection(values);
@@ -75,8 +73,6 @@ public class HealthEndpointIntegrationTests
                     Dictionary<string, string?> values = new()
                     {
                         ["Authentication:ApiKey"] = "integration-test-api-key",
-                        ["Startup:ApplyMigrationsOnStartup"] = "false",
-                        ["Startup:FailOnPendingMigrations"] = "false",
                         ["Startup:SkipDataSeedOnStartup"] = "true"
                     };
                     configurationBuilder.AddInMemoryCollection(values);

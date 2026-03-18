@@ -10,7 +10,7 @@ namespace Insight.Tests.Web;
 public class ProgramStartupBehaviorTests
 {
     [Test]
-    public void Should_NotCreateSchema_When_AutoMigrationsDisabled_And_NoMigrationsDefined()
+    public void Should_CreateSchema_When_DatabaseDoesNotExist()
     {
         string databasePath = CreateTestDatabasePath();
         try
@@ -24,8 +24,6 @@ public class ProgramStartupBehaviorTests
                         {
                             ["ConnectionStrings:DefaultConnection"] = $"Data Source={databasePath}",
                             ["Authentication:ApiKey"] = "test-api-key-1234",
-                            ["Startup:ApplyMigrationsOnStartup"] = "false",
-                            ["Startup:FailOnPendingMigrations"] = "false",
                             ["Startup:SkipDataSeedOnStartup"] = "true"
                         });
                     });
@@ -38,7 +36,7 @@ public class ProgramStartupBehaviorTests
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table';";
                 long tableCount = (long)(command.ExecuteScalar() ?? 0L);
-                tableCount.Should().Be(0);
+                tableCount.Should().BeGreaterThan(0);
             }
         }
         finally
