@@ -118,4 +118,59 @@ public class FeatureFlagControllerTests
         response.Success.Should().BeTrue();
         response.TraceId.Should().Be("trace-flag-create");
     }
+
+    [Test]
+    public async Task Should_UpdateFeatureFlag_When_CommandSucceeds()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<UpdateFeatureFlagCommand, FeatureFlagValue>(
+                It.IsAny<UpdateFeatureFlagCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<FeatureFlagValue>.Success(new FeatureFlagValue("flag-update", false, DateTime.UtcNow)));
+        var controller = new FeatureFlagController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-flag-update" }
+            }
+        };
+
+        var result = await controller.UpdateAsync(
+            "flag-update",
+            new UpdateFeatureFlagRequest { Enabled = false },
+            CancellationToken.None);
+
+        var ok = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = ok.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeTrue();
+        response.TraceId.Should().Be("trace-flag-update");
+    }
+
+    [Test]
+    public async Task Should_ReturnBadRequest_When_DeleteFeatureFlagFailed()
+    {
+        var commandBus = new Mock<ICommandBus>();
+        var queryBus = new Mock<IQueryBus>();
+        commandBus.Setup(x => x.SendAsync<DeleteFeatureFlagCommand, bool>(
+                It.IsAny<DeleteFeatureFlagCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<bool>.Fail("delete failed", "FEATURE_FLAG_NOT_FOUND"));
+        var controller = new FeatureFlagController(commandBus.Object, queryBus.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { TraceIdentifier = "trace-flag-delete" }
+            }
+        };
+
+        var result = await controller.DeleteAsync("flag-missing", CancellationToken.None);
+
+        var objectResult = result.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(400);
+        var response = objectResult.Value.Should().BeOfType<ApiResponse>().Subject;
+        response.Success.Should().BeFalse();
+        response.Code.Should().Be("FEATURE_FLAG_NOT_FOUND");
+        response.TraceId.Should().Be("trace-flag-delete");
+    }
 }

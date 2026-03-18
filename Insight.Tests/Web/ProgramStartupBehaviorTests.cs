@@ -1,7 +1,11 @@
 using FluentAssertions;
+using Insight.Infrastructure.Core.Data;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;
@@ -26,6 +30,14 @@ public class ProgramStartupBehaviorTests
                             ["Authentication:ApiKey"] = "test-api-key-1234",
                             ["Startup:SkipDataSeedOnStartup"] = "true"
                         });
+                    });
+                    builder.ConfigureServices(services =>
+                    {
+                        services.RemoveAll<DbContextOptions<AppDbContext>>();
+                        services.RemoveAll<AppDbContext>();
+                        services.RemoveAll<DbContext>();
+                        services.AddDbContext<AppDbContext>(options => options.UseSqlite($"Data Source={databasePath}"));
+                        services.AddScoped<DbContext>(serviceProvider => serviceProvider.GetRequiredService<AppDbContext>());
                     });
                 }))
             {
