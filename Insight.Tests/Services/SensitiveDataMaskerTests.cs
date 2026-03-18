@@ -1,5 +1,7 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using Insight.Application.Core.Services;
+using Microsoft.Extensions.Logging;
+using Moq;
 using NUnit.Framework;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -26,12 +28,12 @@ public class SensitiveDataMaskerTests
             AdminKey = "admin-secret",
             Normal = "visible"
         };
-        var input = JsonSerializer.Serialize(json);
+        string input = JsonSerializer.Serialize(json);
 
-        var result = SensitiveDataMasker.MaskText(input);
+        string? result = SensitiveDataMasker.MaskText(input);
 
         result.Should().NotBeNull();
-        var node = JsonNode.Parse(result!);
+        JsonNode? node = JsonNode.Parse(result!);
         node!["ApiKey"]!.GetValue<string>().Should().Be("******");
         node!["AdminKey"]!.GetValue<string>().Should().Be("******");
         node!["Normal"]!.GetValue<string>().Should().Be("visible");
@@ -48,12 +50,12 @@ public class SensitiveDataMaskerTests
                 Other = "value"
             }
         };
-        var input = JsonSerializer.Serialize(json);
+        string input = JsonSerializer.Serialize(json);
 
-        var result = SensitiveDataMasker.MaskText(input);
+        string? result = SensitiveDataMasker.MaskText(input);
 
         result.Should().NotBeNull();
-        var node = JsonNode.Parse(result!);
+        JsonNode? node = JsonNode.Parse(result!);
         node!["Nested"]!["Password"]!.GetValue<string>().Should().Be("******");
         node!["Nested"]!["Other"]!.GetValue<string>().Should().Be("value");
     }
@@ -66,13 +68,13 @@ public class SensitiveDataMaskerTests
             new { Token = "token-1" },
             new { Token = "token-2" }
         };
-        var input = JsonSerializer.Serialize(json);
+        string input = JsonSerializer.Serialize(json);
 
-        var result = SensitiveDataMasker.MaskText(input);
+        string? result = SensitiveDataMasker.MaskText(input);
 
         result.Should().NotBeNull();
-        var node = JsonNode.Parse(result!);
-        var array = node!.AsArray();
+        JsonNode? node = JsonNode.Parse(result!);
+        JsonArray array = node!.AsArray();
         array[0]!["Token"]!.GetValue<string>().Should().Be("******");
         array[1]!["Token"]!.GetValue<string>().Should().Be("******");
     }
@@ -80,9 +82,9 @@ public class SensitiveDataMaskerTests
     [Test]
     public void MaskText_Should_MaskRegexPatterns_When_InputIsNotJson()
     {
-        var input = "ApiKey: secret-key, Password=my-pass";
+        const string input = "ApiKey: secret-key, Password=my-pass";
 
-        var result = SensitiveDataMasker.MaskText(input);
+        string? result = SensitiveDataMasker.MaskText(input);
 
         result.Should().Contain("ApiKey: ******");
         result.Should().Contain("Password=******");
@@ -93,9 +95,29 @@ public class SensitiveDataMaskerTests
     [Test]
     public void MaskText_Should_NotMask_When_NoSensitivePatternFound()
     {
-        var input = "Hello World";
-        var result = SensitiveDataMasker.MaskText(input);
+        const string input = "Hello World";
+
+        string? result = SensitiveDataMasker.MaskText(input);
+
         result.Should().Be(input);
+    }
+
+    [Test]
+    public void MaskText_Should_NotLogWarning_When_InputIsPlainText()
+    {
+        var logger = new Mock<ILogger>();
+
+        string? result = SensitiveDataMasker.MaskText("Hello World", logger.Object);
+
+        result.Should().Be("Hello World");
+        logger.Verify(
+            x => x.Log(
+                LogLevel.Warning,
+                It.IsAny<EventId>(),
+                It.IsAny<It.IsAnyType>(),
+                It.IsAny<Exception>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Never);
     }
 
     [Test]
@@ -113,10 +135,10 @@ public class SensitiveDataMaskerTests
             Public = "visible"
         };
 
-        var result = SensitiveDataMasker.MaskObject(input);
+        object? result = SensitiveDataMasker.MaskObject(input);
 
         result.Should().NotBeNull();
-        var node = result as JsonNode;
+        JsonNode? node = result as JsonNode;
         node.Should().NotBeNull();
         node!["Secret"]!.GetValue<string>().Should().Be("******");
         node!["Public"]!.GetValue<string>().Should().Be("visible");
@@ -135,9 +157,9 @@ public class SensitiveDataMaskerTests
             Tags = new[] { "tag1" }
         };
 
-        var result = SensitiveDataMasker.MaskObject(input);
+        object? result = SensitiveDataMasker.MaskObject(input);
 
-        var node = result as JsonNode;
+        JsonNode? node = result as JsonNode;
         node!["User"]!["Password"]!.GetValue<string>().Should().Be("******");
         node!["User"]!["Id"]!.GetValue<int>().Should().Be(1);
     }
@@ -151,45 +173,51 @@ public class SensitiveDataMaskerTests
     [Test]
     public void MaskTextList_Should_MaskEachItem()
     {
-        var input = new[]
+        string[] input =
         {
             "ApiKey: 123",
             "Nothing here",
             "Token=abc"
         };
 
-        var result = SensitiveDataMasker.MaskTextList(input);
+        IReadOnlyList<string>? result = SensitiveDataMasker.MaskTextList(input);
 
         result.Should().HaveCount(3);
         result![0].Should().Be("ApiKey: ******");
-        result![1].Should().Be("Nothing here");
-        result![2].Should().Be("Token=******");
+        result[1].Should().Be("Nothing here");
+        result[2].Should().Be("Token=******");
     }
 
     [Test]
     public void MaskObject_Should_ReturnOriginalValue_When_SerializationFails()
     {
-        // It's hard to make JsonSerializer.SerializeToNode fail for standard objects unless they have circular references
-        // or throw in getters.
-        // But the code catches exception and returns value.
-        // We can try a circular reference if System.Text.Json detects it (it usually throws JsonException).
-
-        // Circular reference support depends on options. Default is to detect and throw.
         var parent = new CircularParent();
         var child = new CircularChild { Parent = parent };
         parent.Child = child;
 
-        // By default JsonSerializer detects cycle and throws.
-        // SensitiveDataMasker uses default options? 
-        // code: node = JsonSerializer.SerializeToNode(value);
-        // This should throw for circular reference.
+        object? result = SensitiveDataMasker.MaskObject(parent);
 
-        var result = SensitiveDataMasker.MaskObject(parent);
-
-        // Should return original object because of catch block
         result.Should().BeSameAs(parent);
     }
 
+    [Test]
+    public void MaskObject_Should_LogWarning_When_SerializationFails()
+    {
+        var parent = new CircularParent();
+        var child = new CircularChild { Parent = parent };
+        parent.Child = child;
+        var logger = new Mock<ILogger>();
+
+        object? result = SensitiveDataMasker.MaskObject(parent, logger.Object);
+
+        result.Should().BeSameAs(parent);
+        logger.Verify(
+            x => x.Log(
+                LogLevel.Warning,
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((state, _) => state.ToString()!.Contains("failed to serialize value to JSON node")),
+                It.IsAny<JsonException>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
+    }
 }
-
-

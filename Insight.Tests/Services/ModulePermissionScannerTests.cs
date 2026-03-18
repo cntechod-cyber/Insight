@@ -1,5 +1,7 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using Insight.Application.Core.Services;
+using Microsoft.Extensions.Logging;
+using Moq;
 using NUnit.Framework;
 
 namespace Insight.Tests.Services;
@@ -12,7 +14,7 @@ public class ModulePermissionScannerTests
     {
         var scanner = new ModulePermissionScanner();
 
-        var result = scanner.Scan(null!);
+        IReadOnlyCollection<PermissionDefinition> result = scanner.Scan(null!);
 
         result.Should().BeEmpty();
     }
@@ -22,7 +24,7 @@ public class ModulePermissionScannerTests
     {
         var scanner = new ModulePermissionScanner();
 
-        var result = scanner.Scan(new[] { typeof(string).Assembly });
+        IReadOnlyCollection<PermissionDefinition> result = scanner.Scan(new[] { typeof(string).Assembly });
 
         result.Should().BeEmpty();
     }
@@ -32,7 +34,7 @@ public class ModulePermissionScannerTests
     {
         var scanner = new ModulePermissionScanner();
 
-        var result = scanner.Scan(new[] { typeof(TestPermissionProviderAlpha).Assembly });
+        IReadOnlyCollection<PermissionDefinition> result = scanner.Scan(new[] { typeof(TestPermissionProviderAlpha).Assembly });
 
         result.Should().NotBeEmpty();
         result.Select(item => item.Name).Should().BeInAscendingOrder(StringComparer.OrdinalIgnoreCase);
@@ -46,11 +48,28 @@ public class ModulePermissionScannerTests
     {
         var scanner = new ModulePermissionScanner();
 
-        var result = scanner.Scan(new[] { typeof(TestPermissionProviderThrowingCtor).Assembly });
+        IReadOnlyCollection<PermissionDefinition> result = scanner.Scan(new[] { typeof(TestPermissionProviderThrowingCtor).Assembly });
 
         result.Should().Contain(item => string.Equals(item.Name, "perm.alpha", StringComparison.OrdinalIgnoreCase));
         result.Should().Contain(item => string.Equals(item.Name, "perm.read", StringComparison.OrdinalIgnoreCase));
     }
+
+    [Test]
+    public void Should_LogWarning_When_ProviderConstructionFails()
+    {
+        var logger = new Mock<ILogger<ModulePermissionScanner>>();
+        var scanner = new ModulePermissionScanner(logger.Object);
+
+        IReadOnlyCollection<PermissionDefinition> result = scanner.Scan(new[] { typeof(TestPermissionProviderThrowingCtor).Assembly });
+
+        result.Should().Contain(item => string.Equals(item.Name, "perm.alpha", StringComparison.OrdinalIgnoreCase));
+        logger.Verify(
+            x => x.Log(
+                LogLevel.Warning,
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((state, _) => state.ToString()!.Contains("failed to create permission provider")),
+                It.IsAny<Exception>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
+    }
 }
-
-
