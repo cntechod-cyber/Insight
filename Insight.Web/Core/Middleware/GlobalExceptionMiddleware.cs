@@ -64,12 +64,12 @@ namespace Insight.Web.Core.Middleware
         /// <param name="exception">异常对象</param>
         /// <param name="traceId">链路追踪标识</param>
         /// <returns>状态码与响应体</returns>
-        private static (int StatusCode, ApiResponse Response) MapException(Exception exception, string traceId)
+        private (int StatusCode, ApiResponse Response) MapException(Exception exception, string traceId)
         {
             if (exception is Insight.Application.Core.Exceptions.ValidationException validationException)
             {
-                string message = SensitiveDataMasker.MaskText(validationException.Message) ?? string.Empty;
-                IReadOnlyList<string>? errors = SensitiveDataMasker.MaskTextList(validationException.Errors);
+                string message = SensitiveDataMasker.MaskText(validationException.Message, _logger) ?? string.Empty;
+                IReadOnlyList<string>? errors = SensitiveDataMasker.MaskTextList(validationException.Errors, _logger);
                 return (ErrorStatusCodeMapper.Map("VALIDATION_FAILED"), ApiResponseFactory.Failure(traceId, message, "VALIDATION_FAILED", errors));
             }
 
@@ -77,7 +77,7 @@ namespace Insight.Web.Core.Middleware
             {
                 int statusCode = ErrorStatusCodeMapper.Map(applicationException.ErrorCode);
 
-                string message = SensitiveDataMasker.MaskText(applicationException.Message) ?? string.Empty;
+                string message = SensitiveDataMasker.MaskText(applicationException.Message, _logger) ?? string.Empty;
                 return (statusCode, ApiResponseFactory.Failure(traceId, message, applicationException.ErrorCode));
             }
 

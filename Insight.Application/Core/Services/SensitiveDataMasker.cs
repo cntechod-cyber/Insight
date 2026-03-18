@@ -1,6 +1,7 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Logging;
 
 namespace Insight.Application.Core.Services;
 
@@ -13,6 +14,7 @@ public static class SensitiveDataMasker
     /// 固定脱敏标记。
     /// </summary>
     private const string MaskToken = "******";
+
     /// <summary>
     /// 精确敏感字段名称集合。
     /// </summary>
@@ -30,6 +32,7 @@ public static class SensitiveDataMasker
         "X-Auth-Key",
         "UserId"
     };
+
     /// <summary>
     /// 模糊敏感字段片段集合。
     /// </summary>
@@ -43,6 +46,7 @@ public static class SensitiveDataMasker
         "hash",
         "signature"
     };
+
     /// <summary>
     /// 文本敏感键值匹配表达式。
     /// </summary>
@@ -54,8 +58,9 @@ public static class SensitiveDataMasker
     /// 对对象执行敏感字段脱敏并返回 JSON 节点结果。
     /// </summary>
     /// <param name="value">待脱敏对象。</param>
+    /// <param name="logger">日志记录器，用于记录脱敏过程中的序列化异常。</param>
     /// <returns>脱敏后的对象表示。</returns>
-    public static object? MaskObject(object? value)
+    public static object? MaskObject(object? value, ILogger? logger = null)
     {
         if (value == null)
         {
@@ -67,8 +72,14 @@ public static class SensitiveDataMasker
         {
             node = JsonSerializer.SerializeToNode(value);
         }
-        catch
+        catch (JsonException ex)
         {
+            logger?.LogWarning(ex, "SensitiveDataMasker failed to serialize value to JSON node.");
+            return value;
+        }
+        catch (NotSupportedException ex)
+        {
+            logger?.LogWarning(ex, "SensitiveDataMasker encountered an unsupported value while serializing.");
             return value;
         }
 
@@ -85,15 +96,16 @@ public static class SensitiveDataMasker
     /// 对文本执行敏感信息脱敏。
     /// </summary>
     /// <param name="text">待脱敏文本。</param>
+    /// <param name="logger">日志记录器，用于记录 JSON 脱敏过程中的异常。</param>
     /// <returns>脱敏后的文本。</returns>
-    public static string? MaskText(string? text)
+    public static string? MaskText(string? text, ILogger? logger = null)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
             return text;
         }
 
-        string? maskedJson = TryMaskJson(text);
+        string? maskedJson = TryMaskJson(text, logger);
         if (maskedJson != null)
         {
             return maskedJson;
@@ -106,18 +118,19 @@ public static class SensitiveDataMasker
     /// 对文本集合执行敏感信息脱敏。
     /// </summary>
     /// <param name="values">待脱敏文本集合。</param>
+    /// <param name="logger">日志记录器，用于记录集合项脱敏过程中的异常。</param>
     /// <returns>脱敏后的文本集合。</returns>
-    public static IReadOnlyList<string>? MaskTextList(IReadOnlyList<string>? values)
+    public static IReadOnlyList<string>? MaskTextList(IReadOnlyList<string>? values, ILogger? logger = null)
     {
         if (values == null)
         {
             return null;
         }
 
-        return values.Select(value => MaskText(value) ?? string.Empty).ToArray();
+        return values.Select(value => MaskText(value, logger) ?? string.Empty).ToArray();
     }
 
-    private static string? TryMaskJson(string text)
+    private static string? TryMaskJson(string text, ILogger? logger)
     {
         try
         {
@@ -130,8 +143,13 @@ public static class SensitiveDataMasker
             MaskNode(node);
             return node.ToJsonString();
         }
-        catch
+        catch (JsonException)
         {
+            return null;
+        }
+        catch (NotSupportedException ex)
+        {
+            logger?.LogWarning(ex, "SensitiveDataMasker failed to mask JSON text.");
             return null;
         }
     }
@@ -181,5 +199,3 @@ public static class SensitiveDataMasker
         return SensitiveFragments.Any(fragment => name.Contains(fragment, StringComparison.OrdinalIgnoreCase));
     }
 }
-
-

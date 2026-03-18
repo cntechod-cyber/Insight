@@ -98,9 +98,9 @@ public class AuditBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TR
         }
 
         string eventType = $"{typeof(TRequest).Name}.{(isSuccess ? "Succeeded" : "Failed")}";
-        object? maskedRequest = SensitiveDataMasker.MaskObject(request);
-        object? maskedResponse = isSuccess ? SensitiveDataMasker.MaskObject(response) : null;
-        string? maskedError = SensitiveDataMasker.MaskText(errorMessage);
+        object? maskedRequest = SensitiveDataMasker.MaskObject(request, _logger);
+        object? maskedResponse = isSuccess ? SensitiveDataMasker.MaskObject(response, _logger) : null;
+        string? maskedError = SensitiveDataMasker.MaskText(errorMessage, _logger);
         string payload = JsonSerializer.Serialize(new
         {
             RequestType = typeof(TRequest).FullName,
