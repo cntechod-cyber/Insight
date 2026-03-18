@@ -48,6 +48,21 @@ public sealed class UpsertUserProfileFieldDefinitionCommand : BaseCommand, IAuth
     public string? RegexPattern { get; init; }
 
     /// <summary>
+    /// 选项集合。
+    /// </summary>
+    public IReadOnlyCollection<string> OptionItems { get; init; } = Array.Empty<string>();
+
+    /// <summary>
+    /// 字段分组名称。
+    /// </summary>
+    public string? GroupName { get; init; }
+
+    /// <summary>
+    /// 显示排序号。
+    /// </summary>
+    public int SortOrder { get; init; }
+
+    /// <summary>
     /// 字段说明。
     /// </summary>
     public string? Description { get; init; }

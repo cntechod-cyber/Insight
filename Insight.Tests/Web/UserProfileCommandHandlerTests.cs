@@ -660,6 +660,8 @@ public class UserProfileCommandHandlerTests
         mobile.CanWrite.Should().BeTrue();
         mobile.IsSensitive.Should().BeTrue();
         mobile.IsRequired.Should().BeFalse();
+        mobile.GroupName.Should().BeNull();
+        mobile.SortOrder.Should().Be(0);
         mobile.Description.Should().Be("手机号字段");
         UserProfileFieldCatalogItem wechat = result.Value.Single(item => item.FieldCode == "wechat_id");
         wechat.RequestedFieldCode.Should().Be("wechat_id");
@@ -865,6 +867,178 @@ public class UserProfileCommandHandlerTests
         item.IsRequired.Should().BeTrue();
         item.MaxLength.Should().Be(11);
         item.RegexPattern.Should().Be("^1\\d{10}$");
+    }
+
+    [Test]
+    public async Task Should_ReturnFail_When_ProfileValueNotInOptionItems()
+    {
+        await using var context = await CreateContextAsync();
+        context.UserAccounts.Add(new UserAccount
+        {
+            UserId = "u-option",
+            DisplayName = "选项用户",
+            Email = "option@test.local",
+            Roles = "user",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        context.UserProfileFieldDefinitions.Add(new UserProfileFieldDefinition
+        {
+            FieldCode = "customer_level",
+            DisplayName = "客户等级",
+            ValueType = UserProfileFieldValueType.Text,
+            IsEnabled = true,
+            OptionItemsSerialized = "A\nB\nC",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        context.UserProfileFieldGrants.Add(new UserProfileFieldGrant
+        {
+            ModuleName = "CRM",
+            FieldCode = "customer_level",
+            CanRead = true,
+            CanWrite = true,
+            IsEnabled = true,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var unitOfWork = new global::Insight.Infrastructure.Modules.SystemManagement.Services.UnitOfWork.UnitOfWork(context);
+        var handler = new SetUserProfileValueCommandHandler(context, unitOfWork);
+
+        var result = await handler.HandleAsync(new SetUserProfileValueCommand
+        {
+            UserId = "u-option",
+            ConsumerModuleName = "CRM",
+            FieldCode = "customer_level",
+            Value = "D"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("USER_PROFILE_VALUE_OPTION_INVALID");
+    }
+
+    [Test]
+    public async Task Should_ReturnOptionItems_When_FieldCatalogRequested()
+    {
+        await using var context = await CreateContextAsync();
+        context.UserProfileFieldDefinitions.Add(new UserProfileFieldDefinition
+        {
+            FieldCode = "customer_level",
+            DisplayName = "客户等级",
+            ValueType = UserProfileFieldValueType.Text,
+            IsEnabled = true,
+            OptionItemsSerialized = "A\nB\nC",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        context.UserProfileFieldGrants.Add(new UserProfileFieldGrant
+        {
+            ModuleName = "CRM",
+            FieldCode = "customer_level",
+            CanRead = true,
+            CanWrite = true,
+            IsEnabled = true,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "test"
+        });
+        await context.SaveChangesAsync();
+        var handler = new GetUserProfileFieldCatalogQueryHandler(context);
+
+        var result = await handler.HandleAsync(new GetUserProfileFieldCatalogQuery
+        {
+            ConsumerModuleName = "CRM"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().NotBeNull();
+        result.Value!.Should().ContainSingle();
+        result.Value.Single().OptionItems.Should().BeEquivalentTo("A", "B", "C");
+    }
+
+    [Test]
+    public async Task Should_ReturnCatalogOrderedByGroupAndSortOrder_When_FieldCatalogRequested()
+    {
+        await using var context = await CreateContextAsync();
+        context.UserProfileFieldDefinitions.AddRange(
+            new UserProfileFieldDefinition
+            {
+                FieldCode = "emergency_contact",
+                DisplayName = "紧急联系人",
+                ValueType = UserProfileFieldValueType.Text,
+                IsEnabled = true,
+                GroupName = "Emergency",
+                SortOrder = 2,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            },
+            new UserProfileFieldDefinition
+            {
+                FieldCode = "mobile_phone",
+                DisplayName = "手机号",
+                ValueType = UserProfileFieldValueType.Text,
+                IsEnabled = true,
+                GroupName = "Contact",
+                SortOrder = 2,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            },
+            new UserProfileFieldDefinition
+            {
+                FieldCode = "wechat_id",
+                DisplayName = "微信号",
+                ValueType = UserProfileFieldValueType.Text,
+                IsEnabled = true,
+                GroupName = "Contact",
+                SortOrder = 1,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            });
+        context.UserProfileFieldGrants.AddRange(
+            new UserProfileFieldGrant
+            {
+                ModuleName = "CRM",
+                FieldCode = "emergency_contact",
+                CanRead = true,
+                IsEnabled = true,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            },
+            new UserProfileFieldGrant
+            {
+                ModuleName = "CRM",
+                FieldCode = "mobile_phone",
+                CanRead = true,
+                IsEnabled = true,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            },
+            new UserProfileFieldGrant
+            {
+                ModuleName = "CRM",
+                FieldCode = "wechat_id",
+                CanRead = true,
+                IsEnabled = true,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "test"
+            });
+        await context.SaveChangesAsync();
+        var handler = new GetUserProfileFieldCatalogQueryHandler(context);
+
+        var result = await handler.HandleAsync(new GetUserProfileFieldCatalogQuery
+        {
+            ConsumerModuleName = "CRM"
+        }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().NotBeNull();
+        result.Value!.Select(item => item.FieldCode).Should().ContainInOrder("wechat_id", "mobile_phone", "emergency_contact");
+        result.Value[0].GroupName.Should().Be("Contact");
+        result.Value[0].SortOrder.Should().Be(1);
+        result.Value[1].GroupName.Should().Be("Contact");
+        result.Value[1].SortOrder.Should().Be(2);
+        result.Value[2].GroupName.Should().Be("Emergency");
+        result.Value[2].SortOrder.Should().Be(2);
     }
 
     private static async Task<AppDbContext> CreateContextAsync()

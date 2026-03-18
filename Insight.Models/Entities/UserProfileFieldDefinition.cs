@@ -48,6 +48,21 @@ public class UserProfileFieldDefinition : BaseEntity
     public string? RegexPattern { get; set; }
 
     /// <summary>
+    /// 选项集合序列化字符串。
+    /// </summary>
+    public string? OptionItemsSerialized { get; set; }
+
+    /// <summary>
+    /// 字段分组名称。
+    /// </summary>
+    public string? GroupName { get; set; }
+
+    /// <summary>
+    /// 显示排序号。
+    /// </summary>
+    public int SortOrder { get; set; }
+
+    /// <summary>
     /// 字段说明。
     /// </summary>
     public string? Description { get; set; }

@@ -95,6 +95,9 @@ public static class RequestMappingExtensions
             IsRequired = request.IsRequired,
             MaxLength = request.MaxLength,
             RegexPattern = request.RegexPattern,
+            OptionItems = request.OptionItems,
+            GroupName = request.GroupName,
+            SortOrder = request.SortOrder,
             Description = request.Description
         };
     }

@@ -12,4 +12,7 @@ public sealed record UserProfileFieldDefinitionSummary(
     bool IsRequired,
     int? MaxLength,
     string? RegexPattern,
+    IReadOnlyCollection<string> OptionItems,
+    string? GroupName,
+    int SortOrder,
     string? Description);

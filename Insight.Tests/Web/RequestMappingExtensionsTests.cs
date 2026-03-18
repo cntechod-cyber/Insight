@@ -67,6 +67,9 @@ public class RequestMappingExtensionsTests
             IsRequired = true,
             MaxLength = 32,
             RegexPattern = "^[a-zA-Z0-9_-]+$",
+            OptionItems = new[] { "wx-a", "wx-b" },
+            GroupName = "Contact",
+            SortOrder = 2,
             Description = "用户微信号"
         };
 
@@ -79,6 +82,9 @@ public class RequestMappingExtensionsTests
         command.IsRequired.Should().BeTrue();
         command.MaxLength.Should().Be(32);
         command.RegexPattern.Should().Be("^[a-zA-Z0-9_-]+$");
+        command.OptionItems.Should().BeEquivalentTo("wx-a", "wx-b");
+        command.GroupName.Should().Be("Contact");
+        command.SortOrder.Should().Be(2);
         command.Description.Should().Be("用户微信号");
     }
 

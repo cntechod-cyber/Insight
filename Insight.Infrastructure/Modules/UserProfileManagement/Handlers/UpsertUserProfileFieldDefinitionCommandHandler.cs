@@ -88,6 +88,13 @@ public sealed class UpsertUserProfileFieldDefinitionCommandHandler : ICommandHan
             }
         }
 
+        IReadOnlyCollection<string> optionItems = command.OptionItems
+            .Where(item => !string.IsNullOrWhiteSpace(item))
+            .Select(item => item.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        string? optionItemsSerialized = optionItems.Count == 0 ? null : string.Join('\n', optionItems);
+
         string normalizedFieldCode = command.FieldCode.Trim();
         string normalizedDisplayName = command.DisplayName.Trim();
         UserProfileFieldDefinition? entity = await _dbContext.UserProfileFieldDefinitions
@@ -105,6 +112,9 @@ public sealed class UpsertUserProfileFieldDefinitionCommandHandler : ICommandHan
                 IsRequired = command.IsRequired,
                 MaxLength = command.MaxLength,
                 RegexPattern = regexPattern,
+                OptionItemsSerialized = optionItemsSerialized,
+                GroupName = string.IsNullOrWhiteSpace(command.GroupName) ? null : command.GroupName.Trim(),
+                SortOrder = command.SortOrder,
                 Description = string.IsNullOrWhiteSpace(command.Description) ? null : command.Description.Trim(),
                 CreatedAt = utcNow,
                 CreatedBy = "system"
@@ -120,6 +130,9 @@ public sealed class UpsertUserProfileFieldDefinitionCommandHandler : ICommandHan
             entity.IsRequired = command.IsRequired;
             entity.MaxLength = command.MaxLength;
             entity.RegexPattern = regexPattern;
+            entity.OptionItemsSerialized = optionItemsSerialized;
+            entity.GroupName = string.IsNullOrWhiteSpace(command.GroupName) ? null : command.GroupName.Trim();
+            entity.SortOrder = command.SortOrder;
             entity.Description = string.IsNullOrWhiteSpace(command.Description) ? null : command.Description.Trim();
             entity.UpdatedAt = utcNow;
             entity.UpdatedBy = "system";
@@ -135,7 +148,27 @@ public sealed class UpsertUserProfileFieldDefinitionCommandHandler : ICommandHan
             entity.IsRequired,
             entity.MaxLength,
             entity.RegexPattern,
+            DeserializeOptionItems(entity.OptionItemsSerialized),
+            entity.GroupName,
+            entity.SortOrder,
             entity.Description);
         return Result<UserProfileFieldDefinitionSummary>.Success(summary);
+    }
+
+    /// <summary>
+    /// 反序列化选项集合。
+    /// </summary>
+    private static IReadOnlyCollection<string> DeserializeOptionItems(string? serialized)
+    {
+        if (string.IsNullOrWhiteSpace(serialized))
+        {
+            return Array.Empty<string>();
+        }
+
+        return serialized
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(item => !string.IsNullOrWhiteSpace(item))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
     }
 }

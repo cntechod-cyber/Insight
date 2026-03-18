@@ -125,6 +125,12 @@ public sealed class SetUserProfileValueCommandHandler : ICommandHandler<SetUserP
             return Result<UserProfileValueItem>.Fail("字段值格式不正确。", "USER_PROFILE_VALUE_FORMAT_INVALID");
         }
 
+        IReadOnlyCollection<string> optionItems = DeserializeOptionItems(definition.OptionItemsSerialized);
+        if (optionItems.Count > 0 && !optionItems.Contains(normalizedValue, StringComparer.OrdinalIgnoreCase))
+        {
+            return Result<UserProfileValueItem>.Fail("字段值不在允许选项中。", "USER_PROFILE_VALUE_OPTION_INVALID");
+        }
+
         UserProfileFieldGrant? grant = await _dbContext.UserProfileFieldGrants
             .AsNoTracking()
             .FirstOrDefaultAsync(
@@ -203,5 +209,22 @@ public sealed class SetUserProfileValueCommandHandler : ICommandHandler<SetUserP
             .Where(item => item.UserId == userId && item.FieldCode == fieldCode && !item.IsDeleted)
             .MaxAsync(item => (int?)item.Version, cancellationToken);
         return (lastVersion ?? 0) + 1;
+    }
+
+    /// <summary>
+    /// 反序列化选项集合。
+    /// </summary>
+    private static IReadOnlyCollection<string> DeserializeOptionItems(string? serialized)
+    {
+        if (string.IsNullOrWhiteSpace(serialized))
+        {
+            return Array.Empty<string>();
+        }
+
+        return serialized
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(item => !string.IsNullOrWhiteSpace(item))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
     }
 }

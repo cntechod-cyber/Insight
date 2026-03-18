@@ -85,14 +85,36 @@ public sealed class GetUserProfileFieldCatalogQueryHandler : IQueryHandler<GetUs
                     definition.IsRequired,
                     definition.MaxLength,
                     definition.RegexPattern,
+                    DeserializeOptionItems(definition.OptionItemsSerialized),
+                    definition.GroupName,
+                    definition.SortOrder,
                     grant.CanRead,
                     grant.CanWrite,
                     string.Equals(requestedFieldCode, definition.FieldCode, StringComparison.OrdinalIgnoreCase) ? "FieldCode" : "Alias",
                     definition.Description);
             })
-            .OrderBy(item => item.RequestedFieldCode)
+            .OrderBy(item => item.GroupName)
+            .ThenBy(item => item.SortOrder)
+            .ThenBy(item => item.RequestedFieldCode)
             .ToList();
 
         return Result<IReadOnlyList<UserProfileFieldCatalogItem>>.Success(items);
+    }
+
+    /// <summary>
+    /// 反序列化选项集合。
+    /// </summary>
+    private static IReadOnlyCollection<string> DeserializeOptionItems(string? serialized)
+    {
+        if (string.IsNullOrWhiteSpace(serialized))
+        {
+            return Array.Empty<string>();
+        }
+
+        return serialized
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(item => !string.IsNullOrWhiteSpace(item))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
     }
 }
