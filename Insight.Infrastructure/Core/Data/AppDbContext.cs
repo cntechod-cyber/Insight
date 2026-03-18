@@ -57,6 +57,36 @@ namespace Insight.Infrastructure.Core.Data
         public DbSet<UserSession> UserSessions { get; set; } = null!;
 
         /// <summary>
+        /// 用户扩展资料字段定义集合。
+        /// </summary>
+        public DbSet<UserProfileFieldDefinition> UserProfileFieldDefinitions { get; set; } = null!;
+
+        /// <summary>
+        /// 用户扩展资料字段模块授权集合。
+        /// </summary>
+        public DbSet<UserProfileFieldGrant> UserProfileFieldGrants { get; set; } = null!;
+
+        /// <summary>
+        /// 用户扩展资料字段别名映射集合。
+        /// </summary>
+        public DbSet<UserProfileFieldAlias> UserProfileFieldAliases { get; set; } = null!;
+
+        /// <summary>
+        /// 用户扩展资料值集合。
+        /// </summary>
+        public DbSet<UserProfileValue> UserProfileValues { get; set; } = null!;
+
+        /// <summary>
+        /// 用户扩展资料值历史集合。
+        /// </summary>
+        public DbSet<UserProfileValueHistory> UserProfileValueHistories { get; set; } = null!;
+
+        /// <summary>
+        /// 用户扩展资料值引用集合。
+        /// </summary>
+        public DbSet<UserProfileValueReference> UserProfileValueReferences { get; set; } = null!;
+
+        /// <summary>
         /// 密码重置令牌集合。
         /// </summary>
         public DbSet<PasswordResetToken> PasswordResetTokens { get; set; } = null!;
@@ -204,6 +234,75 @@ namespace Insight.Infrastructure.Core.Data
                 builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
                 builder.HasIndex(entity => entity.UserId);
                 builder.HasIndex(entity => entity.TokenHash).IsUnique();
+            });
+
+            modelBuilder.Entity<UserProfileFieldDefinition>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.FieldCode).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.DisplayName).IsRequired().HasMaxLength(128);
+                builder.Property(entity => entity.ValueType).HasConversion<int>();
+                builder.Property(entity => entity.Description).HasMaxLength(256);
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.HasIndex(entity => entity.FieldCode).IsUnique();
+            });
+
+            modelBuilder.Entity<UserProfileFieldGrant>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.ModuleName).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.FieldCode).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.HasIndex(entity => new { entity.ModuleName, entity.FieldCode }).IsUnique();
+            });
+
+            modelBuilder.Entity<UserProfileFieldAlias>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.ModuleName).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.AliasCode).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.FieldCode).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.HasIndex(entity => new { entity.ModuleName, entity.AliasCode }).IsUnique();
+            });
+
+            modelBuilder.Entity<UserProfileValue>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.UserId).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.FieldCode).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.Value).IsRequired().HasMaxLength(2048);
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.HasIndex(entity => new { entity.UserId, entity.FieldCode }).IsUnique();
+            });
+
+            modelBuilder.Entity<UserProfileValueHistory>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.UserId).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.FieldCode).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.Value).IsRequired().HasMaxLength(2048);
+                builder.Property(entity => entity.ChangeReason).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.HasIndex(entity => new { entity.UserId, entity.FieldCode, entity.Version }).IsUnique();
+            });
+
+            modelBuilder.Entity<UserProfileValueReference>(builder =>
+            {
+                builder.HasKey(entity => entity.Id);
+                builder.Property(entity => entity.ModuleName).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.UserId).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.FieldCode).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.BusinessType).IsRequired().HasMaxLength(64);
+                builder.Property(entity => entity.BusinessId).IsRequired().HasMaxLength(128);
+                builder.Property(entity => entity.CreatedBy).HasMaxLength(64);
+                builder.Property(entity => entity.UpdatedBy).HasMaxLength(64);
+                builder.HasIndex(entity => new { entity.ModuleName, entity.UserId, entity.FieldCode, entity.BusinessType, entity.BusinessId }).IsUnique();
             });
 
             modelBuilder.Entity<PasswordResetToken>(builder =>

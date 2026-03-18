@@ -3,6 +3,8 @@ using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Application.Modules.PermissionManagement.Queries;
 using Insight.Application.Modules.RoleManagement.Commands;
 using Insight.Application.Modules.RoleManagement.Queries;
+using Insight.Application.Modules.UserProfileManagement.Commands;
+using Insight.Application.Modules.UserProfileManagement.Queries;
 using Insight.Application.Modules.UserManagement.Commands;
 using Insight.Application.Modules.UserManagement.Queries;
 
@@ -77,6 +79,109 @@ public static class RequestMappingExtensions
     }
 
     /// <summary>
+    /// 将用户扩展资料字段定义请求模型转换为字段定义命令。
+    /// </summary>
+    /// <param name="request">字段定义请求模型。</param>
+    /// <returns>字段定义命令。</returns>
+    public static UpsertUserProfileFieldDefinitionCommand ToCommand(this UpsertUserProfileFieldDefinitionRequest request)
+    {
+        return new UpsertUserProfileFieldDefinitionCommand
+        {
+            FieldCode = request.FieldCode,
+            DisplayName = request.DisplayName,
+            ValueType = request.ValueType,
+            IsSensitive = request.IsSensitive,
+            IsEnabled = request.IsEnabled,
+            Description = request.Description
+        };
+    }
+
+    /// <summary>
+    /// 将用户扩展资料字段模块授权请求模型转换为字段授权命令。
+    /// </summary>
+    /// <param name="request">字段授权请求模型。</param>
+    /// <returns>字段授权命令。</returns>
+    public static UpsertUserProfileFieldGrantCommand ToCommand(this UpsertUserProfileFieldGrantRequest request)
+    {
+        return new UpsertUserProfileFieldGrantCommand
+        {
+            ConsumerModuleName = request.ConsumerModuleName,
+            FieldCode = request.FieldCode,
+            CanRead = request.CanRead,
+            CanWrite = request.CanWrite,
+            IsEnabled = request.IsEnabled
+        };
+    }
+
+    /// <summary>
+    /// 将用户扩展资料字段别名映射请求模型转换为字段别名映射命令。
+    /// </summary>
+    /// <param name="request">字段别名映射请求模型。</param>
+    /// <returns>字段别名映射命令。</returns>
+    public static UpsertUserProfileFieldAliasCommand ToCommand(this UpsertUserProfileFieldAliasRequest request)
+    {
+        return new UpsertUserProfileFieldAliasCommand
+        {
+            ConsumerModuleName = request.ConsumerModuleName,
+            AliasCode = request.AliasCode,
+            FieldCode = request.FieldCode,
+            IsEnabled = request.IsEnabled
+        };
+    }
+
+    /// <summary>
+    /// 将用户扩展资料值引用请求模型转换为资料引用命令。
+    /// </summary>
+    /// <param name="request">资料引用请求模型。</param>
+    /// <returns>资料引用命令。</returns>
+    public static UpsertUserProfileValueReferenceCommand ToCommand(this UpsertUserProfileValueReferenceRequest request)
+    {
+        return new UpsertUserProfileValueReferenceCommand
+        {
+            ConsumerModuleName = request.ConsumerModuleName,
+            UserId = request.UserId,
+            FieldCode = request.FieldCode,
+            BusinessType = request.BusinessType,
+            BusinessId = request.BusinessId
+        };
+    }
+
+    /// <summary>
+    /// 将设置用户扩展资料值请求模型转换为字段值命令。
+    /// </summary>
+    /// <param name="request">字段值请求模型。</param>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="fieldCode">字段编码。</param>
+    /// <returns>字段值命令。</returns>
+    public static SetUserProfileValueCommand ToCommand(this SetUserProfileValueRequest request, string userId, string fieldCode)
+    {
+        return new SetUserProfileValueCommand
+        {
+            UserId = userId,
+            ConsumerModuleName = request.ConsumerModuleName,
+            FieldCode = fieldCode,
+            Value = request.Value
+        };
+    }
+
+    /// <summary>
+    /// 将删除用户扩展资料值请求模型转换为字段值删除命令。
+    /// </summary>
+    /// <param name="request">删除请求模型。</param>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="fieldCode">字段编码。</param>
+    /// <returns>字段值删除命令。</returns>
+    public static DeleteUserProfileValueCommand ToCommand(this DeleteUserProfileValueRequest request, string userId, string fieldCode)
+    {
+        return new DeleteUserProfileValueCommand
+        {
+            UserId = userId,
+            ConsumerModuleName = request.ConsumerModuleName,
+            FieldCode = fieldCode
+        };
+    }
+
+    /// <summary>
     /// 将更新用户请求模型转换为更新用户命令。
     /// </summary>
     /// <param name="request">更新用户请求模型。</param>
@@ -121,6 +226,26 @@ public static class RequestMappingExtensions
         return new GetUserByUserIdQuery
         {
             UserId = userId
+        };
+    }
+
+    /// <summary>
+    /// 将用户标识和业务模块名称转换为用户扩展资料查询模型。
+    /// </summary>
+    /// <param name="moduleName">业务模块名称。</param>
+    /// <param name="userId">用户标识。</param>
+    /// <param name="fieldCodes">字段编码列表，使用逗号分隔。</param>
+    /// <returns>用户扩展资料查询模型。</returns>
+    public static GetUserProfileQuery ToGetUserProfileQuery(this string moduleName, string userId, string? fieldCodes)
+    {
+        string[] normalizedFieldCodes = string.IsNullOrWhiteSpace(fieldCodes)
+            ? Array.Empty<string>()
+            : fieldCodes.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return new GetUserProfileQuery
+        {
+            UserId = userId,
+            ConsumerModuleName = moduleName,
+            FieldCodes = normalizedFieldCodes
         };
     }
 

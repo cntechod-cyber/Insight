@@ -15,4 +15,5 @@ global using Insight.Web.Modules.DepartmentManagement.Requests;
 global using Insight.Web.Modules.PermissionManagement.Requests;
 global using Insight.Web.Modules.RoleManagement.Requests;
 global using Insight.Web.Modules.SystemManagement.Requests;
+global using Insight.Web.Modules.UserProfileManagement.Requests;
 global using Insight.Web.Modules.UserManagement.Requests;

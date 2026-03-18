@@ -16,6 +16,7 @@ global using Insight.Infrastructure.Modules.PermissionManagement.Handlers;
 global using Insight.Infrastructure.Modules.RoleManagement.Handlers;
 global using Insight.Infrastructure.Modules.SystemManagement.Handlers;
 global using Insight.Infrastructure.Modules.SystemManagement.Services;
+global using Insight.Infrastructure.Modules.UserProfileManagement.Handlers;
 global using Insight.Infrastructure.Modules.UserManagement.Handlers;
 global using Insight.Web.Modules.Auth.Controllers.Api;
 global using Insight.Web.Modules.DepartmentManagement.Controllers.Api;

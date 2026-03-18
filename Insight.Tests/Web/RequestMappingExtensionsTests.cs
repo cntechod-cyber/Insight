@@ -1,6 +1,7 @@
 ﻿using FluentAssertions;
 using Insight.Application.Modules.PermissionManagement.Enums;
 using Insight.Web.Core.Extensions;
+using Insight.Web.Modules.UserProfileManagement.Requests;
 using NUnit.Framework;
 
 namespace Insight.Tests.Web;
@@ -52,6 +53,92 @@ public class RequestMappingExtensionsTests
         command.DisplayName.Should().Be("测试用户");
         command.Email.Should().Be("u001@test.local");
         command.Roles.Should().BeEquivalentTo("admin", "operator");
+    }
+
+    [Test]
+    public void Should_MapUserProfileFieldDefinitionCommand_When_RequestConverted()
+    {
+        UpsertUserProfileFieldDefinitionRequest request = new()
+        {
+            FieldCode = "wechat_id",
+            DisplayName = "微信号",
+            ValueType = "Text",
+            IsSensitive = true,
+            Description = "用户微信号"
+        };
+
+        var command = request.ToCommand();
+
+        command.FieldCode.Should().Be("wechat_id");
+        command.DisplayName.Should().Be("微信号");
+        command.ValueType.Should().Be("Text");
+        command.IsSensitive.Should().BeTrue();
+        command.Description.Should().Be("用户微信号");
+    }
+
+    [Test]
+    public void Should_MapUserProfileFieldAliasCommand_When_RequestConverted()
+    {
+        UpsertUserProfileFieldAliasRequest request = new()
+        {
+            ConsumerModuleName = "CRM",
+            AliasCode = "customer_mobile",
+            FieldCode = "mobile_phone",
+            IsEnabled = true
+        };
+
+        var command = request.ToCommand();
+
+        command.ConsumerModuleName.Should().Be("CRM");
+        command.AliasCode.Should().Be("customer_mobile");
+        command.FieldCode.Should().Be("mobile_phone");
+        command.IsEnabled.Should().BeTrue();
+    }
+
+    [Test]
+    public void Should_MapUserProfileQuery_When_QueryParametersConverted()
+    {
+        var query = "CRM".ToGetUserProfileQuery("u-200", "wechat_id,mobile_phone");
+
+        query.UserId.Should().Be("u-200");
+        query.ConsumerModuleName.Should().Be("CRM");
+        query.FieldCodes.Should().BeEquivalentTo("wechat_id", "mobile_phone");
+    }
+
+    [Test]
+    public void Should_MapDeleteUserProfileValueCommand_When_RequestConverted()
+    {
+        DeleteUserProfileValueRequest request = new()
+        {
+            ConsumerModuleName = "CRM"
+        };
+
+        var command = request.ToCommand("u-300", "customer_mobile");
+
+        command.UserId.Should().Be("u-300");
+        command.ConsumerModuleName.Should().Be("CRM");
+        command.FieldCode.Should().Be("customer_mobile");
+    }
+
+    [Test]
+    public void Should_MapUserProfileReferenceCommand_When_RequestConverted()
+    {
+        UpsertUserProfileValueReferenceRequest request = new()
+        {
+            ConsumerModuleName = "CRM",
+            UserId = "u-400",
+            FieldCode = "customer_mobile",
+            BusinessType = "Customer",
+            BusinessId = "C-100"
+        };
+
+        var command = request.ToCommand();
+
+        command.ConsumerModuleName.Should().Be("CRM");
+        command.UserId.Should().Be("u-400");
+        command.FieldCode.Should().Be("customer_mobile");
+        command.BusinessType.Should().Be("Customer");
+        command.BusinessId.Should().Be("C-100");
     }
 
     [Test]
